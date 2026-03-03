@@ -1,0 +1,7 @@
+node_modules/
+.next/
+*.db
+.env
+.env.local
+intake-values.json
+dashboard-state.json

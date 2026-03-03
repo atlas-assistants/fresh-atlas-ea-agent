@@ -1,0 +1,119 @@
+{
+  "version": "1.0",
+  "description": "Structured intake for Atlas EA Agent onboarding. Agent collects these during setup wizard, then passes to generate-config.sh.",
+  "sections": [
+    {
+      "id": "executive",
+      "label": "Executive Profile",
+      "required": true,
+      "fields": [
+        { "key": "EXECUTIVE_NAME", "label": "Full name", "type": "text", "required": true, "example": "John Smith" },
+        { "key": "EXECUTIVE_FIRST_NAME", "label": "What should the agent call you?", "type": "text", "required": true, "example": "John" },
+        { "key": "EXECUTIVE_ROLE", "label": "Your title/role", "type": "text", "required": true, "example": "CEO" },
+        { "key": "EXECUTIVE_LOCATION", "label": "City, Country", "type": "text", "required": true, "example": "New York, USA" },
+        { "key": "EXECUTIVE_TIMEZONE", "label": "Timezone", "type": "text", "required": true, "example": "MST (UTC-7)" },
+        { "key": "EXECUTIVE_TIMEZONE_OFFSET", "label": "UTC offset (hours)", "type": "number", "required": true, "example": -7 },
+        { "key": "EXECUTIVE_WORK_STYLE", "label": "How do you prefer updates? (bullet points, detailed, etc.)", "type": "text", "required": false, "default": "Bullet points and summaries. Full context only when needed." },
+        { "key": "EXECUTIVE_DECISION_STYLE", "label": "How do you make decisions?", "type": "text", "required": false, "default": "Likes options with clear trade-offs" }
+      ]
+    },
+    {
+      "id": "company",
+      "label": "Company Context",
+      "required": true,
+      "fields": [
+        { "key": "COMPANY_NAME", "label": "Company name", "type": "text", "required": true, "example": "Atlas Assistants" },
+        { "key": "COMPANY_DESCRIPTION", "label": "What does your company do? (one line)", "type": "text", "required": true, "example": "Executive assistant staffing + AI-integrated services" },
+        { "key": "COMPANY_BRIEF_DESCRIPTION", "label": "Brief for memory (short)", "type": "text", "required": true, "example": "EA staffing → hybrid EA+AI pivot" },
+        { "key": "COMPANY_WEBSITE", "label": "Website", "type": "text", "required": false, "example": "acme.com" },
+        { "key": "COMPANY_MISSION", "label": "Mission statement", "type": "text", "required": false, "example": "Help leaders operate in their zone of genius" }
+      ]
+    },
+    {
+      "id": "agent",
+      "label": "Agent Identity",
+      "required": true,
+      "fields": [
+        { "key": "AGENT_NAME", "label": "Name for your AI EA", "type": "text", "required": true, "example": "Max", "note": "Pick something that feels right — this is who you'll be talking to daily" }
+      ]
+    },
+    {
+      "id": "ea",
+      "label": "Human EA (Optional)",
+      "required": false,
+      "fields": [
+        { "key": "EA_NAME", "label": "EA full name", "type": "text", "required": false, "example": "Jane Smith" },
+        { "key": "EA_FIRST_NAME", "label": "EA first name", "type": "text", "required": false, "example": "Jane" },
+        { "key": "EA_SLACK_ID", "label": "EA Slack user ID", "type": "text", "required": false, "example": "U0XXXXXXXXXX" },
+        { "key": "EA_TIMEZONE", "label": "EA timezone", "type": "text", "required": false, "example": "EST (UTC-5)" }
+      ]
+    },
+    {
+      "id": "goals",
+      "label": "Goals & Context",
+      "required": false,
+      "fields": [
+        { "key": "GOAL_1_TITLE", "label": "Top goal #1", "type": "text", "required": false, "example": "Validate hybrid EA + AI offer" },
+        { "key": "GOAL_1_DESCRIPTION", "label": "Details on goal #1", "type": "text", "required": false },
+        { "key": "GOAL_2_TITLE", "label": "Top goal #2", "type": "text", "required": false },
+        { "key": "GOAL_2_DESCRIPTION", "label": "Details on goal #2", "type": "text", "required": false },
+        { "key": "GOAL_3_TITLE", "label": "Top goal #3", "type": "text", "required": false },
+        { "key": "GOAL_3_DESCRIPTION", "label": "Details on goal #3", "type": "text", "required": false },
+        { "key": "CHALLENGE_1", "label": "Biggest challenge right now", "type": "text", "required": false },
+        { "key": "CHALLENGE_2", "label": "Second challenge", "type": "text", "required": false },
+        { "key": "PROJECT_1", "label": "Key project #1", "type": "text", "required": false },
+        { "key": "PROJECT_2", "label": "Key project #2", "type": "text", "required": false }
+      ]
+    },
+    {
+      "id": "channel",
+      "label": "Communication Channel",
+      "required": true,
+      "fields": [
+        { "key": "PRIMARY_CHANNEL", "label": "Primary channel", "type": "select", "options": ["slack", "discord", "telegram"], "required": true, "default": "slack" },
+        { "key": "EXECUTIVE_SLACK_ID", "label": "Your Slack user ID", "type": "text", "required": false, "note": "Required if using Slack" },
+        { "key": "REPORTING_CHANNEL_ID", "label": "Channel for daily reports (SOD/EOD)", "type": "text", "required": false, "example": "C0XXXXXXXXXX" },
+        { "key": "MEETING_DEBRIEFS_CHANNEL_ID", "label": "Channel for meeting debriefs", "type": "text", "required": false },
+        { "key": "MEETING_PREP_CHANNEL_ID", "label": "Channel for meeting prep", "type": "text", "required": false }
+      ]
+    },
+    {
+      "id": "integrations",
+      "label": "Integrations",
+      "required": false,
+      "fields": [
+        { "key": "GOOGLE_OAUTH_ENABLED", "label": "Google Calendar + Gmail?", "type": "boolean", "default": true, "note": "Required for SOD, EOD, inbox triage, meeting prep" },
+        { "key": "FATHOM_ENABLED", "label": "Fathom (meeting transcripts)?", "type": "boolean", "default": false, "note": "Required for meeting debrief skill" },
+        { "key": "ZAPIER_MCP_ENABLED", "label": "Zapier MCP (email labeling)?", "type": "boolean", "default": false, "note": "Required for inbox triage auto-labeling" }
+      ]
+    },
+    {
+      "id": "skills",
+      "label": "Skill Activation",
+      "required": false,
+      "note": "All skills enabled by default. Disable any that don't apply.",
+      "fields": [
+        { "key": "SKILL_SOD", "label": "Start of Day Report", "type": "boolean", "default": true },
+        { "key": "SKILL_EOD", "label": "End of Day Report", "type": "boolean", "default": true },
+        { "key": "SKILL_INBOX_TRIAGE", "label": "Inbox Triage", "type": "boolean", "default": true },
+        { "key": "SKILL_MEETING_PREP", "label": "Meeting Prep", "type": "boolean", "default": true },
+        { "key": "SKILL_MEETING_DEBRIEF", "label": "Meeting Debrief", "type": "boolean", "default": false },
+        { "key": "SKILL_WEEKLY_REVIEW", "label": "Weekly Review & Planning", "type": "boolean", "default": true },
+        { "key": "SKILL_SECOND_BRAIN", "label": "Second Brain Update", "type": "boolean", "default": true },
+        { "key": "SKILL_SECURITY", "label": "Security Maintenance", "type": "boolean", "default": true }
+      ]
+    },
+    {
+      "id": "schedule",
+      "label": "Schedule",
+      "required": false,
+      "note": "Defaults assume UTC-7 (MST). Adjust based on executive timezone.",
+      "fields": [
+        { "key": "SOD_HOUR_UTC", "label": "SOD report hour (UTC)", "type": "number", "default": 14, "note": "= 7am MST" },
+        { "key": "EOD_HOUR_UTC", "label": "EOD report hour (UTC)", "type": "number", "default": 23, "note": "= 4pm MST" },
+        { "key": "TRIAGE_AM_HOUR_UTC", "label": "AM triage hour (UTC)", "type": "number", "default": 13, "note": "= 6am MST, runs before SOD" },
+        { "key": "TRIAGE_PM_HOUR_UTC", "label": "PM triage hour (UTC)", "type": "number", "default": 22, "note": "= 3pm MST, runs before EOD" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# generate-config.sh — Replace [PLACEHOLDER] tokens in workspace files with real values
+# Called by the agent during onboarding after collecting intake data
+#
+# Usage: generate-config.sh <intake-values.json> [workspace-path]
+#
+# intake-values.json format:
+# {
+#   "EXECUTIVE_NAME": "John Smith",
+#   "EXECUTIVE_FIRST_NAME": "John",
+#   "COMPANY_NAME": "Atlas Assistants",
+#   ...
+# }
+
+set -euo pipefail
+
+INTAKE_FILE="${1:?Usage: generate-config.sh <intake-values.json> [workspace-path]}"
+WORKSPACE="${2:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
+
+if [ ! -f "$INTAKE_FILE" ]; then
+    echo "ERROR: Intake file not found: $INTAKE_FILE"
+    exit 1
+fi
+
+if ! command -v jq &>/dev/null; then
+    echo "ERROR: jq is required but not installed"
+    exit 1
+fi
+
+echo "═══════════════════════════════════════════"
+echo "  Atlas EA Agent — Config Generation"
+echo "═══════════════════════════════════════════"
+echo ""
+echo "Intake: $INTAKE_FILE"
+echo "Target: $WORKSPACE"
+echo ""
+
+# ──────────────────────────────────────
+# Phase 1: Token Replacement
+# ──────────────────────────────────────
+echo "▸ Phase 1: Replacing tokens in workspace files..."
+
+REPLACED=0
+SKIPPED=0
+
+# Read all key-value pairs from intake JSON
+while IFS='=' read -r key value; do
+    # Skip empty values
+    [ -z "$value" ] && continue
+    
+    # Escape special characters for sed
+    escaped_value=$(printf '%s\n' "$value" | sed 's/[&/\]/\\&/g')
+    token="\\[$key\\]"
+    
+    # Replace in all .md files in workspace (not in skills — those have their own tokens)
+    found=$(grep -rl "\[$key\]" "$WORKSPACE"/*.md "$WORKSPACE"/second-brain/*.md 2>/dev/null || true)
+    
+    if [ -n "$found" ]; then
+        echo "$found" | while read -r file; do
+            sed -i "s/$token/$escaped_value/g" "$file"
+        done
+        REPLACED=$((REPLACED + 1))
+        echo "  ✓ [$key] → $value"
+    else
+        SKIPPED=$((SKIPPED + 1))
+    fi
+done < <(jq -r 'to_entries[] | select(.value != null and .value != "") | "\(.key)=\(.value)"' "$INTAKE_FILE")
+
+echo ""
+echo "  Replaced: $REPLACED tokens"
+echo "  Skipped (no matches): $SKIPPED"
+
+# ──────────────────────────────────────
+# Phase 2: Cron Job Generation
+# ──────────────────────────────────────
+echo ""
+echo "▸ Phase 2: Generating cron job configurations..."
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"
+MANIFEST="$PACKAGE_DIR/core/cron/cron-manifest.json"
+
+if [ ! -f "$MANIFEST" ]; then
+    echo "  ⚠ Cron manifest not found, skipping cron setup"
+else
+    # Read timezone offset for schedule adjustment
+    TZ_OFFSET=$(jq -r '.EXECUTIVE_TIMEZONE_OFFSET // -7' "$INTAKE_FILE")
+    REPORTING_CH=$(jq -r '.REPORTING_CHANNEL_ID // ""' "$INTAKE_FILE")
+    DEBRIEF_CH=$(jq -r '.MEETING_DEBRIEFS_CHANNEL_ID // ""' "$INTAKE_FILE")
+    PREP_CH=$(jq -r '.MEETING_PREP_CHANNEL_ID // ""' "$INTAKE_FILE")
+    
+    # Read schedule overrides
+    SOD_HOUR=$(jq -r '.SOD_HOUR_UTC // 14' "$INTAKE_FILE")
+    EOD_HOUR=$(jq -r '.EOD_HOUR_UTC // 23' "$INTAKE_FILE")
+    TRIAGE_AM=$(jq -r '.TRIAGE_AM_HOUR_UTC // 13' "$INTAKE_FILE")
+    TRIAGE_PM=$(jq -r '.TRIAGE_PM_HOUR_UTC // 22' "$INTAKE_FILE")
+    
+    # Read skill activation flags
+    SKILL_SOD=$(jq -r '.SKILL_SOD // true' "$INTAKE_FILE")
+    SKILL_EOD=$(jq -r '.SKILL_EOD // true' "$INTAKE_FILE")
+    SKILL_INBOX=$(jq -r '.SKILL_INBOX_TRIAGE // true' "$INTAKE_FILE")
+    SKILL_PREP=$(jq -r '.SKILL_MEETING_PREP // true' "$INTAKE_FILE")
+    SKILL_DEBRIEF=$(jq -r '.SKILL_MEETING_DEBRIEF // false' "$INTAKE_FILE")
+    SKILL_WEEKLY=$(jq -r '.SKILL_WEEKLY_REVIEW // true' "$INTAKE_FILE")
+    SKILL_BRAIN=$(jq -r '.SKILL_SECOND_BRAIN // true' "$INTAKE_FILE")
+    SKILL_SECURITY=$(jq -r '.SKILL_SECURITY // true' "$INTAKE_FILE")
+    
+    # Generate cron-config.json for the agent to load
+    CRON_OUT="$WORKSPACE/cron-config.json"
+    
+    cat > "$CRON_OUT" << CRONEOF
+{
+  "generated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "timezone_offset": $TZ_OFFSET,
+  "jobs": [
+    {
+      "name": "Start of Day Report",
+      "enabled": $SKILL_SOD,
+      "session": "main",
+      "schedule": { "kind": "cron", "expr": "0 $SOD_HOUR * * 1-5" },
+      "payload": { "kind": "systemEvent", "text": "Time for the Start of Day Report. Read skills/start-of-day-report/SKILL.md and execute." },
+      "delivery": { "mode": "none" }
+    },
+    {
+      "name": "End of Day Report",
+      "enabled": $SKILL_EOD,
+      "session": "main",
+      "schedule": { "kind": "cron", "expr": "0 $EOD_HOUR * * 1-4" },
+      "payload": { "kind": "systemEvent", "text": "Time for the End of Day Report. Read skills/end-of-day-report/SKILL.md and execute." },
+      "delivery": { "mode": "none" }
+    },
+    {
+      "name": "Weekly Review & Planning",
+      "enabled": $SKILL_WEEKLY,
+      "session": "main",
+      "schedule": { "kind": "cron", "expr": "0 $EOD_HOUR * * 5" },
+      "payload": { "kind": "systemEvent", "text": "Time for the Weekly Review & Planning. Read skills/weekly-review/SKILL.md and execute." },
+      "delivery": { "mode": "none" }
+    },
+    {
+      "name": "Inbox Triage (AM)",
+      "enabled": $SKILL_INBOX,
+      "session": "isolated",
+      "schedule": { "kind": "cron", "expr": "0 $TRIAGE_AM * * 1-5" },
+      "payload": { "kind": "agentTurn", "message": "Read skills/inbox-triage/SKILL.md and execute the morning triage.", "timeoutSeconds": 180 },
+      "delivery": { "mode": "none" }
+    },
+    {
+      "name": "Inbox Triage (PM)",
+      "enabled": $SKILL_INBOX,
+      "session": "isolated",
+      "schedule": { "kind": "cron", "expr": "30 $TRIAGE_PM * * 1-5" },
+      "payload": { "kind": "agentTurn", "message": "Read skills/inbox-triage/SKILL.md and execute the afternoon triage.", "timeoutSeconds": 180 },
+      "delivery": { "mode": "none" }
+    },
+    {
+      "name": "Meeting Prep",
+      "enabled": $SKILL_PREP,
+      "session": "isolated",
+      "schedule": { "kind": "cron", "expr": "0 $TRIAGE_AM * * 1-5" },
+      "payload": { "kind": "agentTurn", "message": "Read skills/meeting-prep/SKILL.md and execute." },
+      "delivery": { "mode": "announce", "channel": "$PREP_CH" }
+    },
+    {
+      "name": "Meeting Debrief",
+      "enabled": $SKILL_DEBRIEF,
+      "session": "isolated",
+      "schedule": { "kind": "cron", "expr": "*/15 $(($TRIAGE_AM + 1))-$EOD_HOUR * * 1-5" },
+      "payload": { "kind": "agentTurn", "message": "Read skills/meeting-debrief/SKILL.md and execute." },
+      "delivery": { "mode": "announce", "channel": "$DEBRIEF_CH" }
+    },
+    {
+      "name": "Second Brain Update",
+      "enabled": $SKILL_BRAIN,
+      "session": "isolated",
+      "schedule": { "kind": "cron", "expr": "30 $(($EOD_HOUR + 1)) * * 6" },
+      "payload": { "kind": "agentTurn", "message": "Read skills/second-brain-update/SKILL.md and execute." },
+      "delivery": { "mode": "none" }
+    },
+    {
+      "name": "Security Maintenance",
+      "enabled": $SKILL_SECURITY,
+      "session": "isolated",
+      "schedule": { "kind": "cron", "expr": "0 $(($TRIAGE_AM - 1)) * * *" },
+      "payload": { "kind": "agentTurn", "message": "Read skills/security-maintenance/SKILL.md and execute." },
+      "delivery": { "mode": "none" }
+    }
+  ]
+}
+CRONEOF
+
+    # Count enabled
+    ENABLED=$(jq '[.jobs[] | select(.enabled == true)] | length' "$CRON_OUT")
+    DISABLED=$(jq '[.jobs[] | select(.enabled == false)] | length' "$CRON_OUT")
+    echo "  ✓ Generated cron-config.json ($ENABLED enabled, $DISABLED disabled)"
+fi
+
+# ──────────────────────────────────────
+# Phase 3: Dashboard State (Executive Dashboard)
+# ──────────────────────────────────────
+echo ""
+echo "▸ Phase 3: Generating dashboard state..."
+
+EXEC_NAME=$(jq -r '.EXECUTIVE_FIRST_NAME // "Executive"' "$INTAKE_FILE")
+COMPANY=$(jq -r '.COMPANY_NAME // "Company"' "$INTAKE_FILE")
+MISSION=$(jq -r '.COMPANY_MISSION // ""' "$INTAKE_FILE")
+GOAL1=$(jq -r '.GOAL_1_TITLE // ""' "$INTAKE_FILE")
+GOAL2=$(jq -r '.GOAL_2_TITLE // ""' "$INTAKE_FILE")
+GOAL3=$(jq -r '.GOAL_3_TITLE // ""' "$INTAKE_FILE")
+
+DASH_OUT="$WORKSPACE/dashboard-state.json"
+
+# Build bigThree array from goals
+BIG_THREE="[]"
+[ -n "$GOAL1" ] && BIG_THREE=$(echo "$BIG_THREE" | jq --arg t "$GOAL1" '. + [{"id":"goal-1","title":$t,"status":"yellow","note":"Just getting started"}]')
+[ -n "$GOAL2" ] && BIG_THREE=$(echo "$BIG_THREE" | jq --arg t "$GOAL2" '. + [{"id":"goal-2","title":$t,"status":"yellow","note":"Just getting started"}]')
+[ -n "$GOAL3" ] && BIG_THREE=$(echo "$BIG_THREE" | jq --arg t "$GOAL3" '. + [{"id":"goal-3","title":$t,"status":"yellow","note":"Just getting started"}]')
+
+jq -n \
+    --arg mission "$MISSION" \
+    --argjson bigThree "$BIG_THREE" \
+    '{
+        mission: $mission,
+        bigThree: $bigThree,
+        hoursSavedConfig: {
+            "start-of-day-report": 30,
+            "end-of-day-report": 30,
+            "weekly-review-and-planning": 45,
+            "inbox-triage": 15,
+            "meeting-debrief": 20,
+            "meeting-prep": 20,
+            "second-brain-update": 30,
+            "security-maintenance": 15
+        },
+        kpis: {},
+        northStar: null,
+        updatedAt: now | strftime("%Y-%m-%dT%H:%M:%SZ")
+    }' > "$DASH_OUT"
+
+echo "  ✓ Generated dashboard-state.json"
+
+# ──────────────────────────────────────
+# Phase 4: Environment Config (Executive Dashboard)
+# ──────────────────────────────────────
+echo ""
+echo "▸ Phase 4: Generating dashboard environment..."
+
+DASH_ENV="$WORKSPACE/projects/mission-control/.env.local"
+mkdir -p "$WORKSPACE/projects/mission-control"
+
+cat > "$DASH_ENV" << ENVEOF
+# Executive Dashboard — Theme Config
+# Generated by atlas-ea-agent onboarding
+NEXT_PUBLIC_APP_NAME=Executive Dashboard
+NEXT_PUBLIC_ORG_NAME=$COMPANY
+ENVEOF
+
+echo "  ✓ Generated .env.local for Executive Dashboard"
+
+# ──────────────────────────────────────
+# Summary
+# ──────────────────────────────────────
+echo ""
+echo "═══════════════════════════════════════════"
+echo "  ✅ Config Generation Complete"
+echo "═══════════════════════════════════════════"
+echo ""
+echo "Generated files:"
+echo "  • Workspace .md files — tokens replaced with real values"
+echo "  • cron-config.json — ready to load into OpenClaw"
+echo "  • dashboard-state.json — Executive Dashboard initial state"
+echo "  • .env.local — Dashboard theme config"
+echo ""
+echo "Next: Agent will register cron jobs and run validation."
+echo ""

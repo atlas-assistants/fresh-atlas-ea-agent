@@ -72,9 +72,7 @@
       "fields": [
         { "key": "PRIMARY_CHANNEL", "label": "Primary channel", "type": "select", "options": ["slack", "discord", "telegram"], "required": true, "default": "slack" },
         { "key": "EXECUTIVE_SLACK_ID", "label": "Your Slack user ID", "type": "text", "required": false, "note": "Required if using Slack" },
-        { "key": "REPORTING_CHANNEL_ID", "label": "Channel for daily reports (SOD/EOD)", "type": "text", "required": false, "example": "C0XXXXXXXXXX" },
-        { "key": "MEETING_DEBRIEFS_CHANNEL_ID", "label": "Channel for meeting debriefs", "type": "text", "required": false },
-        { "key": "MEETING_PREP_CHANNEL_ID", "label": "Channel for meeting prep", "type": "text", "required": false }
+        { "key": "GROUP_DM_CHANNEL_ID", "label": "Group DM channel ID (executive + EA + agent)", "type": "text", "required": false, "example": "C0XXXXXXXXXX", "note": "Created during integration setup. All interactive workflows (SOD, EOD, Weekly, Meeting Prep, Meeting Debrief) are delivered here." }
       ]
     },
     {
@@ -112,7 +110,8 @@
         { "key": "SOD_HOUR_UTC", "label": "SOD report hour (UTC)", "type": "number", "default": 14, "note": "= 7am MST" },
         { "key": "EOD_HOUR_UTC", "label": "EOD report hour (UTC)", "type": "number", "default": 23, "note": "= 4pm MST" },
         { "key": "TRIAGE_AM_HOUR_UTC", "label": "AM triage hour (UTC)", "type": "number", "default": 13, "note": "= 6am MST, runs before SOD" },
-        { "key": "TRIAGE_PM_HOUR_UTC", "label": "PM triage hour (UTC)", "type": "number", "default": 22, "note": "= 3pm MST, runs before EOD" }
+        { "key": "TRIAGE_PM_HOUR_UTC", "label": "PM triage hour (UTC)", "type": "number", "default": 22, "note": "= 3pm MST, runs before EOD" },
+        { "key": "MEETING_PREP_HOUR_UTC", "label": "Meeting Prep hour (UTC)", "type": "number", "default": 22, "note": "= 3pm MST. Preps TOMORROW's calendar." }
       ]
     }
   ]

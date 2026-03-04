@@ -85,15 +85,15 @@ if [ ! -f "$MANIFEST" ]; then
 else
     # Read timezone offset for schedule adjustment
     TZ_OFFSET=$(jq -r '.EXECUTIVE_TIMEZONE_OFFSET // -7' "$INTAKE_FILE")
-    REPORTING_CH=$(jq -r '.REPORTING_CHANNEL_ID // ""' "$INTAKE_FILE")
-    DEBRIEF_CH=$(jq -r '.MEETING_DEBRIEFS_CHANNEL_ID // ""' "$INTAKE_FILE")
-    PREP_CH=$(jq -r '.MEETING_PREP_CHANNEL_ID // ""' "$INTAKE_FILE")
+    GROUP_DM_CH=$(jq -r '.GROUP_DM_CHANNEL_ID // ""' "$INTAKE_FILE")
+    GROUP_DM_SESSION_KEY="agent:main:slack:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')"
     
     # Read schedule overrides
     SOD_HOUR=$(jq -r '.SOD_HOUR_UTC // 14' "$INTAKE_FILE")
     EOD_HOUR=$(jq -r '.EOD_HOUR_UTC // 23' "$INTAKE_FILE")
     TRIAGE_AM=$(jq -r '.TRIAGE_AM_HOUR_UTC // 13' "$INTAKE_FILE")
     TRIAGE_PM=$(jq -r '.TRIAGE_PM_HOUR_UTC // 22' "$INTAKE_FILE")
+    PREP_HOUR=$(jq -r '.MEETING_PREP_HOUR_UTC // 22' "$INTAKE_FILE")
     
     # Read skill activation flags
     SKILL_SOD=$(jq -r '.SKILL_SOD // true' "$INTAKE_FILE")
@@ -118,7 +118,7 @@ else
       "enabled": $SKILL_SOD,
       "session": "main",
       "schedule": { "kind": "cron", "expr": "0 $SOD_HOUR * * 1-5" },
-      "payload": { "kind": "systemEvent", "text": "Time for the Start of Day Report. Read skills/start-of-day-report/SKILL.md and execute." },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the Start of Day Report. Read skills/start-of-day-report/SKILL.md and follow it. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
       "delivery": { "mode": "none" }
     },
     {
@@ -126,7 +126,7 @@ else
       "enabled": $SKILL_EOD,
       "session": "main",
       "schedule": { "kind": "cron", "expr": "0 $EOD_HOUR * * 1-4" },
-      "payload": { "kind": "systemEvent", "text": "Time for the End of Day Report. Read skills/end-of-day-report/SKILL.md and execute." },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the End of Day Report. Read skills/end-of-day-report/SKILL.md and follow it. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
       "delivery": { "mode": "none" }
     },
     {
@@ -134,7 +134,7 @@ else
       "enabled": $SKILL_WEEKLY,
       "session": "main",
       "schedule": { "kind": "cron", "expr": "0 $EOD_HOUR * * 5" },
-      "payload": { "kind": "systemEvent", "text": "Time for the Weekly Review & Planning. Read skills/weekly-review/SKILL.md and execute." },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the Weekly Review & Planning. Read skills/weekly-review/SKILL.md and follow it. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
       "delivery": { "mode": "none" }
     },
     {
@@ -156,18 +156,26 @@ else
     {
       "name": "Meeting Prep",
       "enabled": $SKILL_PREP,
-      "session": "isolated",
-      "schedule": { "kind": "cron", "expr": "0 $TRIAGE_AM * * 1-5" },
-      "payload": { "kind": "agentTurn", "message": "Read skills/meeting-prep/SKILL.md and execute." },
-      "delivery": { "mode": "announce", "channel": "$PREP_CH" }
+      "session": "main",
+      "schedule": { "kind": "cron", "expr": "0 $PREP_HOUR * * 1-5" },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for Meeting Prep. Read skills/meeting-prep/SKILL.md and follow it. Prep tomorrow's calendar. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
+      "delivery": { "mode": "none" }
     },
     {
       "name": "Meeting Debrief",
       "enabled": $SKILL_DEBRIEF,
-      "session": "isolated",
-      "schedule": { "kind": "cron", "expr": "*/15 $(($TRIAGE_AM + 1))-$EOD_HOUR * * 1-5" },
-      "payload": { "kind": "agentTurn", "message": "Read skills/meeting-debrief/SKILL.md and execute." },
-      "delivery": { "mode": "announce", "channel": "$DEBRIEF_CH" }
+      "session": "main",
+      "schedule": { "kind": "cron", "expr": "*/30 $(($TRIAGE_AM + 1))-$EOD_HOUR * * 1-5" },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for Meeting Debrief. Read skills/meeting-debrief/SKILL.md and follow it. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
+      "delivery": { "mode": "none" }
+    },
+    {
+      "name": "Context Check",
+      "enabled": $([ -n "$GROUP_DM_CH" ] && echo "true" || echo "false"),
+      "session": "main",
+      "schedule": { "kind": "cron", "expr": "0 $(($SOD_HOUR + 4)),$(($SOD_HOUR + 7)) * * 1-5" },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Context check: what is your current context usage %? If at or above 70%, run a checkpoint now (flush state to memory logs and task board) then reply with the result. If below 70%, reply NO_REPLY.' Then reply NO_REPLY yourself." },
+      "delivery": { "mode": "none" }
     },
     {
       "name": "Second Brain Update",

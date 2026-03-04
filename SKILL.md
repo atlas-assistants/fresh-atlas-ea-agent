@@ -146,7 +146,30 @@ Which skills do you want active? (e.g., "all", "1,2,4,6,7,8", "start with 7 and 
 
 **Step 2b:** For each activated skill, configure cron schedule using `cron-manifest.json` as reference. Adjust times for client timezone.
 
-**Step 2c:** Set up delivery channels (which Slack/Discord channels get which reports).
+**Step 2c:** Set up the Group DM delivery channel.
+
+All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep, Meeting Debrief) are delivered to a **single group DM** containing the executive, their EA, and the agent — not separate channels.
+
+Ask the user:
+```
+📣 Let's set up your delivery channel.
+
+All daily reports (Morning Briefing, EOD, Meeting Prep, Weekly Review, Meeting Debrief) will be posted to a group DM with you, your EA, and the agent.
+
+Have you already created this group DM in Slack?
+• If YES: What's the channel ID? (starts with C — find it in Slack channel settings)
+• If NO: I'll guide you through creating it now.
+
+To create it:
+1. In Slack, click the "+" next to Direct Messages
+2. Add yourself, your EA, and the agent's Slack bot user
+3. Once created, go to channel details → copy the Channel ID (starts with "C")
+```
+
+Once you have the channel ID, store it as `GROUP_DM_CHANNEL_ID` in the intake. Then configure OpenClaw:
+- Set `tools.sessions.visibility: "all"` in the agent config
+- Set `dm.groupEnabled: true`
+- Add the channel ID to `dm.groupChannels`
 
 **Step 2d:** Update setup state → phase2: complete.
 

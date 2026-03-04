@@ -48,7 +48,7 @@ State is tracked in `~/workspace/setup-state.json`.
 **Step 1a: Gather context.** Ask ALL in one message:
 
 ```
-🎯 Welcome to your AI Chief of Staff!
+🎯 Welcome to your AI Executive Assistant!
 
 I'll set up your complete operational system. First, I need some details:
 
@@ -61,7 +61,7 @@ I'll set up your complete operational system. First, I need some details:
 7. Your location? (city, country)
 
 And for your agent:
-8. What should your Chief of Staff be called? (e.g., Max, Atlas, Ava)
+8. What should your Executive Assistant be called? (e.g., Max, Atlas, Ava)
 ```
 
 **Step 1b: Run the installer.** Via exec:
@@ -237,7 +237,7 @@ Would you like to set up Mission Control (executive dashboard)?
 **Step 5d:** Show final summary:
 
 ```
-🎉 Your Chief of Staff is fully operational!
+🎉 Your Executive Assistant is fully operational!
 
 ✅ Agent: [AGENT_NAME]
 ✅ Skills: [X] active, [Y] cron jobs configured
@@ -265,7 +265,7 @@ Welcome aboard. Let's get to work. 🎯
 
 ## Operating Mode
 
-Once set up, the agent operates according to SOUL.md (Chief of Staff identity), AGENTS.md (operating rules), and the activated skills run on their cron schedules.
+Once set up, the agent operates according to SOUL.md (Executive Assistant identity), AGENTS.md (operating rules), and the activated skills run on their cron schedules.
 
 ### Key Behaviors
 - **Bottom line up front** — Lead with the answer

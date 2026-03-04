@@ -1,11 +1,25 @@
 # Atlas EA Agent — Version
 
 **Package:** atlas-ea-agent
-**Version:** 1.1.0-alpha
+**Version:** 1.2.0-alpha
 **Updated:** 2026-03-04
 **Tier:** AI Executive Assistant (Tier 1)
 
 ## Changelog
+
+### 1.2.0-alpha (2026-03-04)
+- **Three-path deployment model**
+  - **Path 1: Full-Service** — Atlas handles everything (current standard). Context via discovery call, existing EA second brain docs, or future web intake form. Atlas Ops runs `generate-config.sh` with pre-filled `intake-values.json`. Phases: 0 → 1 → 2 → 3A → 4 → 5 → 6 → 7.
+  - **Path 2: Hybrid** — Atlas deploys infrastructure, client personalizes via onboarding wizard. Phase 0 (discovery call) skipped. Phase 3 split: install-only (3B) runs first, wizard (Phase 3.5) runs after integrations. Phases: 1 → 2 → 3B → 4 → 3.5 → 5 → 6 → 7.
+  - **Path 3: DIY** — Documented for future self-serve tier. Client follows RUNBOOK independently, wizard handles config. Not actively offered.
+- **deploy/DEPLOYMENT-PLAYBOOK.md:**
+  - Added "Deployment Paths" section after Quick Reference table
+  - Added "Context Extraction Sources" subsection under Path 1 (discovery call, existing EA second brain, future web intake form)
+  - Updated Quick Reference table with "Path" column
+  - Added path callout to Phase 0: "Path 1 only"
+  - Split Phase 3 into 3A (Full config, Path 1) and 3B (Install only, Path 2)
+  - Added Phase 3.5: Onboarding Wizard (Path 2 only)
+  - Updated Appendix B Decision Log with three-path decision rationale (entry #8)
 
 ### 1.1.0-alpha (2026-03-04)
 - **Architecture: Group DM for interactive workflows**

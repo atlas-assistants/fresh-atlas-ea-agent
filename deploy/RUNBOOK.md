@@ -3,7 +3,7 @@
 > Step-by-step guide for deploying an AI Executive Assistant to a client.
 > Version A: SQLite + local Executive Dashboard on a single VPS.
 
-*Last updated: 2026-03-03*
+*Last updated: 2026-03-04*
 
 ---
 
@@ -24,7 +24,7 @@ Before starting, confirm:
 
 ### 0a. Get a VPS from Hostinger
 
-1. Go to: **{{HOSTINGER_AFFILIATE_LINK}}**
+1. Go to: **[https://hostinger.com/vps](https://hostinger.com/vps)** <!-- Replace with Atlas affiliate link when available -->
 2. Select the **KVM2 plan** — 2 vCPU, 8GB RAM, 100GB SSD ($6.99/month)
 3. Choose **yearly billing** for the best price
 4. Choose a **US-based server location** (Phoenix or Dallas recommended) — prevents websites from flagging the agent's browser as suspicious
@@ -174,13 +174,63 @@ bash deploy/install-a.sh
 ### Slack (Recommended)
 1. Create a Slack app in the client's workspace
 2. Enable Socket Mode
-3. Add bot scopes: `chat:write`, `channels:read`, `channels:history`, `users:read`
-4. Install to workspace, note the Bot Token and App Token
-5. Configure in OpenClaw:
+3. Add bot scopes:
+   - `chat:write` — send messages
+   - `channels:read`, `channels:history` — read public channels
+   - `groups:read`, `groups:write` — read/write private channels
+   - `mpim:read`, `mpim:history`, `mpim:write` — group DMs (required for interactive workflows)
+   - `im:read`, `im:history`, `im:write` — direct messages
+   - `users:read` — identify who's messaging
+4. Enable event subscriptions with these bot events:
+   - `message.im` — DM messages
+   - `message.mpim` — group DM messages
+   - `message.channels` — public channel messages (if needed)
+   - `message.groups` — private channel messages (if needed)
+5. Install app to workspace, note the Bot Token (`xoxb-...`) and App Token (`xapp-...`)
+6. Configure in OpenClaw:
    ```bash
    openclaw config set slack.botToken "xoxb-..."
    openclaw config set slack.appToken "xapp-..."
    ```
+7. Set up Group DM (required for interactive workflows):
+   - Create a group DM in Slack: New Message → add executive + EA + bot
+   - Send a message to create the DM
+   - Get the channel ID from the URL (starts with `C` or `G`)
+   - Configure OpenClaw:
+   ```bash
+   openclaw config set slack.dm.groupEnabled true
+   openclaw config set slack.dm.groupChannels '["CHANNEL_ID_HERE"]'
+   openclaw config set tools.sessions.visibility all
+   ```
+8. Verify: DM the bot — it should respond. Send a message in the group DM — it should respond there too.
+
+### Full OpenClaw Config Reference
+
+These are all the config commands you may need during setup:
+
+```bash
+# Channel adapter (Slack)
+openclaw config set slack.botToken "xoxb-..."
+openclaw config set slack.appToken "xapp-..."
+
+# Group DM support
+openclaw config set slack.dm.groupEnabled true
+openclaw config set slack.dm.groupChannels '["CHANNEL_ID"]'
+
+# Cross-session messaging (required for group DM workflows)
+openclaw config set tools.sessions.visibility all
+
+# Default model (Opus recommended for CoS workflows)
+openclaw config set model "anthropic/claude-opus-4-6"
+
+# Gateway password (set during init, change if needed)
+openclaw config set gateway.password "YOUR_PASSWORD"
+```
+
+After any config change:
+```bash
+openclaw gateway restart
+```
 
 ### Discord / Telegram
 - Follow OpenClaw docs for channel setup
@@ -189,6 +239,10 @@ bash deploy/install-a.sh
 ---
 
 ## Step 4: Run Onboarding
+
+> **⚠️ Path 2 (Hybrid):** If Atlas Ops has already set up the VPS and integrations, skip to "Start a conversation with the agent" below. The wizard will handle everything.
+>
+> **⚠️ Ordering note:** If using Google Calendar/Gmail integrations, complete Step 5 (Set Up Integrations) BEFORE Step 4 (Run Onboarding). The wizard may use calendar data during setup.
 
 Start a conversation with the agent. It will run the onboarding wizard from `SKILL.md`:
 
@@ -233,7 +287,7 @@ bash deploy/setup-dashboard.sh
 ```
 
 **What this does:**
-- Copies dashboard source to `projects/executive-dashboard/`
+- Copies dashboard source to `projects/mission-control/`
 - Applies theme from `.env.local` (org name, colors)
 - Runs `npm install` + `npm run build`
 - Creates systemd service on port 18801
@@ -241,13 +295,13 @@ bash deploy/setup-dashboard.sh
 
 **Customize branding:**
 ```bash
-# Edit projects/executive-dashboard/.env.local
+# Edit projects/mission-control/.env.local
 NEXT_PUBLIC_APP_NAME=Executive Dashboard
 NEXT_PUBLIC_ORG_NAME=Client Company Name
 
 # Rebuild
-cd projects/executive-dashboard && npm run build
-sudo systemctl restart executive-dashboard
+cd projects/mission-control && npm run build
+sudo systemctl restart mission-control
 ```
 
 ---
@@ -261,17 +315,20 @@ openclaw cron list
 
 Expected jobs (Version A default):
 
-| Job | Schedule | Session | Model |
-|-----|----------|---------|-------|
-| Start of Day Report | Weekday mornings | main | opus |
-| End of Day Report | Mon-Thu evenings | main | opus |
-| Weekly Review | Friday evening | main | opus |
-| Inbox Triage (AM) | Weekday mornings | isolated | sonnet |
-| Inbox Triage (PM) | Weekday afternoons | isolated | sonnet |
-| Meeting Prep | Weekday mornings | isolated | sonnet |
-| Meeting Debrief | Every 15min biz hours | isolated | sonnet |
-| Second Brain Update | Saturday | isolated | sonnet |
-| Security Maintenance | Daily | isolated | sonnet |
+| Job | Schedule | Session | Model | Delivery |
+|-----|----------|---------|-------|----------|
+| Start of Day Report | Weekday mornings | main | Primary (Opus) | Group DM |
+| End of Day Report | Mon-Thu evenings | main | Primary (Opus) | Group DM |
+| Weekly Review | Friday evening | main | Primary (Opus) | Group DM |
+| Meeting Prep | Weekday 3pm (tomorrow's cal) | main | Primary (Opus) | Group DM |
+| Meeting Debrief | Every 30min biz hours | main | Primary (Opus) | Group DM |
+| Context Check | 11am + 2pm weekdays | main | Primary (Opus) | Group DM |
+| Inbox Triage (AM) | Weekday mornings | isolated | Sonnet | Silent |
+| Inbox Triage (PM) | Weekday afternoons | isolated | Sonnet | Silent |
+| Second Brain Update | Saturday | isolated | Sonnet | Silent |
+| Security Maintenance | Daily | isolated | Sonnet | Silent |
+
+> **Group DM jobs** use `sessions_send` to relay to the group DM session. They inherit the session's primary model (Opus by default). **Isolated jobs** run independently with their own model.
 
 ---
 
@@ -303,7 +360,7 @@ Expected jobs (Version A default):
 | Agent not responding | `openclaw status` — gateway running? |
 | Cron jobs not firing | `openclaw cron list` — jobs enabled? Schedule correct for timezone? |
 | SOD/EOD empty | Google OAuth tokens valid? `scripts/google-api.sh calendar-today` works? |
-| Dashboard 404 | Service running? `systemctl status executive-dashboard` |
+| Dashboard 404 | Service running? `systemctl status mission-control` |
 | Inbox triage failing | Gmail API enabled? Zapier MCP configured? Timeout sufficient (180s)? |
 | Meeting debrief empty | Fathom API key set? Recent meetings in Fathom? |
 

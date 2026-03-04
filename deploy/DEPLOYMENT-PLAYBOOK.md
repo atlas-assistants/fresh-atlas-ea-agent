@@ -4,27 +4,86 @@
 > This is the operations manual — not a client-facing doc.
 > Technical steps reference the RUNBOOK. This doc covers the full lifecycle.
 
-*Created: 2026-03-03 | Status: Draft v1*
+*Created: 2026-03-03 | Status: Draft v1.2.0-alpha*
 
 ---
 
 ## Quick Reference
 
-| Phase | Owner | Duration | Depends On |
-|-------|-------|----------|------------|
-| 0. Discovery Call | Edward/Colin + Client | 30-45 min | Client interest |
-| 1. Internal Prep | Atlas Ops (Silas) | 15 min | Discovery call complete |
-| 2. VPS & Infrastructure | Atlas Ops | 30 min | Client VPS payment |
-| 3. Agent Install & Config | Atlas Ops | 30 min | VPS ready + intake data |
-| 4. Integrations | Atlas Ops + Client | 20-30 min | Agent installed |
-| 5. Smoke Test | Atlas Ops | 15 min | Integrations done |
-| 6. Handoff & Training | Atlas CS (Cesar) + Client + EA | 30-45 min | Smoke test passed |
-| 7. Go-Live & Week 1 | Atlas CS | Ongoing | Handoff complete |
-| **Total deployment time** | | **~3-4 hours** (spread across 1-3 days) | |
+| Phase | Owner | Duration | Depends On | Path |
+|-------|-------|----------|------------|------|
+| 0. Discovery Call | Edward/Colin + Client | 30-45 min | Client interest | Path 1 only |
+| 1. Internal Prep | Atlas Ops (Silas) | 15 min | Discovery call complete (P1) or client signed (P2) | All |
+| 2. VPS & Infrastructure | Atlas Ops | 30 min | Client VPS payment | All |
+| 3A. Agent Install & Full Config | Atlas Ops | 30 min | VPS ready + intake data | Path 1 |
+| 3B. Agent Install Only | Atlas Ops | 15 min | VPS ready | Path 2 |
+| 4. Integrations | Atlas Ops + Client | 20-30 min | Agent installed | All |
+| 3.5. Onboarding Wizard | Client + Agent | 30-60 min | Integrations done | Path 2 |
+| 5. Smoke Test | Atlas Ops | 15 min | Integrations done + config complete | All |
+| 6. Handoff & Training | Atlas CS (Cesar) + Client + EA | 30-45 min | Smoke test passed | All |
+| 7. Go-Live & Week 1 | Atlas CS | Ongoing | Handoff complete | All |
+| **Total deployment time (Path 1)** | | **~3-4 hours** (spread across 1-3 days) | | Path 1 |
+| **Total deployment time (Path 2)** | | **~2-3 hours** (spread across 1-2 days) | | Path 2 |
+
+---
+
+## Deployment Paths
+
+Three ways to deploy the Atlas EA Agent, depending on client type and how context is extracted.
+
+---
+
+### Path 1: Full-Service (Atlas handles everything)
+
+> White-glove deployment. Atlas extracts context, configures everything, client just shows up to the handoff.
+
+- **Context extraction:** Atlas extracts via discovery call OR imports from client's existing EA second brain docs OR client fills out web intake form (future)
+- **Infra setup:** Atlas Ops handles VPS, OpenClaw, Tailscale, integrations
+- **Agent config:** Atlas Ops runs `generate-config.sh` with pre-filled `intake-values.json` — the onboarding wizard is NOT used
+- **Best for:** New clients, clients who want white-glove setup, any client where we want quality control over the initial config
+- **Phases used:** 0 → 1 → 2 → 3A → 4 → 5 → 6 → 7
+
+#### Context Extraction Sources (Path 1)
+
+For Path 1, the `intake-values.json` can come from any of these sources:
+
+1. **Discovery call** — Sales fills the intake form during the call (current method). See Phase 0.
+2. **Existing EA second brain** — If the client's EA already has second brain docs (Google Docs, Notion, etc.), Atlas can map those docs to `intake-values.json` manually or with agent assistance. Use this when onboarding an existing Atlas EA client.
+3. **Web intake form** *(future)* — Client fills out an interactive web form → auto-generates `intake-values.json` → stored in deployment CRM. Not yet built; document here for when it's ready.
+
+Regardless of source, the result is the same: a fully populated `intake-values.json` before deployment begins.
+
+---
+
+### Path 2: Hybrid (Atlas deploys, client personalizes)
+
+> Atlas handles all infrastructure. The client meets their agent and uses it to set up their own profile via the onboarding wizard.
+
+- **Context extraction:** Client does the onboarding wizard directly with their newly deployed agent
+- **Infra setup:** Atlas Ops handles VPS, OpenClaw, Tailscale, integrations
+- **Agent config:** The agent's onboarding wizard guides the client through context extraction → writes `intake-values.json` → runs `generate-config.sh`
+- **Best for:** Existing clients with EAs (deploy fast, let them personalize), clients who want to interact with their agent from day one
+- **Phases used:** 1 → 2 → 3B → 4 → Wizard (Phase 3.5) → 5 → 6 → 7
+- **Key difference from Path 1:** Phase 0 (discovery call) is skipped. Phase 3 installs the agent but does NOT run `generate-config.sh`. After integrations are set up, the client messages their agent and the onboarding wizard (SKILL.md Phase 1–5) handles context extraction and configuration.
+
+---
+
+### Path 3: DIY (Self-service)
+
+> Client deploys and configures themselves, using the RUNBOOK and onboarding wizard.
+
+- **Context extraction:** Client does the onboarding wizard
+- **Infra setup:** Client follows RUNBOOK.md independently
+- **Agent config:** The onboarding wizard handles everything
+- **Best for:** Technical clients, future self-serve tier
+- **⚠️ Not actively offered** — this path exists as documentation for when self-serve is a product tier. Do not direct clients here without explicit approval.
+- **Phases used:** Client follows RUNBOOK.md independently → Onboarding Wizard
 
 ---
 
 ## Phase 0: Discovery Call
+
+> **Path 1 only.** Path 2 skips this — context is extracted via the onboarding wizard after deployment.
 
 **Goal:** Collect everything we need to deploy the agent. No follow-up data-chasing.
 
@@ -117,7 +176,7 @@ The discovery call maps directly to `onboarding-intake.json`. Fill these during 
 
 ### Checklist
 
-- [ ] Intake form complete — all required fields filled
+- [ ] Intake form complete — all required fields filled *(Path 1 only; skip for Path 2 — wizard handles this later)*
 - [ ] Client has purchased VPS (Hostinger KVM2 recommended)
   - If not: send them the VPS setup link with instructions (RUNBOOK Step 0a-0b)
   - Atlas does NOT purchase the VPS — it's the client's infrastructure
@@ -174,9 +233,11 @@ Missing items → follow up with client. Do not start deployment with gaps.
 
 ---
 
-## Phase 3: Agent Install & Configuration
+## Phase 3A: Agent Install & Full Configuration *(Path 1)*
 
-**Goal:** EA Agent deployed, configured with client data, crons registered.
+> **Path 1 only.** Complete install + config using pre-filled intake data from the discovery call or other context extraction source. Skip this phase for Path 2 — use Phase 3B instead.
+
+**Goal:** EA Agent deployed, fully configured with client data, crons registered.
 
 **Owner:** Atlas Ops
 
@@ -221,6 +282,53 @@ Missing items → follow up with client. Do not start deployment with gaps.
 - [ ] COMPANY.md contains correct company info
 - [ ] `openclaw cron list` shows expected jobs
 - [ ] Skills directory has all 8 skills
+
+---
+
+## Phase 3B: Agent Install Only *(Path 2)*
+
+> **Path 2 only.** Install the agent with template files — do NOT run `generate-config.sh`. The client will configure the agent themselves via the onboarding wizard (Phase 3.5) after integrations are set up.
+
+**Goal:** EA Agent installed and running with default template files. Agent is reachable but not yet personalized.
+
+**Owner:** Atlas Ops
+
+**Duration:** 15 minutes
+
+**Reference:** RUNBOOK Step 2
+
+### Steps
+
+1. **Clone EA Agent package** to VPS
+   ```bash
+   git clone https://github.com/colin-atlas/atlas-ea-agent.git
+   cd atlas-ea-agent
+   ```
+
+2. **Run installer**
+   ```bash
+   bash deploy/install-a.sh
+   ```
+   The installer copies template workspace files. USER.md, COMPANY.md, SOUL.md will contain placeholder values — this is expected.
+
+3. **Do NOT run `generate-config.sh`** — templates stay as-is. The onboarding wizard will handle this after integrations are set up.
+
+4. **Register cron jobs** — agent does this on first boot, or manually via `openclaw cron add`
+   - Cron jobs will be templated (generic names). They will be updated after wizard completes.
+
+5. **Restart gateway**
+   ```bash
+   openclaw gateway restart
+   ```
+
+### Verification
+- [ ] `ls ~/.openclaw/workspace/` shows all workspace template files
+- [ ] Gateway is running (`openclaw status`)
+- [ ] Agent is reachable via channel (send a DM — it should respond, even if generic)
+- [ ] `openclaw cron list` shows jobs (template state is fine)
+
+### ⚠️ Note
+Do not send the client the "agent is ready" message yet. Complete Phase 4 (Integrations) first. The client will meet their agent in Phase 3.5 after integrations are set up.
 
 ---
 
@@ -329,6 +437,51 @@ All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep, Meeting Debrie
 **What Atlas does:**
 1. Help client set up Zapier MCP server with Gmail label actions
 2. Configure mcporter on VPS
+
+---
+
+## Phase 3.5: Onboarding Wizard *(Path 2 only)*
+
+> **Path 2 only.** Runs after Phase 4 (Integrations). This is where the client meets their agent and fills in their profile — replacing the discovery call + manual config of Path 1.
+
+**Goal:** Client completes the onboarding wizard, which extracts their context and runs `generate-config.sh` to personalize the agent.
+
+**Owner:** Client (guided by the agent)
+
+**Duration:** 30–60 minutes
+
+**Reference:** SKILL.md (onboarding-wizard skill), Phases 1–5
+
+### How It Works
+
+The agent ships with an onboarding wizard skill that detects when workspace files are still in template state and kicks off a structured onboarding flow. The wizard guides the client through context extraction, then writes `intake-values.json` and runs `generate-config.sh` automatically.
+
+### Atlas Ops Steps
+
+1. **Confirm integrations are live** — Google + Slack (or chosen channel) must be working before sending the client to the wizard. The wizard may use calendar data as part of the flow.
+
+2. **Notify the client** — Let them know their agent is ready and they should DM it to get started. Send a short briefing note:
+   > "Your agent is live! DM [agent name] on Slack to get started. It'll walk you through a quick setup — about 30 minutes. You don't need to prepare anything."
+
+3. **Do not interfere** — The wizard runs entirely between the client and the agent. Atlas does not need to be present. Check in after the client completes it.
+
+### What the Client Does
+
+1. **DM the agent** on Slack (or configured channel)
+2. The agent detects unconfigured template files and initiates the onboarding wizard
+3. The wizard runs through context extraction (executive profile, company context, goals, schedule preferences, etc.)
+4. The agent writes `intake-values.json` and runs `generate-config.sh`
+5. The agent confirms completion and the client is done
+
+### Post-Wizard Verification (Atlas Ops)
+
+After the client reports the wizard is complete:
+
+- [ ] USER.md contains real executive info (not placeholder text)
+- [ ] COMPANY.md contains real company info
+- [ ] `openclaw cron list` shows jobs with correct schedule
+- [ ] Agent responds with correct name and personality in DM
+- [ ] Proceed to Phase 5 (Smoke Test)
 
 ---
 
@@ -526,13 +679,14 @@ Welcome to the future of executive support!
 
 | # | Question | Decision | Rationale |
 |---|----------|----------|-----------|
-| 1 | Who runs the onboarding wizard? | Atlas Ops | Client should never touch a terminal. We use intake data from discovery call. |
+| 1 | Who runs the onboarding wizard? | Atlas Ops (Path 1) or Client (Path 2) | Path 1: client should never touch a terminal — we use intake data from discovery call. Path 2: client personalizes via wizard after deploy. |
 | 2 | Who does VPS setup? | Atlas Ops (on client's VPS) | We SSH in, set up everything. Client just pays for the VPS. |
 | 3 | Who does Google OAuth? | Atlas + Client together | We set up the project, client clicks "Allow" on a screen share. |
 | 4 | Who creates the Slack app? | Atlas Ops | Need workspace admin — client grants temporary admin or does it together on a call. |
 | 5 | Who pays for the VPS? | Client | Their infrastructure, their data. Clean liability boundary. |
 | 6 | Who handles API keys? | TBD per client | Atlas-managed (bundled) vs client's own key — pricing model dependent. |
 | 7 | Does the EA interact with the agent? | Yes — trained during handoff | EA gets a DM channel with the agent for coordination. |
+| 8 | Three deployment paths vs one? | Three paths defined (Full-Service, Hybrid, DIY) | Full-Service (Path 1) is the current standard. Hybrid (Path 2) enables faster deployment for existing EA clients who prefer to personalize their own agent. DIY (Path 3) is documented but not offered — ready for when self-serve becomes a product tier. The key architectural decision: Path 2 defers context extraction until after infrastructure is live, using the agent's onboarding wizard instead of a discovery call. This reduces pre-deployment overhead and lets clients experience the agent early. |
 
 ---
 

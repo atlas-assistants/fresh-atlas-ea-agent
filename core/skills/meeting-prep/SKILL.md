@@ -9,11 +9,11 @@ Scan today's calendar, classify each meeting, generate tailored prep briefs, blo
 
 ---
 
-## Step 1 — Pull Today's Calendar
+## Step 1 — Pull Tomorrow's Calendar
 
 ```bash
-cd $WORKSPACE
-./scripts/google-api.sh calendar-today
+cd [WORKSPACE_ROOT]
+./scripts/google-api.sh calendar-tomorrow
 ```
 
 Extract each event:
@@ -37,7 +37,7 @@ Check if a brief has already been generated for each event today. Use a simple t
 
 ```bash
 # Check if brief already exists for this event
-PREP_LOG="$WORKSPACE/meeting-prep/$(date +%Y-%m-%d).md"
+PREP_LOG="[WORKSPACE_ROOT]/meeting-prep/$(date +%Y-%m-%d).md"
 ```
 
 If the event ID or event title + time already appears in today's prep log, skip it.
@@ -61,7 +61,7 @@ Check attendee emails against known sources:
 ```sql
 SELECT name, email FROM people WHERE type = 'internal';
 ```
-Also check: `@[COMPANY_DOMAIN]` email domain.
+Also check: `@atlasassistants.com` email domain.
 
 If ALL attendees are internal:
 - 2 people ([EXECUTIVE_FIRST_NAME] + 1) → **Internal 1:1**
@@ -121,7 +121,7 @@ ORDER BY date DESC LIMIT 5;
 
 ```bash
 # Tasks related to this person
-cd $WORKSPACE
+cd [WORKSPACE_ROOT]
 sqlite3 tasks.db "SELECT id, title, status, notes FROM tasks WHERE owner LIKE '%[name]%' AND status NOT IN ('done', 'archive') ORDER BY priority;"
 ```
 
@@ -264,8 +264,8 @@ For each meeting (or batch of back-to-backs), create a 15-minute calendar event:
 ./scripts/google-api.sh calendar-create '{
   "summary": "Prep: [Meeting names]",
   "description": "Meeting prep briefs posted in #meeting-prep on Slack",
-  "start": {"dateTime": "[start_iso]", "timeZone": "[EXECUTIVE_TIMEZONE]"},
-  "end": {"dateTime": "[end_iso]", "timeZone": "[EXECUTIVE_TIMEZONE]"},
+  "start": {"dateTime": "[start_iso]", "timeZone": "[CLIENT_TIMEZONE]"},
+  "end": {"dateTime": "[end_iso]", "timeZone": "[CLIENT_TIMEZONE]"},
   "reminders": {"useDefault": false, "overrides": [{"method": "popup", "minutes": 5}]}
 }'
 ```
@@ -277,17 +277,21 @@ For each meeting (or batch of back-to-backs), create a 15-minute calendar event:
 
 ---
 
-## Step 6 — Deliver to Slack
+## Step 6 — Deliver to Group DM
 
-Post all briefs to `#meeting-prep` channel.
+Post all briefs to the group DM ([EXECUTIVE_FIRST_NAME] + [EA_FIRST_NAME] + [AGENT_NAME]).
 
-**Send the prep briefs:**
+**Post via message tool:**
 ```
-message tool: action=send, channel=slack, target=#meeting-prep
+message tool: action=send, channel=slack, target=[GROUP_DM_CHANNEL_ID]
 Message: "📋 **Meeting Prep** — {date formatted like 'Friday, Feb 28'} | {count} meetings\n\n{all briefs combined}"
 ```
 
 If the combined briefs are too long for one message (>3000 chars), split into multiple messages.
+
+After posting via message tool, reply NO_REPLY (the message tool already delivered it).
+
+End with: *"Review the prep briefs — flag anything that needs more research or adjustments."*
 
 ---
 
@@ -295,7 +299,7 @@ If the combined briefs are too long for one message (>3000 chars), split into mu
 
 Append all briefs to the prep log (use `>>`, never `>`):
 ```
-$WORKSPACE/meeting-prep/YYYY-MM-DD.md
+[WORKSPACE_ROOT]/meeting-prep/YYYY-MM-DD.md
 ```
 
 Format:
@@ -351,10 +355,17 @@ Append to session log:
 
 ## Schedule
 
-- **When:** Daily 6:00am MST (13:00 UTC), Monday–Friday
+- **When:** Daily 3:00pm [CLIENT_TZ_ABBREV] (22:00 UTC), Monday–Friday — preps TOMORROW's meetings
 - **Model:** Sonnet
-- **Delivery:** `#meeting-prep` on Slack
+- **Delivery:** Group DM (`[GROUP_DM_CHANNEL_ID]`) via message tool
 - **Timeout:** 300 seconds (web research for externals can be slow)
+- **Cron pattern:** Cron → main session → sessions_send to group DM session
+
+---
+
+## Trigger
+
+Triggered by inter-session message from main session (relayed from Meeting Prep cron). Can also be triggered manually by saying "meeting prep", "prep my meetings", etc.
 
 ---
 

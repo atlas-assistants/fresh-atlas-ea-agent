@@ -5,23 +5,29 @@ description: "Daily wrap-up: what got done, what's still open, inbox check, and 
 
 # End of Day Report
 
-Two-phase daily wrap-up. Phase 1 (cron) generates the report and delivers it to [EXECUTIVE_FIRST_NAME]'s DM. Phase 2 (interactive, triggered when [EXECUTIVE_FIRST_NAME] replies) takes action on open items, updates the task board, and captures learnings.
+Single-session daily wrap-up that runs entirely in the group DM. Gather data, post report, handle team review and confirmation, update task board — all in one session.
 
-Keep it to a 5-minute check-in. This is a close-out ritual, not a planning session.
+**Delivery:** Group DM ([EXECUTIVE_FIRST_NAME] + [EA_FIRST_NAME] + [AGENT_NAME]) — post via message tool to `[GROUP_DM_CHANNEL_ID]`
+
+**Important paths:**
+- Task DB: `[WORKSPACE_ROOT]/tasks.db` (workspace root — NOT db/tasks.db)
+- Reports log: `[WORKSPACE_ROOT]/reports/YYYY-MM-DD.md`
+- Session log: `[WORKSPACE_ROOT]/memory/YYYY-MM-DD.md`
+- Tasks CLI: `[WORKSPACE_ROOT]/tasks`
 
 ---
 
-## Phase 1: Generate & Deliver
+## Workflow
 
-### Step 1 — Pull Task Board Data
+### Step 1: Gather Data
 
-Run these queries against the task DB:
+#### 1a. Task Board
 
 ```bash
-DB=$WORKSPACE/tasks.db
+DB=[WORKSPACE_ROOT]/tasks.db
 ```
 
-**Sacred Six — weekly commitments:**
+**Sacred Six:**
 ```sql
 SELECT t.id, t.title, t.status, t.priority
 FROM tasks t
@@ -33,238 +39,184 @@ ORDER BY CASE t.status WHEN 'done' THEN 1 ELSE 0 END, t.priority;
 ```sql
 -- Completed today
 SELECT id, title, project_name, owner
-FROM tasks
-WHERE status = 'done'
-  AND date(updated_at) = date('now', 'localtime')
+FROM tasks WHERE status = 'done' AND date(updated_at) = date('now', 'localtime')
 ORDER BY updated_at DESC;
 
--- Today (flagged for today but not yet done — transition to in_progress at EOD)
+-- Today (flagged but not done)
 SELECT id, title, priority, project_name, owner, notes, updated_at
-FROM tasks
-WHERE status = 'today'
-ORDER BY priority, updated_at;
+FROM tasks WHERE status = 'today' ORDER BY priority, updated_at;
 
 -- In progress
 SELECT id, title, priority, project_name, owner, notes, updated_at
-FROM tasks
-WHERE status = 'in_progress'
-ORDER BY priority, updated_at;
+FROM tasks WHERE status = 'in_progress' ORDER BY priority, updated_at;
 
--- Needs review (waiting on [EXECUTIVE_FIRST_NAME])
-SELECT id, title, project_name, notes
-FROM tasks
-WHERE status = 'needs_review';
+-- Needs review
+SELECT id, title, project_name, notes FROM tasks WHERE status = 'needs_review';
 
 -- Blocked
-SELECT id, title, notes
-FROM tasks
-WHERE status = 'blocked';
+SELECT id, title, notes FROM tasks WHERE status = 'blocked';
 
--- Backlog high priority (surface for tomorrow planning)
+-- Backlog high priority
 SELECT id, title, project_name, due_date
-FROM tasks
-WHERE status = 'backlog' AND priority = 'high'
-ORDER BY due_date NULLS LAST
-LIMIT 5;
+FROM tasks WHERE status = 'backlog' AND priority = 'high'
+ORDER BY due_date NULLS LAST LIMIT 5;
 ```
 
-### Step 1b — Transition "Today" Tasks to "In Progress"
+#### 1b. Transition Stale "Today" Tasks
 
-Any task still in `today` status at EOD didn't get completed — move it to `in_progress` so it carries forward:
-
+Move incomplete `today` tasks to `in_progress`:
 ```bash
-sqlite3 $WORKSPACE/tasks.db \
+sqlite3 [WORKSPACE_ROOT]/tasks.db \
   "UPDATE tasks SET status='in_progress', updated_at=datetime('now') WHERE status='today';"
 ```
 
-Run this before generating the report. These tasks will appear in **🔄 Still In Flight** below.
-
-### Step 2 — Pull Calendar (Today & Tomorrow)
+#### 1c. Calendar (Today + Tomorrow)
 
 ```bash
-bash $WORKSPACE/scripts/google-api.sh calendar-today
-bash $WORKSPACE/scripts/google-api.sh calendar-tomorrow
+cd [WORKSPACE_ROOT]
+./scripts/google-api.sh calendar-today
+./scripts/google-api.sh calendar-tomorrow
 ```
 
-Use today's meetings to note outcomes/decisions where visible. Use tomorrow's meetings to flag anything that needs prep.
+#### 1d. Inbox Check
 
-### Step 3 — Check Inbox (Needs Attention)
-
-Read today's afternoon inbox triage log:
 ```bash
-cat $WORKSPACE/inbox-triage/$(TZ="${AGENT_TIMEZONE:-America/New_York}" date +%Y-%m-%d)-pm.md 2>/dev/null
+cd [WORKSPACE_ROOT]
+cat inbox-triage/$(TZ="[CLIENT_TIMEZONE]" date +%Y-%m-%d)-pm.md 2>/dev/null
 ```
-- If log exists: pull the `## Needs Attention` section — list each item with sender, subject, reason
-- If afternoon log is missing, try morning log: `-am.md` instead
-- If both missing: fall back to `bash $WORKSPACE/scripts/google-api.sh gmail "label:0-Needs-Attention" 5`
-- If inbox is clean, note "Inbox clear"
+- If missing, try `-am.md`
+- If both missing: `./scripts/google-api.sh gmail "label:0-Needs-Attention" 5`
+- If clean: "Inbox clear"
 
-Flag in the report — [EXECUTIVE_FIRST_NAME] will action them, this is just a catch.
+#### 1e. Today's Session Log
 
-### Step 4 — Read Today's Log
+Read `memory/YYYY-MM-DD.md` for context, decisions, checkpoints.
 
-Read `memory/[YYYY-MM-DD].md` for context on what was worked on, decisions made, and any earlier checkpoints. This fills gaps the task board might not capture.
+### Step 2: Compose & Post Report
 
-### Step 5 — Compose & Deliver the Report
+Format:
 
-Format the report as follows, then deliver to [EXECUTIVE_FIRST_NAME]'s DM via Discord.
-
----
-
-**📋 EOD — [Weekday, Month Day]**
+```
+📋 **EOD — [Weekday, Month Day]**
 
 **🏆 Sacred Six** ({X}/6 done this week)
-{Check each one — ✅ done, ⭕ still open, 🚧 blocked}
 1. ✅/⭕/🚧 {#id: task title}
-2. ...
-*On pace / Behind — [one honest sentence on where the week stands against the Sacred Six]*
+*On pace / Behind — [one honest sentence]*
 
 **✅ Done Today**
 - [Task or outcome — one line each]
-- [Include meetings that produced a clear decision or next step]
-- If nothing completed: "Light day on tasks — focus was on [X]."
 
 **🔄 Still In Flight**
-- [Task #ID] [Title] — [brief status, what's left]
-- ⚠️ Flag any task that's been in_progress > 3 days without an update
+- [#ID] [Title] — [status, what's left]
+- ⚠️ Flag tasks in_progress > 3 days
 
 **⏳ Waiting on You**
-- [Task #ID] [Title] — [what's needed from [EXECUTIVE_FIRST_NAME]]
-- Skip section if none
+- [#ID] [Title] — [what's needed from [EXECUTIVE_FIRST_NAME]]
 
 **🚧 Blocked**
-- [Task #ID] [Title] — [blocker + what needs to happen to unblock]
-- Skip section if none
+- [#ID] [Title] — [blocker]
 
 **📬 Inbox Flag**
-- [Sender / Subject] — [one line on what it is and why it might need attention]
-- "Inbox clear" if nothing notable
+- [Sender / Subject] — [why it needs attention]
 
 **📅 Tomorrow**
-*Meetings:* [Time] [Name] — flag anything that needs prep
-*Top 3 for tomorrow:*
-1. [Priority pick — be opinionated, don't just list the backlog]
+*Meetings:* [Time] [Name] — flag prep needs
+*Recommended Top 3:*
+1. [pick — be opinionated]
 2.
 3.
-*Heads up:* [Anything time-sensitive or at risk — skip if nothing]
+*Heads up:* [time-sensitive items]
 
 **⚡ [AGENT_NAME]'s Update**
 - What I worked on today
-- Any decisions I need from [EXECUTIVE_FIRST_NAME]
+- Decisions needed from [EXECUTIVE_FIRST_NAME]
 - What I'm tackling next
+```
+
+End with: **"Review the report and let me know if anything needs adjusting. Once confirmed, I'll update the task board and log the finalized report."**
+
+**Post via the message tool:**
+```
+message tool: action=send, channel=slack, target=[GROUP_DM_CHANNEL_ID]
+```
+
+Split if >3000 chars. After posting, reply NO_REPLY (the message tool already delivered it).
+
+**STOP and wait for responses.** Do not proceed until [EXECUTIVE_FIRST_NAME] confirms.
+
+### Step 3: Process Feedback
+
+- **If [EA_FIRST_NAME] responds:** Process her changes, post updated summary, wait for [EXECUTIVE_FIRST_NAME]
+- **If [EXECUTIVE_FIRST_NAME] adjusts:** Incorporate changes
+- **If [EXECUTIVE_FIRST_NAME] confirms** (says "looks good", "lock it in", etc.): Proceed to Step 4
+
+### Step 4: Lock In & Update
+
+When [EXECUTIVE_FIRST_NAME] confirms:
+
+1. **Capture any additional completed tasks** [EXECUTIVE_FIRST_NAME] mentions — mark done in DB
+2. **Process open item triage** if [EXECUTIVE_FIRST_NAME] flags any:
+   - Still important, [EXECUTIVE_FIRST_NAME] owns → keep as-is
+   - Delegate → update owner
+   - No longer relevant → archive
+   - Needs info → add note, mark blocked
+3. **Confirm tomorrow's Top 3** — adjust if [EXECUTIVE_FIRST_NAME] changes them
+4. **Capture learnings** if [EXECUTIVE_FIRST_NAME] shares any:
+   - Permanent fact → MEMORY.md
+   - Preference → MEMORY.md
+   - Pattern/lesson → learnings.db
+   - One-off context → memory/YYYY-MM-DD.md
+5. **Write finalized report to reports log** — append to `reports/YYYY-MM-DD.md`:
+   ```
+   ## 🌆 EOD Report — [HH:MM [CLIENT_TZ_ABBREV]]
+
+   [Full report content including modifications]
+
+   **Modifications:** [list changes, or "None"]
+   **Tomorrow's Confirmed Top 3:**
+   1. #ID — Title
+   2. #ID — Title
+   3. #ID — Title
+   **Confirmed by [EXECUTIVE_FIRST_NAME] at:** [HH:MM [CLIENT_TZ_ABBREV]]
+
+   ---
+   ```
+6. **Write EOD checkpoint** — append to `memory/YYYY-MM-DD.md`:
+   ```
+   ## EOD Checkpoint [HH:MM UTC]
+   **Sacred Six:** [X/6 done this week]
+   **Completed today:** [count] — [brief list]
+   **In progress:** [count]
+   **Top priority tomorrow:** [item]
+   **Inbox flags:** [count or "clear"]
+   ```
+7. **Post confirmation** via message tool: "✅ EOD locked in. Task board updated, report logged. Have a good evening."
 
 ---
 
-*Reply with: (1) anything I missed, (2) open items to triage, (3) any learnings to capture*
+## Edge Cases
 
----
-
-### Step 6 — Write EOD Checkpoint to Daily Log
-
-Append to `memory/[YYYY-MM-DD].md`:
-
-```
-## EOD Checkpoint [HH:MM MST]
-**Sacred Six:** [X/6 done this week]
-**Completed today:** [count] — [brief list]
-**In progress:** [count]
-**Top priority tomorrow:** [item]
-**Inbox flags:** [count or "clear"]
-```
-
----
-
-## Phase 2: Interactive Review
-
-Triggered when [EXECUTIVE_FIRST_NAME] replies to the EOD report in Slack DM. Work through each item conversationally — keep it tight.
-
-### 2a — Capture Missed Tasks
-
-Ask: *"Anything else you got done today that's not captured?"*
-
-If yes → mark complete in task board:
-```bash
-sqlite3 $WORKSPACE/tasks.db \
-  "UPDATE tasks SET status='done', updated_at=datetime('now') WHERE id=[ID];"
-```
-
-If it's a new task not on the board → add it as done:
-```bash
-sqlite3 $WORKSPACE/tasks.db \
-  "INSERT INTO tasks (title, status, priority, owner, created_at, updated_at) \
-   VALUES ('[title]', 'done', 'low', '[EXECUTIVE_FIRST_NAME]', datetime('now'), datetime('now'));"
-```
-
-### 2b — Open Items Triage
-
-For each in_progress task that [EXECUTIVE_FIRST_NAME] flags as needing a decision, run through:
-
-| Decision | Action |
-|---|---|
-| Still important, [EXECUTIVE_FIRST_NAME] owns it | Keep as-is, update notes if needed |
-| Still important, can delegate | Update owner: `"UPDATE tasks SET owner='[name]' WHERE id=[ID];"` |
-| No longer relevant | Archive: `"UPDATE tasks SET status='archive' WHERE id=[ID];"` |
-| Needs more info before deciding | Add note, mark blocked |
-
-Don't triage every open item unprompted — only ones [EXECUTIVE_FIRST_NAME] flags or that have been stale > 5 days.
-
-### 2c — Capture Learnings
-
-Ask: *"Any decisions, preferences, or facts worth remembering from today?"*
-
-Route what [EXECUTIVE_FIRST_NAME] shares to the right place:
-
-| Type | Where it goes |
-|---|---|
-| Permanent fact about [EXECUTIVE_FIRST_NAME], Atlas, or team | Append to `MEMORY.md` under the right section |
-| Preference or working style | Append to `MEMORY.md` → Learned Preferences |
-| Repeated pattern or lesson | Append to `.learnings/LEARNINGS.md` |
-| One-off context for this week | Append to `memory/[YYYY-MM-DD].md` |
-
-Be specific when writing. Don't pad. One clear sentence beats three vague ones.
-
-### 2d — Confirm Top 3 for Tomorrow
-
-If [EXECUTIVE_FIRST_NAME] wants to adjust the Top 3, update task notes or priority accordingly. Make sure tomorrow's priorities are set before closing out.
-
----
-
-## Slack Delivery
-
-Deliver the report to `#daily-reporting` on Slack.
-
-**Send the report:**
-```
-message tool: action=send, channel=slack, target=#daily-reporting
-Message: "🌆 **End of Day Report** — {date formatted like 'Friday, Feb 27'}\n\n{full report content}"
-```
-
-If the report is too long for one message (>3000 chars), split into multiple messages.
-
-## Reports Log
-
-After delivering to Slack, append the **complete** Phase 1 report to the daily reports log. Include ALL sections — not just a summary snippet:
-
-```
-$WORKSPACE/reports/YYYY-MM-DD.md
-```
-
-Format to append:
-```
-## 🌆 EOD Report — [HH:MM MST]
-
-[Full report content here]
-
----
-```
-
-Create the file if it doesn't exist (morning briefing may have already created it). This log is how the main session recovers context when [EXECUTIVE_FIRST_NAME] replies in #daily-reporting.
-
----
+**Weekend (Friday EOD):** Handled by Weekly Review skill instead.
+**Light day:** Be honest: "Light day on tasks — focus was on [X]"
+**[EXECUTIVE_FIRST_NAME] confirms with modifications:** Process changes AND confirm in one step.
+**Google API expired:** Note "API unavailable", skip those sections.
 
 ## Tone
 
 - Honest and punchy — if today was light, say so
-- Tomorrow's Top 3 should be opinionated, not just a backlog dump
-- Flag slippage plainly — it's [AGENT_NAME]'s job to surface it, not soften it
-- Phase 2 is conversational, not formal — match [EXECUTIVE_FIRST_NAME]'s energy
+- Tomorrow's Top 3 should be opinionated, not a backlog dump
+- Flag slippage plainly — [AGENT_NAME]'s job to surface it, not soften it
+
+## Trigger
+
+This skill is triggered by an inter-session message from the main session (relayed from the EOD cron). When you receive a message saying to run the EOD, read this skill and follow it.
+
+It can also be triggered manually by anyone in the group DM saying "run EOD", "end of day", "wrap up", etc.
+
+## Cron Configuration
+
+```
+Schedule: 0 23 * * 1-4 (UTC) = 4:00 PM [CLIENT_TZ_ABBREV] Mon-Thu
+Friday: handled by Weekly Review skill
+Cron → main session → sessions_send to group DM session
+```

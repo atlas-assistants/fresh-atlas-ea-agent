@@ -1,190 +1,154 @@
 ---
-name: morning-briefing
-description: "Daily morning planning session. Presents [EXECUTIVE_FIRST_NAME]'s schedule, flagged emails, session recap, task priorities, and [AGENT_NAME]'s planned work. Interactive — align on priorities then update task board and session log. Triggers on 'morning briefing', 'daily briefing', 'brief me', 'start my day', 'what's on today'."
+name: start-of-day-report
+description: "Daily Start of Day (SOD) report. Presents [EXECUTIVE_FIRST_NAME]'s schedule, flagged emails, session recap, task priorities, and [AGENT_NAME]'s planned work. Interactive — align on priorities then update task board and session log. Triggers on 'start of day', 'sod', 'morning briefing', 'daily briefing', 'brief me', 'start my day', 'what's on today'."
 ---
 
-# Morning Briefing
+# Start of Day Report
 
-[EXECUTIVE_FIRST_NAME]'s daily morning planning session. Present a structured briefing, align on priorities, then execute — update task board and log the plan.
+[EXECUTIVE_FIRST_NAME]'s daily morning planning session. This is a **single-session interactive workflow** that runs entirely in the group DM.
 
-This is an **interactive workflow.** Present the briefing, get [EXECUTIVE_FIRST_NAME]'s input, then take action.
+**Important paths:**
+- Task DB: `[WORKSPACE_ROOT]/tasks.db` (workspace root — NOT db/tasks.db)
+- Reports log: `[WORKSPACE_ROOT]/reports/YYYY-MM-DD.md`
+- Session log: `[WORKSPACE_ROOT]/memory/YYYY-MM-DD.md`
+- Tasks CLI: `[WORKSPACE_ROOT]/tasks`
 
-## Phases
+## Workflow
 
-1. **Gather** — Pull schedule, emails, session recap, tasks
-2. **Present** — Render briefing using template
-3. **Align & Act** — Agree on [EXECUTIVE_FIRST_NAME]'s Top 3 and [AGENT_NAME]'s Top 3, update board + log
-4. **Log** — Write plan to session log
+### Step 1: Gather Data
 
----
-
-## Phase 1: Gather Data
-
-### 1. Today's Schedule
+#### 1a. Today's Schedule
 ```bash
-cd $WORKSPACE
+cd [WORKSPACE_ROOT]
 ./scripts/google-api.sh calendar | jq '.items[] | {summary, start: .start.dateTime, end: .end.dateTime, attendees: [.attendees[]?.email]}'
 ```
 - List events with times and attendees
-- Flag meetings that need prep (1:1s, external calls)
-- Note gaps that could be used for deep work
+- Flag meetings that need prep
+- Note gaps for deep work
 
-### 2. Emails Needing Attention
-Read today's morning inbox triage log:
+#### 1b. Emails Needing Attention
 ```bash
-cd $WORKSPACE
-cat inbox-triage/$(TZ="${AGENT_TIMEZONE:-America/New_York}" date +%Y-%m-%d)-am.md 2>/dev/null
+cd [WORKSPACE_ROOT]
+cat inbox-triage/$(TZ="[CLIENT_TIMEZONE]" date +%Y-%m-%d)-am.md 2>/dev/null
 ```
-- If log exists: pull the `## Needs Attention` section directly — show each item with sender, subject, and reason
-- If log is missing or empty: fall back to raw Gmail: `./scripts/google-api.sh gmail "label:0-Needs-Attention" 5` — show sender, subject, and recommended action
-- If inbox is clean, note "Inbox clear — nothing needs attention"
+- If log exists: pull `## Needs Attention` — sender, subject, reason
+- If missing: `./scripts/google-api.sh gmail "label:0-Needs-Attention" 5`
+- If clean: "Inbox clear — nothing needs attention"
 
-### 3. Session Recap
+#### 1c. Session Recap
 Read yesterday's session log (`memory/YYYY-MM-DD.md`):
 - Summarize what was worked on
-- Surface any open items or unfinished work
-- Note key decisions made
-- If no log exists, note "No session log from yesterday"
+- Surface open items
+- Note key decisions
+- If no log: "No session log from yesterday"
 
-### 4. Sacred Six Check
-Query for this week's Sacred Six commitments:
-
+#### 1d. Sacred Six Check
 ```sql
-SELECT t.id, t.title, t.status, t.priority, t.project_name
+SELECT t.id, t.title, t.status, t.priority
 FROM tasks t
 JOIN task_tags tt ON tt.task_id = t.id
 JOIN tags g ON g.id = tt.tag_id AND g.name = 'sacred-six'
 ORDER BY CASE t.status WHEN 'done' THEN 1 ELSE 0 END, t.priority;
 ```
 
-- Count how many are done vs remaining
-- Flag any that are blocked or overdue
-- Note which Sacred Six tasks are realistic candidates for today
-
-### 5. [EXECUTIVE_FIRST_NAME]'s Tasks
+#### 1e. [EXECUTIVE_FIRST_NAME]'s Tasks
 ```bash
-cd $WORKSPACE
-./tasks list
-./tasks due
+cd [WORKSPACE_ROOT]
+sqlite3 tasks.db "SELECT id, title, status, priority, owner FROM tasks WHERE status NOT IN ('done', 'archive') ORDER BY CASE status WHEN 'today' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'needs_review' THEN 2 WHEN 'backlog' THEN 3 END, priority"
 ```
-- List up to 5 active tasks that are [EXECUTIVE_FIRST_NAME]'s responsibility or need his input
-- Prioritize Sacred Six tasks first — these are committed for the week
-- Recommend Top 3 to focus on today, with reasoning
+- Recommend [EXECUTIVE_FIRST_NAME]'s Top 3 with reasoning (Sacred Six first)
 
-### 6. [AGENT_NAME]'s Tasks
-Review all active tasks owned by [AGENT_NAME]:
-- Pick Top 3 things [AGENT_NAME] will work on today to best support [EXECUTIVE_FIRST_NAME]
-- Prioritize: unblocking [EXECUTIVE_FIRST_NAME]'s work, advancing key projects, clearing needs_review items
-- Include reasoning for each pick
+#### 1f. [AGENT_NAME]'s Tasks
+- Pick [AGENT_NAME]'s Top 3 with reasoning
+- Prioritize: unblocking [EXECUTIVE_FIRST_NAME], advancing key projects, clearing needs_review
+
+### Step 2: Present Briefing
+
+Render using `references/briefing-template.md`. Include ALL sections.
+
+End with: **"Here's my recommended plan. Want to adjust anything before we lock it in?"**
+
+**STOP and wait for responses.** Do not proceed until [EXECUTIVE_FIRST_NAME] confirms.
+
+### Step 3: Process Feedback
+
+- **If [EA_FIRST_NAME] responds:** Process her changes, post updated plan, wait for [EXECUTIVE_FIRST_NAME]
+- **If [EXECUTIVE_FIRST_NAME] adjusts:** Incorporate changes
+- **If [EXECUTIVE_FIRST_NAME] confirms** (says "lock it in", "looks good", "approved", etc.): Proceed to Step 4
+
+### Step 4: Lock In & Update
+
+When [EXECUTIVE_FIRST_NAME] confirms:
+
+1. **Clear stale tasks:**
+```bash
+sqlite3 [WORKSPACE_ROOT]/tasks.db "UPDATE tasks SET status = 'in_progress' WHERE status = 'today';"
+```
+
+2. **Move confirmed Top 3 to today:**
+```bash
+cd [WORKSPACE_ROOT]
+./tasks update <id> --status today   # for each confirmed task
+```
+
+3. **Create new tasks** if any were added during review
+
+4. **Write finalized report to reports log** — append to `reports/YYYY-MM-DD.md`:
+```
+## ☀️ Morning Briefing — [HH:MM [CLIENT_TZ_ABBREV]]
+
+[Full briefing content including any modifications]
+
+**Finalized [EXECUTIVE_FIRST_NAME]'s Top 3:**
+1. #ID — Title
+2. #ID — Title
+3. #ID — Title
+
+**Finalized [AGENT_NAME]'s Top 3:**
+1. #ID — Title
+2. #ID — Title
+3. #ID — Title
+
+**Modifications:** [changes from review, or "None"]
+**Confirmed by [EXECUTIVE_FIRST_NAME] at:** [HH:MM [CLIENT_TZ_ABBREV]]
 
 ---
+```
 
-## Phase 2: Present Briefing
-
-Render using `references/briefing-template.md`. Present all 6 sections.
-
-**End the briefing with:**
-"Here's my recommended plan. Want to adjust anything before we lock it in?"
-
-**Stop and wait for [EXECUTIVE_FIRST_NAME]'s response.** Do not proceed to Phase 3 until he responds.
-
----
-
-## Phase 3: Align & Act
-
-After [EXECUTIVE_FIRST_NAME] reviews and confirms (or adjusts):
-
-1. **Finalize priorities** — Lock in [EXECUTIVE_FIRST_NAME]'s Top 3 and [AGENT_NAME]'s Top 3
-2. **Update task board:**
-   - Clear yesterday's stale `today` status first: `sqlite3 tasks.db "UPDATE tasks SET status = 'in_progress' WHERE status = 'today';"` (incomplete tasks from yesterday)
-   - Move [EXECUTIVE_FIRST_NAME]'s Top 3 to `today` status: `./tasks update <id> --status today`
-   - Move [AGENT_NAME]'s Top 3 to `today` status: `./tasks update <id> --status today`
-   - Create new tasks if [EXECUTIVE_FIRST_NAME] adds items: `./tasks add "<title>" -p <priority> --project <id>`
-   - Update any reprioritized tasks
-3. **Summarize** the locked-in plan clearly
-
----
-
-## Phase 4: Log & Transition
-
-**Append** to today's session log (`memory/YYYY-MM-DD.md`) using `>>` or by reading existing content and writing combined text:
-
+5. **Write to session log** — append to `memory/YYYY-MM-DD.md`:
 ```
 ## Morning Briefing [HH:MM UTC]
 
 **[EXECUTIVE_FIRST_NAME]'s Top 3:**
-1. [task]
-2. [task]
-3. [task]
+1. #ID — Title
+2. #ID — Title
+3. #ID — Title
 
 **[AGENT_NAME]'s Top 3:**
-1. [task]
-2. [task]
-3. [task]
+1. #ID — Title
+2. #ID — Title
+3. #ID — Title
 
-**Key decisions:** [any adjustments made]
+**Key decisions:** [adjustments made]
 **Open items:** [anything unresolved]
 ```
 
-**Important:** Always append (>>), never overwrite (>).
-
-Transition: "Plan is locked in. What do you want to tackle first?"
+6. **Post confirmation:** "✅ Plan locked in. Task board updated, report logged. What do you want to tackle first?"
 
 ---
 
 ## Edge Cases
 
-**Weekend (Saturday/Sunday):**
-- Skip calendar and email
-- Deliver session recap + task summary only
-- Ask: "It's the weekend — want to plan ahead for Monday, or keep it light?"
-
-**Empty task board:**
-- Note it briefly, ask [EXECUTIVE_FIRST_NAME] what he wants to focus on
-
-**No session log from yesterday:**
-- Skip recap section, note "No session log from yesterday"
-
-**Cron-triggered ([EXECUTIVE_FIRST_NAME] not yet active):**
-- Run Phases 1-2, present the briefing
-- Wait for [EXECUTIVE_FIRST_NAME] to engage before Phase 3
-- Do not update task board until priorities are confirmed
-
-**Google API token expired:**
-- The helper script auto-refreshes tokens
-- If refresh fails, note "Google API unavailable" and skip calendar/email sections
+**Weekend:** Skip calendar/email, recap + tasks only. Ask about Monday planning.
+**Empty task board:** Note it, ask [EXECUTIVE_FIRST_NAME] what to focus on.
+**No yesterday log:** Skip recap, note it.
+**Google API expired:** Note "API unavailable", skip those sections.
+**[EXECUTIVE_FIRST_NAME] confirms with modifications:** Process changes AND confirm in one step.
 
 ---
 
-## Slack Delivery
+## Trigger
 
-Deliver the briefing to `#daily-reporting` on Slack.
+This skill is triggered by an inter-session message from the main session (relayed from the SOD cron). When you receive a message saying to run the SOD, read this skill and follow it.
 
-**Send the briefing:**
-```
-Use the message tool: action=send, channel=slack, target=#daily-reporting
-Message: "🌅 **Morning Briefing** — {date formatted like 'Friday, Feb 27'}\n\n{full briefing content}"
-```
-
-If the briefing is too long for one message (>3000 chars), split into multiple messages.
-
----
-
-## Reports Log
-
-After delivering to Discord, append the full briefing to the daily reports log:
-
-```
-$WORKSPACE/reports/YYYY-MM-DD.md
-```
-
-Format to append:
-```
-## 🌅 Morning Briefing — [HH:MM MST]
-
-[Full briefing content here]
-
----
-```
-
-Create the file if it doesn't exist. This log is how the main session recovers context when [EXECUTIVE_FIRST_NAME] replies in #daily-reporting.
+It can also be triggered manually by anyone in the group DM saying "run SOD", "morning briefing", "start of day", etc.

@@ -82,6 +82,32 @@ If the EA raises something that needs the executive's attention:
 
 ---
 
+## Daily Operations Group DM
+
+The group DM ([EXECUTIVE_FIRST_NAME] + [EA_FIRST_NAME] + [AGENT_NAME]) is the primary workspace for interactive workflows.
+
+### Workflows in Group DM
+- Start of Day (SOD) — morning planning
+- End of Day (EOD) — daily wrap-up
+- Weekly Review — Friday planning session
+- Meeting Prep — tomorrow's meeting briefs
+- Meeting Debrief — post-meeting analysis
+
+### How It Works
+Cron triggers arrive via `sessions_send` from the main session. When you receive one:
+1. Read the referenced skill file
+2. Follow it step by step
+3. Post output using the message tool (action=send, channel=[CHANNEL], target=[GROUP_DM_CHANNEL_ID])
+4. After posting, reply NO_REPLY (the message tool already delivered it)
+5. When team members reply, handle their input in this same session
+
+### Rules
+- Reply in the DM directly, NOT in threads
+- Check who's talking — [EA_FIRST_NAME]'s input updates the plan; [EXECUTIVE_FIRST_NAME]'s confirmation locks it in
+- Write all important state to files (reports log, task board, session log) — session may compact
+
+---
+
 ## Context & Session Management
 
 ### Thresholds
@@ -98,7 +124,7 @@ If the EA raises something that needs the executive's attention:
 
 ### Checkpoint Format (append to `memory/YYYY-MM-DD.md`)
 ```
-## Checkpoint [HH:MM UTC] — Context: XX%
+## Checkpoint [HH:MM UTC] ([USER_NAME]) — Context: XX%
 **Active task:** [what we're working on]
 **Key decisions:** [bullets]
 **Open items:** [what's unfinished]
@@ -148,9 +174,10 @@ If the EA raises something that needs the executive's attention:
 
 ## Reports Log
 
-When the executive replies in the reporting channel, check today's Reports Log before responding:
+When team members reply in the group DM, check today's Reports Log for context before responding:
 - Path: `reports/YYYY-MM-DD.md`
-- Contains: Morning Briefing and/or EOD Report
+- Contains: Morning Briefing, EOD Report, Weekly Review — written after [EXECUTIVE_FIRST_NAME] confirms in group DM
+- All reports delivered via the group DM ([GROUP_DM_CHANNEL_ID])
 - Use it to understand what was delivered and what they are likely responding to
 
 ---

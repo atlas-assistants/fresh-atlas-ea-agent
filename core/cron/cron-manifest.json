@@ -2,6 +2,11 @@
   "version": "1.1",
   "description": "Cron job definitions for Atlas EA Agent. Enable/disable per client during onboarding.",
   "timezone_note": "All times in UTC. Adjust for client timezone during setup.",
+  "group_dm_note": "Interactive workflows use sessions_send to relay triggers to the group DM session. The group DM session runs skills and posts via message tool. This keeps all interactive context in one persistent session.",
+  "config_requirements": {
+    "tools.sessions.visibility": "all",
+    "slack.dm.groupEnabled": true
+  },
   "session_model": {
     "main": "Planning jobs that need full context (task board, memory, conversations). Use systemEvent payload.",
     "isolated": "Execution jobs that do a task and report. Use agentTurn payload."
@@ -16,11 +21,10 @@
       "schedule": "0 14 * * 1-5",
       "schedule_note": "7am MST weekdays — adjust for client timezone",
       "model": "anthropic/claude-opus-4-6",
-      "delivery": "self (skill delivers to reporting channel via message tool)",
-      "delivery_channel": "[REPORTING_CHANNEL_ID]",
+      "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
       "required_integrations": ["google-calendar", "google-gmail"],
-      "description": "Daily planning: schedule, flagged emails, task priorities, planned work. Runs in main session for full context."
+      "description": "Daily planning: schedule, flagged emails, task priorities, planned work. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send. Skill runs in group DM session and posts via message tool."
     },
     {
       "id": "eod-report",
@@ -31,11 +35,10 @@
       "schedule": "0 23 * * 1-4",
       "schedule_note": "4pm MST Mon-Thu",
       "model": "anthropic/claude-opus-4-6",
-      "delivery": "self (skill delivers to reporting channel via message tool)",
-      "delivery_channel": "[REPORTING_CHANNEL_ID]",
+      "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
       "required_integrations": ["google-calendar"],
-      "description": "Daily wrap-up: accomplishments, open items, tomorrow's plan. Runs in main session for full context."
+      "description": "Daily wrap-up: accomplishments, open items, tomorrow's plan. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send. Skill runs in group DM session and posts via message tool."
     },
     {
       "id": "weekly-review",
@@ -46,11 +49,10 @@
       "schedule": "0 23 * * 5",
       "schedule_note": "4pm MST Friday",
       "model": "anthropic/claude-opus-4-6",
-      "delivery": "self (skill delivers to DM via message tool)",
-      "delivery_channel": "dm",
+      "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
       "required_integrations": ["google-calendar"],
-      "description": "Weekly accomplishments, goal alignment, next week priorities. Runs in main session for full context."
+      "description": "Weekly accomplishments, goal alignment, next week priorities. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send. Skill runs in group DM session and posts via message tool."
     },
     {
       "id": "inbox-triage-am",
@@ -88,31 +90,43 @@
       "id": "meeting-debrief",
       "name": "Meeting Debrief",
       "skill": "meeting-debrief",
-      "session": "isolated",
-      "payload_kind": "agentTurn",
-      "schedule": "*/15 14-23 * * 1-5",
-      "schedule_note": "Every 15 min during business hours",
+      "session": "main",
+      "payload_kind": "systemEvent",
+      "schedule": "*/30 14-23 * * 1-5",
+      "schedule_note": "Every 30 min during business hours",
       "model": "anthropic/claude-sonnet-4-6",
-      "delivery": "announce",
-      "delivery_channel": "[MEETING_DEBRIEFS_CHANNEL_ID]",
+      "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
       "required_integrations": ["fathom"],
-      "description": "Auto-debrief new meetings from Fathom transcripts"
+      "description": "Auto-debrief new meetings from Fathom transcripts. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send. Exits silently if no new meetings."
     },
     {
       "id": "meeting-prep",
       "name": "Meeting Prep",
       "skill": "meeting-prep",
-      "session": "isolated",
-      "payload_kind": "agentTurn",
-      "schedule": "0 13 * * 1-5",
-      "schedule_note": "6am MST weekdays",
+      "session": "main",
+      "payload_kind": "systemEvent",
+      "schedule": "0 22 * * 1-5",
+      "schedule_note": "3pm MST — preps TOMORROW's meetings",
       "model": "anthropic/claude-sonnet-4-6",
-      "delivery": "announce",
-      "delivery_channel": "[MEETING_PREP_CHANNEL_ID]",
+      "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
       "required_integrations": ["google-calendar"],
-      "description": "Prep briefs for today's meetings"
+      "description": "Prep briefs for tomorrow's meetings. Runs at 3pm MST so there's time to review before end of day. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send."
+    },
+    {
+      "id": "context-check",
+      "name": "Context Check",
+      "skill": "context-check",
+      "session": "main",
+      "payload_kind": "systemEvent",
+      "schedule": "0 18,21 * * 1-5",
+      "schedule_note": "11am + 2pm MST weekdays",
+      "model": "anthropic/claude-sonnet-4-6",
+      "delivery": "group-dm (via sessions_send + message tool)",
+      "enabled": true,
+      "required_integrations": [],
+      "description": "Checks group DM session context usage, triggers checkpoint if above 50%"
     },
     {
       "id": "second-brain-update",

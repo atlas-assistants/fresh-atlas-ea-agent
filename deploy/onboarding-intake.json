@@ -49,6 +49,15 @@
       ]
     },
     {
+      "id": "atlas_support",
+      "label": "Atlas Support Contact",
+      "required": true,
+      "fields": [
+        { "key": "ATLAS_SUPPORT_NAME", "label": "Atlas support contact name", "type": "text", "required": true, "example": "Colin Pal" },
+        { "key": "ATLAS_SUPPORT_SLACK_ID", "label": "Slack user ID of Atlas support contact", "type": "text", "required": true, "example": "U0XXXXXXXXXX" }
+      ]
+    },
+    {
       "id": "goals",
       "label": "Goals & Context",
       "required": false,

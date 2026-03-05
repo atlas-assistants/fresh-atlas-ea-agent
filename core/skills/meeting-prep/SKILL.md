@@ -1,11 +1,11 @@
 ---
 name: meeting-prep
-description: "Daily meeting prep briefs. Scans today's calendar, classifies each meeting, generates targeted prep briefs, creates 15-min prep blocks, and delivers to #meeting-prep. Triggers on 'meeting prep', 'prep my meetings', 'prep for today'."
+description: "Daily meeting prep briefs. Scans tomorrow's calendar, classifies each meeting, generates targeted prep briefs, and delivers to the group DM. Triggers on 'meeting prep', 'prep my meetings', 'prep for today'."
 ---
 
 # Meeting Prep
 
-Scan today's calendar, classify each meeting, generate tailored prep briefs, block prep time, and deliver to Discord.
+Scan tomorrow's calendar, classify each meeting, generate tailored prep briefs, and deliver to the group DM.
 
 ---
 
@@ -263,7 +263,7 @@ For each meeting (or batch of back-to-backs), create a 15-minute calendar event:
 ```bash
 ./scripts/google-api.sh calendar-create '{
   "summary": "Prep: [Meeting names]",
-  "description": "Meeting prep briefs posted in #meeting-prep on Slack",
+  "description": "Meeting prep briefs posted in the group DM",
   "start": {"dateTime": "[start_iso]", "timeZone": "[CLIENT_TIMEZONE]"},
   "end": {"dateTime": "[end_iso]", "timeZone": "[CLIENT_TIMEZONE]"},
   "reminders": {"useDefault": false, "overrides": [{"method": "popup", "minutes": 5}]}

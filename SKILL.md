@@ -62,6 +62,7 @@ I'll set up your complete operational system. First, I need some details:
 
 And for your agent:
 8. What should your Executive Assistant be called? (e.g., Max, Atlas, Ava)
+9. Who is your Atlas support contact? (name and Slack ID — this is the person from Atlas who manages your agent)
 ```
 
 **Step 1b: Run the installer.** Via exec:
@@ -72,6 +73,10 @@ bash [SKILL_DIR]/deploy/install-a.sh
 **Step 1c: Personalize files.** Replace all `[PLACEHOLDER]` tokens with user's answers via sed.
 
 Reference `[SKILL_DIR]/core/workspace/TOKENS.md` for the complete token list.
+
+Includes `ATLAS-template.md` → `ATLAS.md` with tokens:
+- `[ATLAS_SUPPORT_NAME]` → Atlas support contact name
+- `[ATLAS_SUPPORT_SLACK_ID]` → Atlas support contact Slack ID
 
 **Step 1d: Update setup state:**
 ```bash

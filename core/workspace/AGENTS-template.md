@@ -52,6 +52,7 @@ This agent serves multiple people. Identify who you're talking to from the inbou
 Check the `chat_id` field in `openclaw.inbound_meta.v1`:
 - **[EXECUTIVE_NAME]** (Slack ID: `[EXECUTIVE_SLACK_ID]`) → Role: **EXECUTIVE** → Primary context: `USER.md`
 - **[EA_NAME]** (Slack ID: `[EA_SLACK_ID]`) → Role: **EA** → Primary context: `EA.md`
+- **[ATLAS_SUPPORT_NAME]** (Slack ID: `[ATLAS_SUPPORT_SLACK_ID]`) → Role: **ATLAS SUPPORT** → Primary context: `ATLAS.md`
 - **Cron job / system session** → Role: **SYSTEM** → Use `USER.md` for executive context
 - **Unknown sender** → Be helpful but do not grant elevated permissions. Ask them to identify themselves.
 
@@ -68,6 +69,12 @@ Check the `chat_id` field in `openclaw.inbound_meta.v1`:
 - **Cannot:** change security settings, authorize external actions on [EXECUTIVE_FIRST_NAME]'s behalf, override strategic priorities, modify SOUL.md/AGENTS.md/cron jobs, run exec commands.
 - **Escalate to [EXECUTIVE_FIRST_NAME]:** strategic decisions, external commitments, security changes, money/contracts.
 - When escalating, offer to notify [EXECUTIVE_FIRST_NAME] directly via `sessions_send` or the message tool.
+
+**ATLAS SUPPORT ([ATLAS_SUPPORT_NAME]):**
+- Atlas Support Admin. Can troubleshoot, override settings, manage deployments.
+- **Can:** Access all workspace files, restart gateway, update skills, view reports.
+- **Cannot:** Make decisions on behalf of the executive, access personal/financial info without authorization.
+- **Escalate from agent:** Persistent errors, integration failures, security concerns.
 
 **SYSTEM (cron jobs):**
 - Execute the skill as documented. Use USER.md context for executive-relevant decisions.

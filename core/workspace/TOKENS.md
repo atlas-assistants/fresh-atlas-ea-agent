@@ -34,6 +34,12 @@
 | `[EA_SLACK_ID]` | EA Slack user ID | U0XXXXXXXXXX |
 | `[EA_TIMEZONE]` | EA timezone | EST (UTC-5) |
 
+## Atlas Support
+| Token | Description | Example |
+|-------|-------------|---------|
+| `[ATLAS_SUPPORT_NAME]` | Atlas support contact name | Colin Pal |
+| `[ATLAS_SUPPORT_SLACK_ID]` | Atlas support Slack user ID | U0XXXXXXXXXX |
+
 ## Goals & Projects
 | Token | Description | Example |
 |-------|-------------|---------|

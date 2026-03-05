@@ -1,11 +1,11 @@
 ---
 name: meeting-debrief
-description: "Poll Fathom for new meeting transcripts, generate structured debriefs, save to Meetings DB and People DB, create tasks for [EXECUTIVE_FIRST_NAME]'s action items, and deliver to #meeting-debriefs."
+description: "Poll Fathom for new meeting transcripts, generate structured debriefs, save to Meetings DB and People DB, create tasks for [EXECUTIVE_FIRST_NAME]'s action items, and deliver to the group DM."
 ---
 
 # Meeting Debrief
 
-Polls Fathom for unprocessed meetings, analyzes transcripts, extracts decisions/actions/people insights, saves to databases, and delivers debriefs to #meeting-debriefs.
+Polls Fathom for unprocessed meetings, analyzes transcripts, extracts decisions/actions/people insights, saves to databases, and delivers debriefs to the group DM.
 
 Runs every 15 min during work hours (Mon–Fri, 7am–6pm [CLIENT_TZ_ABBREV]) via cron. Exits silently if nothing new.
 
@@ -269,4 +269,4 @@ Do NOT log anything. No "Meeting Debrief Check" entry. No output. Just exit sile
 - **Very short meeting (<5 min)**: Skip leadership note, keep debrief brief
 - **Already in DB** (duplicate fathom_id): Skip silently — `INSERT OR REPLACE` handles this
 - **API error**: Log error to daily memory log, continue with next meeting
-- **Multiple meetings**: Process all, deliver separate message per meeting to #meeting-debriefs
+- **Multiple meetings**: Process all, deliver separate message per meeting to group DM

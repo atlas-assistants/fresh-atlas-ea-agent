@@ -110,6 +110,16 @@ tailscale ip -4
 2. Log in with the same account
 3. Your VPS should appear as a connected device
 
+**Tag the device in Tailscale ACL:**
+
+If your Tailscale network uses ACL tags (recommended), add the `tag:agent` tag to the new VPS:
+1. Go to Tailscale admin console → **Machines**
+2. Click the `···` menu on the new VPS → **Edit ACL tags**
+3. Add `tag:agent`
+4. Make sure your ACL policy allows `tag:workstation` → `tag:agent` on at least ports `22` (SSH), `3000` (gateway), and `18801` (dashboard)
+
+> ⚠️ Without the correct ACL tag, your workstation won't be able to SSH or access any services on the VPS — connections will hang silently.
+
 ### 0g. Configure Firewall
 
 ```bash
@@ -125,11 +135,41 @@ sudo ufw enable
 
 ---
 
-## Step 1: Install OpenClaw
+## Step 1: Set Up Communication Channel
+
+> ⚠️ Do this BEFORE installing OpenClaw — the `openclaw init` wizard asks for your bot token and app token.
+
+### Slack (Recommended)
+1. Create a Slack app at [api.slack.com/apps](https://api.slack.com/apps)
+2. Enable **Socket Mode** (left sidebar → Socket Mode → toggle ON, create an app-level token with `connections:write` scope)
+3. Add bot scopes under **OAuth & Permissions** → Bot Token Scopes:
+   - `chat:write` — send messages
+   - `channels:read`, `channels:history` — read public channels
+   - `groups:read`, `groups:write` — read/write private channels
+   - `mpim:read`, `mpim:history`, `mpim:write` — group DMs (required for interactive workflows)
+   - `im:read`, `im:history`, `im:write` — direct messages
+   - `users:read` — identify who's messaging
+4. Enable **Event Subscriptions** (left sidebar) → Subscribe to bot events:
+   - `message.im` — DM messages
+   - `message.mpim` — group DM messages
+   - `message.channels` — public channel messages (if needed)
+   - `message.groups` — private channel messages (if needed)
+5. **App Home** (left sidebar) → toggle ON: **"Allow users to send Slash commands and messages from the messages tab"**
+6. **Install App** to workspace → note the Bot Token (`xoxb-...`) and App Token (`xapp-...`)
+
+> ⚠️ If you skip step 5, users will see "Sending messages to this app has been turned off" when trying to DM the bot.
+
+### Discord / Telegram
+- Follow OpenClaw docs for channel setup
+- Note the bot token and channel IDs
+
+---
+
+## Step 2: Install OpenClaw
 
 ```bash
-# Install OpenClaw globally
-npm install -g openclaw
+# Install OpenClaw (official installer)
+curl -fsSL https://openclaw.ai/install.sh | bash
 
 # Initialize — follow the prompts
 openclaw init
@@ -142,22 +182,30 @@ openclaw gateway start
 - Select your AI model provider (Anthropic recommended for EA Agent)
 - Enter your API key
 - Set a gateway password — **save it**
-- Choose your messaging channel (Slack, Discord, or Telegram)
+- Choose your messaging channel and enter the tokens from Step 1
 
-Verify: `openclaw status` should show the gateway running.
+Verify: `openclaw status` should show the gateway running and Slack ON/OK.
+
+**Test:** DM the bot on Slack — it should respond. If not, check `openclaw logs --follow`.
 
 ---
 
-## Step 2: Install EA Agent Package
+## Step 3: Install EA Agent Package
 
 ```bash
-# Copy the atlas-ea-agent package to the VPS
-# (via scp, rsync, or git clone — whatever your delivery method)
+# Get the EA agent package onto the VPS
+cd ~
+git clone https://github.com/colin-atlas/atlas-ea-agent.git
 
 # Run the installer
 cd atlas-ea-agent
 bash deploy/install-a.sh
 ```
+
+> If the repo is private and git isn't authenticated on the VPS, clone it on your local machine and copy it over:
+> ```bash
+> scp -r ~/atlas-ea-agent <agent-user>@<tailscale-ip>:~/
+> ```
 
 **What this does:**
 - Creates workspace directory structure
@@ -169,53 +217,14 @@ bash deploy/install-a.sh
 
 ---
 
-## Step 3: Configure Communication Channel
+## Step 4: Configure Group DM & Advanced Settings
 
-### Slack (Recommended)
-1. Create a Slack app in the client's workspace
-2. Enable Socket Mode
-3. Add bot scopes:
-   - `chat:write` — send messages
-   - `channels:read`, `channels:history` — read public channels
-   - `groups:read`, `groups:write` — read/write private channels
-   - `mpim:read`, `mpim:history`, `mpim:write` — group DMs (required for interactive workflows)
-   - `im:read`, `im:history`, `im:write` — direct messages
-   - `users:read` — identify who's messaging
-4. Enable event subscriptions with these bot events:
-   - `message.im` — DM messages
-   - `message.mpim` — group DM messages
-   - `message.channels` — public channel messages (if needed)
-   - `message.groups` — private channel messages (if needed)
-5. Install app to workspace, note the Bot Token (`xoxb-...`) and App Token (`xapp-...`)
-6. Configure in OpenClaw:
-   ```bash
-   openclaw config set slack.botToken "xoxb-..."
-   openclaw config set slack.appToken "xapp-..."
-   ```
-7. Set up Group DM (required for interactive workflows):
-   - Create a group DM in Slack: New Message → add executive + EA + bot
-   - Send a message to create the DM
-   - Get the channel ID from the URL (starts with `C` or `G`)
-   - Configure OpenClaw:
-   ```bash
-   openclaw config set slack.dm.groupEnabled true
-   openclaw config set slack.dm.groupChannels '["CHANNEL_ID_HERE"]'
-   openclaw config set tools.sessions.visibility all
-   ```
-8. Verify: DM the bot — it should respond. Send a message in the group DM — it should respond there too.
-
-### Full OpenClaw Config Reference
-
-These are all the config commands you may need during setup:
+> Skip this step if not setting up group DM workflows yet. You can come back to this later.
 
 ```bash
-# Channel adapter (Slack)
-openclaw config set slack.botToken "xoxb-..."
-openclaw config set slack.appToken "xapp-..."
-
 # Group DM support
 openclaw config set slack.dm.groupEnabled true
-openclaw config set slack.dm.groupChannels '["CHANNEL_ID"]'
+openclaw config set slack.dm.groupChannels '["CHANNEL_ID_HERE"]'
 
 # Cross-session messaging (required for group DM workflows)
 openclaw config set tools.sessions.visibility all
@@ -223,26 +232,23 @@ openclaw config set tools.sessions.visibility all
 # Default model (Opus recommended for CoS workflows)
 openclaw config set model "anthropic/claude-opus-4-6"
 
-# Gateway password (set during init, change if needed)
-openclaw config set gateway.password "YOUR_PASSWORD"
-```
-
-After any config change:
-```bash
+# Restart to apply
 openclaw gateway restart
 ```
 
-### Discord / Telegram
-- Follow OpenClaw docs for channel setup
-- Note the bot token and channel IDs
+**To set up the Group DM:**
+1. In Slack: New Message → add executive + EA + bot
+2. Send a message to create the DM
+3. Get the channel ID from the URL (starts with `C` or `G`)
+4. Run the config commands above with the channel ID
 
 ---
 
-## Step 4: Run Onboarding
+## Step 5: Run Onboarding
 
 > **⚠️ Path 2 (Hybrid):** If Atlas Ops has already set up the VPS and integrations, skip to "Start a conversation with the agent" below. The wizard will handle everything.
 >
-> **⚠️ Ordering note:** If using Google Calendar/Gmail integrations, complete Step 5 (Set Up Integrations) BEFORE Step 4 (Run Onboarding). The wizard may use calendar data during setup.
+> **⚠️ Ordering note:** If using Google Calendar/Gmail integrations, complete Step 6 (Set Up Integrations) BEFORE Step 5 (Run Onboarding). The wizard may use calendar data during setup.
 
 Start a conversation with the agent. It will run the onboarding wizard from `SKILL.md`:
 
@@ -262,7 +268,7 @@ bash deploy/generate-config.sh intake-values.json
 
 ---
 
-## Step 5: Set Up Integrations
+## Step 6: Set Up Integrations
 
 ### Google Calendar + Gmail (Required for SOD, EOD, Inbox Triage, Meeting Prep)
 1. Create Google Cloud project with Calendar API + Gmail API enabled
@@ -280,7 +286,7 @@ bash deploy/generate-config.sh intake-values.json
 
 ---
 
-## Step 6: Set Up Executive Dashboard (Optional)
+## Step 7: Set Up Executive Dashboard (Optional)
 
 ```bash
 bash deploy/setup-dashboard.sh
@@ -292,6 +298,19 @@ bash deploy/setup-dashboard.sh
 - Runs `npm install` + `npm run build`
 - Creates systemd service on port 18801
 - Dashboard accessible via Tailscale: `http://<tailscale-ip>:18801`
+
+**Accessing the Dashboard:**
+
+The dashboard listens on `localhost:18801` and is only reachable via Tailscale. Two options:
+
+*Option A: SSH tunnel (recommended)*
+```bash
+ssh -L 18801:localhost:18801 <agent-user>@<tailscale-ip>
+# Then open: http://localhost:18801
+```
+
+*Option B: Direct Tailscale access*
+If your device is on the same Tailnet, open `http://<tailscale-ip>:18801` directly. This works if the VPS firewall allows port 18801 on the `tailscale0` interface (it should if you followed Step 0g).
 
 **Customize branding:**
 ```bash
@@ -306,7 +325,7 @@ sudo systemctl restart mission-control
 
 ---
 
-## Step 7: Verify Cron Jobs
+## Step 8: Verify Cron Jobs
 
 ```bash
 # Check cron jobs are registered
@@ -332,7 +351,7 @@ Expected jobs (Version A default):
 
 ---
 
-## Step 8: Smoke Test
+## Step 9: Smoke Test
 
 1. **DM the agent** — verify it responds with EA personality
 2. **Ask "what's on my calendar today"** — verify Google Calendar integration

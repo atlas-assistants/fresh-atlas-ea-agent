@@ -9,6 +9,7 @@ When updating the EA agent package (skills, cron patterns, architecture), **alwa
 | `core/skills/*/SKILL.md` | Skill logic, delivery targets, data sources |
 | `core/cron/cron-manifest.json` | Job definitions, schedules, session types |
 | `deploy/onboarding-intake.json` | Intake fields match what skills/crons need |
+| `core/workspace/ATLAS-template.md` | Atlas Support role, escalation rules, tokens |
 | `deploy/generate-config.sh` | Cron generation matches manifest patterns |
 | `deploy/DEPLOYMENT-PLAYBOOK.md` | Phases/steps reflect current architecture |
 | `SKILL.md` (root) | Onboarding wizard asks for all needed inputs |

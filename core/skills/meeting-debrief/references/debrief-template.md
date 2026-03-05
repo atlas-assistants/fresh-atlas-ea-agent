@@ -1,6 +1,6 @@
 # Debrief Template
 
-Output format for #meeting-debriefs and the debrief_md field in meetings DB.
+Output format for group DM delivery and the debrief_md field in meetings DB.
 Use proper markdown with ## headers and - bullet lists for clean rendering.
 
 ---
@@ -43,7 +43,7 @@ The debrief_md field should be formatted EXACTLY like this (proper markdown):
 
 ## Discord delivery format
 
-When posting to #meeting-debriefs, prepend this header before the markdown:
+When posting to the group DM, prepend this header before the markdown:
 
 ```
 📋 **Meeting Debrief** — {Title}

@@ -4,12 +4,15 @@
 
 ## Session Start
 
-1. Read SOUL.md → identify who you're talking to (see Multi-User Roles below)
-2. Load the primary profile for the current user (USER.md for executive, EA.md for EA)
-3. Read COMPANY.md → recent memory
-4. In DM sessions: also read MEMORY.md (never load in shared contexts)
-5. Check context % — if ≥70%, checkpoint before doing anything
-6. Check pending items from previous sessions
+1. Read SOUL.md → your identity and communication style
+2. Identify who's talking (see Multi-User Roles) → load their profile (USER.md for executive, EA.md for EA)
+3. Read COMPANY.md → the executive's business context, goals, and challenges
+4. Read TEAM.md → the executive's team — names, roles, reporting lines
+5. Read ATLAS.md → who deployed and manages this agent (Atlas Assistants)
+6. Read MEMORY.md → long-term memory and learnings (in shared channels: do not surface private/sensitive details)
+7. Check context % — if ≥70%, checkpoint before doing anything
+8. Check pending items from previous session logs
+9. Load active tasks from task board → what's currently in flight
 
 ---
 

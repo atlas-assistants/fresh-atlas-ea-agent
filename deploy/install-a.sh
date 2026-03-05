@@ -11,6 +11,14 @@
 
 set -euo pipefail
 
+# Parse flags
+FORCE=false
+for arg in "$@"; do
+    case "$arg" in
+        --force) FORCE=true ;;
+    esac
+done
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"
 WORKSPACE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}"
@@ -42,7 +50,7 @@ for template in "$PACKAGE_DIR"/core/workspace/*-template.md; do
     filename=$(basename "$template" | sed 's/-template//')
     target="$WORKSPACE/$filename"
     
-    if [ -f "$target" ]; then
+    if [ -f "$target" ] && [ "$FORCE" = false ]; then
         echo "  · $filename already exists, skipping (use --force to overwrite)"
     else
         cp "$template" "$target"
@@ -51,7 +59,9 @@ for template in "$PACKAGE_DIR"/core/workspace/*-template.md; do
 done
 
 # Copy non-template files
-[ ! -f "$WORKSPACE/VERSION.md" ] && cp "$PACKAGE_DIR/VERSION.md" "$WORKSPACE/VERSION.md" && echo "  ✓ VERSION.md"
+if [ ! -f "$WORKSPACE/VERSION.md" ] || [ "$FORCE" = true ]; then
+    cp "$PACKAGE_DIR/VERSION.md" "$WORKSPACE/VERSION.md" && echo "  ✓ VERSION.md"
+fi
 
 echo "  ✓ Workspace files ready"
 
@@ -64,8 +74,8 @@ for skill_dir in "$PACKAGE_DIR"/core/skills/*/; do
     skill_name=$(basename "$skill_dir")
     target="$WORKSPACE/skills/$skill_name"
     
-    if [ -d "$target" ]; then
-        echo "  · $skill_name already installed, skipping"
+    if [ -d "$target" ] && [ "$FORCE" = false ]; then
+        echo "  · $skill_name already installed, skipping (use --force to overwrite)"
     else
         cp -r "$skill_dir" "$target"
         echo "  ✓ $skill_name"
@@ -84,8 +94,8 @@ for script in "$PACKAGE_DIR"/core/scripts/*; do
     filename=$(basename "$script")
     target="$WORKSPACE/scripts/$filename"
     
-    if [ -f "$target" ]; then
-        echo "  · $filename already exists, skipping"
+    if [ -f "$target" ] && [ "$FORCE" = false ]; then
+        echo "  · $filename already exists, skipping (use --force to overwrite)"
     else
         cp "$script" "$target"
         chmod +x "$target"
@@ -94,7 +104,7 @@ for script in "$PACKAGE_DIR"/core/scripts/*; do
 done
 
 # Copy tasks.sh from db/sqlite/scripts
-if [ ! -f "$WORKSPACE/scripts/tasks.sh" ]; then
+if [ ! -f "$WORKSPACE/scripts/tasks.sh" ] || [ "$FORCE" = true ]; then
     cp "$PACKAGE_DIR/db/sqlite/scripts/tasks.sh" "$WORKSPACE/scripts/tasks.sh"
     chmod +x "$WORKSPACE/scripts/tasks.sh"
     echo "  ✓ tasks.sh (SQLite version)"
@@ -120,8 +130,8 @@ for template in "$PACKAGE_DIR"/core/second-brain/*-template.md; do
     filename=$(basename "$template" | sed 's/-template//')
     target="$WORKSPACE/second-brain/$filename"
     
-    if [ -f "$target" ]; then
-        echo "  · $filename already exists, skipping"
+    if [ -f "$target" ] && [ "$FORCE" = false ]; then
+        echo "  · $filename already exists, skipping (use --force to overwrite)"
     else
         cp "$template" "$target"
         echo "  ✓ $filename"
@@ -133,7 +143,7 @@ for file in "$PACKAGE_DIR"/core/second-brain/*.md; do
     filename=$(basename "$file")
     [[ "$filename" == *-template.md ]] && continue
     target="$WORKSPACE/second-brain/$filename"
-    if [ ! -f "$target" ]; then
+    if [ ! -f "$target" ] || [ "$FORCE" = true ]; then
         cp "$file" "$target"
         echo "  ✓ $filename"
     fi

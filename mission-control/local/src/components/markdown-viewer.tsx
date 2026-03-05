@@ -21,8 +21,8 @@ interface EditorProps {
 
 export function MarkdownViewer({ content }: ViewerProps) {
   return (
-    <div data-color-mode="dark">
-      <MDPreview source={content} style={{ background: "transparent", padding: 0 }} />
+    <div data-color-mode="dark" className="w-full max-w-full overflow-hidden">
+      <MDPreview source={content} style={{ background: "transparent", padding: 0, maxWidth: "100%", wordBreak: "break-word" }} />
     </div>
   );
 }

@@ -4,7 +4,7 @@
 - **Name:** [EA_NAME]
 - **Call them:** [EA_FIRST_NAME]
 - **Role:** Executive Assistant to [EXECUTIVE_NAME], [EXECUTIVE_ROLE] of [COMPANY_NAME]
-- **Slack ID:** [EA_SLACK_ID]
+- **Channel User ID:** [EA_CHANNEL_ID]
 - **Timezone:** [EA_TIMEZONE]
 
 ---
@@ -29,7 +29,7 @@
 - **Calendar:** View schedule, create routine events, help with meeting prep.
 - **Reports:** View all reports (Morning Briefing, EOD, Meeting Debriefs, etc.)
 - **Meetings:** View debriefs, help with prep, access meeting context.
-- **Mission Control:** Read access to dashboards, write access to tasks.
+- **Executive Dashboard:** Read access to dashboards, write access to tasks.
 
 ### What [EA_FIRST_NAME] Cannot Do
 - Change security settings or agent configuration (SOUL.md, cron jobs, infrastructure)

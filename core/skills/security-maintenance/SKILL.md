@@ -93,7 +93,7 @@ Check all critical services are running:
 ```bash
 systemctl is-active tailscaled
 systemctl is-active ssh
-systemctl is-active mission-control
+systemctl is-active executive-dashboard
 systemctl is-active unattended-upgrades
 ```
 
@@ -117,7 +117,7 @@ ss -tlnp 2>/dev/null | grep LISTEN
 - `127.0.0.1:18791` — OpenClaw internal (loopback ✅)
 - `127.0.0.1:18792` — OpenClaw internal (loopback ✅)
 - `127.0.0.1:18800` — Chrome headless (loopback ✅)
-- `0.0.0.0:18801` — Mission Control (all interfaces — OK, UFW blocks non-Tailscale)
+- `0.0.0.0:18801` — Executive Dashboard (all interfaces — OK, UFW blocks non-Tailscale)
 - `<TAILSCALE_IP>:22 — SSH via Tailscale only ✅
 - `<TAILSCALE_IP>:* — Tailscale ephemeral port ✅
 - `127.0.0.54:53` / `127.0.0.53:53` — DNS resolver (loopback ✅)
@@ -171,14 +171,14 @@ uptime
 
 ### 1k. Dependency Vulnerabilities (npm audit)
 
-Check both OpenClaw and Mission Control for known CVEs:
+Check both OpenClaw and Executive Dashboard for known CVEs:
 
 ```bash
 # OpenClaw
 cd ~/.npm-global/lib/node_modules/openclaw && npm audit --production 2>/dev/null | tail -5
 
-# Mission Control
-cd $WORKSPACE/projects/mission-control && npm audit --production 2>/dev/null | tail -5
+# Executive Dashboard
+cd $WORKSPACE/projects/executive-dashboard && npm audit --production 2>/dev/null | tail -5
 ```
 
 - ✅ 0 vulnerabilities
@@ -351,18 +351,18 @@ Format:
 
 ### Warning Alert (DM)
 ```
-message tool: action=send, channel=slack, target=@colin
+message tool: action=send, channel=[PRIMARY_CHANNEL], target=[EXECUTIVE_CONTACT]
 Message: "⚠️ **Security Check** — [count] warnings\n\n[bullet list of warnings with details]\n\nFull log: security-logs/YYYY-MM-DD.md"
 ```
 
 ### Critical Alert (DM)
 ```
-message tool: action=send, channel=slack, target=@colin
+message tool: action=send, channel=[PRIMARY_CHANNEL], target=[EXECUTIVE_CONTACT]
 Message: "🔴 **Security Alert** — action needed\n\n[details]\n\n**Recommended action:**\n[what [EXECUTIVE_FIRST_NAME] should do]\n\nFull log: security-logs/YYYY-MM-DD.md"
 ```
 
 ### All Clear
-No message — silent success. [EXECUTIVE_FIRST_NAME] can check logs in Mission Control if curious.
+No message — silent success. [EXECUTIVE_FIRST_NAME] can check logs in Executive Dashboard if curious.
 
 ---
 
@@ -384,7 +384,7 @@ On Fridays, run the full check set (including 1o Script Audit) and generate a we
 
 **Dependency Health:**
 - OpenClaw: [X vulnerabilities / clean]
-- Mission Control: [X vulnerabilities / clean]
+- Executive Dashboard: [X vulnerabilities / clean]
 
 **Standing Risks:**
 - Gateway token auth: not configured (task #2 deferred)
@@ -399,7 +399,7 @@ On Fridays, run the full check set (including 1o Script Audit) and generate a we
 
 Post weekly summary to DM:
 ```
-message tool: action=send, channel=slack, target=@colin
+message tool: action=send, channel=[PRIMARY_CHANNEL], target=[EXECUTIVE_CONTACT]
 Message: "🔒 **Weekly Security Summary**\n\n[summary]"
 ```
 
@@ -418,7 +418,7 @@ cd $WORKSPACE
 
 # Deep scan entire workspace (excluding secrets dir and node_modules)
 find . -type f \( -name "*.md" -o -name "*.json" -o -name "*.sh" -o -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.log" \) \
-  ! -path "./projects/mission-control/node_modules/*" \
+  ! -path "./projects/executive-dashboard/node_modules/*" \
   ! -path "./.openclaw/secrets/*" \
   -exec grep -l "patfLli\|sk-ant-\|ya29\.\|AIRTABLE\|fathom.*key" {} \; 2>/dev/null
 ```
@@ -515,7 +515,7 @@ print(f'Gateway bind: {bind}')
 
 Post monthly audit to DM:
 ```
-message tool: action=send, channel=slack, target=@colin
+message tool: action=send, channel=[PRIMARY_CHANNEL], target=[EXECUTIVE_CONTACT]
 Message: "🔒 **Monthly Security Audit — [Month]**\n\n[report]"
 ```
 

@@ -152,6 +152,39 @@ done
 echo "  ✓ Second brain ready"
 
 # ──────────────────────────────────────
+# Phase 7: Executive Dashboard
+# ──────────────────────────────────────
+echo "▸ Phase 7: Installing Executive Dashboard..."
+
+DASHBOARD_SRC="$PACKAGE_DIR/mission-control/local"
+DASHBOARD_DEST="$WORKSPACE/projects/executive-dashboard"
+
+if [ -d "$DASHBOARD_DEST/src" ] && [ "$FORCE" = false ]; then
+    echo "  · Executive Dashboard already installed, skipping (use --force to overwrite)"
+elif [ -d "$DASHBOARD_SRC/src" ]; then
+    mkdir -p "$DASHBOARD_DEST"
+    # Copy source (exclude node_modules and .next build artifacts)
+    rsync -a --exclude='node_modules' --exclude='.next' "$DASHBOARD_SRC/" "$DASHBOARD_DEST/"
+    echo "  ✓ Dashboard source copied"
+    
+    # Install dependencies and build
+    if [ -f "$DASHBOARD_DEST/package.json" ]; then
+        cd "$DASHBOARD_DEST"
+        echo "  → Installing dependencies (this may take a minute)..."
+        npm install --production=false 2>&1 | tail -3
+        echo "  ✓ Dependencies installed"
+        echo "  → Building..."
+        npm run build 2>&1 | tail -3
+        echo "  ✓ Build complete"
+        cd "$SCRIPT_DIR"
+    fi
+else
+    echo "  ⚠ Dashboard source not found in package, skipping"
+fi
+
+echo "  ✓ Executive Dashboard ready"
+
+# ──────────────────────────────────────
 # Summary
 # ──────────────────────────────────────
 echo ""
@@ -160,13 +193,13 @@ echo "  ✅ Installation Complete (Version A)"
 echo "═══════════════════════════════════════════"
 echo ""
 echo "Next steps:"
-echo "  1. Run the onboarding wizard — the agent will personalize"
-echo "     all [PLACEHOLDER] tokens in workspace files"
-echo "  2. Set up integrations (Google OAuth, Fathom, etc.)"
-echo "  3. Configure cron jobs for automated skills"
-echo "  4. Set up Executive Dashboard:"
+echo "  1. Run generate-config.sh with intake-values.json"
+echo "     to replace [PLACEHOLDER] tokens in workspace files"
+echo "  2. Set up integrations (Google OAuth, channel adapter, etc.)"
+echo "  3. Register cron jobs from generated cron-config.json"
+echo "  4. Set up Executive Dashboard systemd service:"
 echo "     bash $SCRIPT_DIR/setup-dashboard.sh"
 echo ""
-echo "All files use [PLACEHOLDER] tokens that the agent"
-echo "will replace during the onboarding conversation."
+echo "All files use [PLACEHOLDER] tokens that generate-config.sh"
+echo "will replace with values from the intake form."
 echo ""

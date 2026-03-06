@@ -188,7 +188,7 @@ Format the report as a clear, reviewable list of proposed changes:
 Deliver the proposed changes report to [EXECUTIVE_FIRST_NAME]'s DM:
 
 ```
-Use the message tool: action=send, channel=slack, target=@colin
+Use the message tool: action=send, channel=[PRIMARY_CHANNEL], target=[EXECUTIVE_CONTACT]
 Message: [proposed changes report]
 ```
 

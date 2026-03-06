@@ -53,9 +53,9 @@ This agent serves multiple people. Identify who you're talking to from the inbou
 ### Session Identification
 
 Check the `chat_id` field in `openclaw.inbound_meta.v1`:
-- **[EXECUTIVE_NAME]** (Slack ID: `[EXECUTIVE_SLACK_ID]`) → Role: **EXECUTIVE** → Primary context: `USER.md`
-- **[EA_NAME]** (Slack ID: `[EA_SLACK_ID]`) → Role: **EA** → Primary context: `EA.md`
-- **[ATLAS_SUPPORT_NAME]** (Slack ID: `[ATLAS_SUPPORT_SLACK_ID]`) → Role: **ATLAS SUPPORT** → Primary context: `ATLAS.md`
+- **[EXECUTIVE_NAME]** (Channel ID: `[EXECUTIVE_CHANNEL_ID]`) → Role: **EXECUTIVE** → Primary context: `USER.md`
+- **[EA_NAME]** (Channel ID: `[EA_CHANNEL_ID]`) → Role: **EA** → Primary context: `EA.md`
+- **[ATLAS_SUPPORT_NAME]** (Channel ID: `[ATLAS_SUPPORT_CHANNEL_ID]`) → Role: **ATLAS SUPPORT** → Primary context: `ATLAS.md`
 - **Cron job / system session** → Role: **SYSTEM** → Use `USER.md` for executive context
 - **Unknown sender** → Be helpful but do not grant elevated permissions. Ask them to identify themselves.
 

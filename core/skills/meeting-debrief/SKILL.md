@@ -217,7 +217,7 @@ Deliver each debrief to the group DM. If multiple meetings were processed, send 
 
 **Post via message tool:**
 ```
-message tool: action=send, channel=slack, target=[GROUP_DM_CHANNEL_ID]
+message tool: action=send, channel=[PRIMARY_CHANNEL], target=[GROUP_DM_CHANNEL_ID]
 Message: "📋 **{Title}** — {date formatted like 'Thu, Feb 27'} · {type} · {tags}\n\n{full debrief markdown}"
 ```
 

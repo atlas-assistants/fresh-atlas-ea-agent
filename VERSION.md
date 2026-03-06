@@ -37,4 +37,4 @@
 - Skills: SOD, EOD, inbox triage, meeting prep, meeting debrief, weekly review, second brain update, security maintenance
 - Cron configs: main session for planning (SOD/EOD/weekly), isolated for execution jobs
 - Database: SQLite (Version A) with Supabase path planned (Version B)
-- Mission Control: local Next.js dashboard included
+- Executive Dashboard: local Next.js dashboard included

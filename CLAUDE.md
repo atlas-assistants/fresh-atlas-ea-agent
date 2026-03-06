@@ -27,7 +27,7 @@ bash deploy/generate-config.sh <intake-values.json> [workspace-path]
 bash db/sqlite/init-databases.sh
 ```
 
-**Mission Control dashboard (Next.js, port 18801 in production):**
+**Executive Dashboard (Next.js, port 18801 in production):**
 ```bash
 cd mission-control/local
 npm run dev      # development (port 3000)
@@ -161,7 +161,7 @@ See [deploy/RUNBOOK.md](deploy/RUNBOOK.md) for full step-by-step guide.
 
 ---
 
-## Mission Control Dashboard
+## Executive Dashboard
 
 **Stack:** Next.js 16 + React 19 + TypeScript + Tailwind CSS 4 + `better-sqlite3`
 

@@ -283,7 +283,7 @@ Post all briefs to the group DM ([EXECUTIVE_FIRST_NAME] + [EA_FIRST_NAME] + [AGE
 
 **Post via message tool:**
 ```
-message tool: action=send, channel=slack, target=[GROUP_DM_CHANNEL_ID]
+message tool: action=send, channel=[PRIMARY_CHANNEL], target=[GROUP_DM_CHANNEL_ID]
 Message: "📋 **Meeting Prep** — {date formatted like 'Friday, Feb 28'} | {count} meetings\n\n{all briefs combined}"
 ```
 

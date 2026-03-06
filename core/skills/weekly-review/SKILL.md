@@ -138,7 +138,7 @@ End with: *"Ready to plan next week. Reply with Sacred Six picks, adjustments, i
 
 **Post via message tool:**
 ```
-message tool: action=send, channel=slack, target=[GROUP_DM_CHANNEL_ID]
+message tool: action=send, channel=[PRIMARY_CHANNEL], target=[GROUP_DM_CHANNEL_ID]
 ```
 
 Split if >3000 chars. After posting, reply NO_REPLY.

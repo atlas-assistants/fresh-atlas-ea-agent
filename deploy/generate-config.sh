@@ -86,7 +86,17 @@ else
     # Read timezone offset for schedule adjustment
     TZ_OFFSET=$(jq -r '.EXECUTIVE_TIMEZONE_OFFSET // -7' "$INTAKE_FILE")
     GROUP_DM_CH=$(jq -r '.GROUP_DM_CHANNEL_ID // ""' "$INTAKE_FILE")
-    GROUP_DM_SESSION_KEY="agent:main:slack:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')"
+    PRIMARY_CHANNEL=$(jq -r '.PRIMARY_CHANNEL // "slack"' "$INTAKE_FILE")
+    EXECUTIVE_CONTACT=$(jq -r '.EXECUTIVE_CONTACT // ""' "$INTAKE_FILE")
+    
+    # Compute session key based on channel adapter
+    case "$PRIMARY_CHANNEL" in
+        slack)      GROUP_DM_SESSION_KEY="agent:main:slack:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+        telegram)   GROUP_DM_SESSION_KEY="agent:main:telegram:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+        whatsapp)   GROUP_DM_SESSION_KEY="agent:main:whatsapp:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+        discord)    GROUP_DM_SESSION_KEY="agent:main:discord:channel:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+        *)          GROUP_DM_SESSION_KEY="agent:main:${PRIMARY_CHANNEL}:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+    esac
     
     # Read schedule overrides
     SOD_HOUR=$(jq -r '.SOD_HOUR_UTC // 14' "$INTAKE_FILE")
@@ -118,7 +128,7 @@ else
       "enabled": $SKILL_SOD,
       "session": "main",
       "schedule": { "kind": "cron", "expr": "0 $SOD_HOUR * * 1-5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the Start of Day Report. Read skills/start-of-day-report/SKILL.md and follow it. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the Start of Day Report. Read skills/start-of-day-report/SKILL.md and follow it. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
       "delivery": { "mode": "none" }
     },
     {
@@ -126,7 +136,7 @@ else
       "enabled": $SKILL_EOD,
       "session": "main",
       "schedule": { "kind": "cron", "expr": "0 $EOD_HOUR * * 1-4" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the End of Day Report. Read skills/end-of-day-report/SKILL.md and follow it. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the End of Day Report. Read skills/end-of-day-report/SKILL.md and follow it. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
       "delivery": { "mode": "none" }
     },
     {
@@ -134,7 +144,7 @@ else
       "enabled": $SKILL_WEEKLY,
       "session": "main",
       "schedule": { "kind": "cron", "expr": "0 $EOD_HOUR * * 5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the Weekly Review & Planning. Read skills/weekly-review/SKILL.md and follow it. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the Weekly Review & Planning. Read skills/weekly-review/SKILL.md and follow it. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
       "delivery": { "mode": "none" }
     },
     {
@@ -158,7 +168,7 @@ else
       "enabled": $SKILL_PREP,
       "session": "main",
       "schedule": { "kind": "cron", "expr": "0 $PREP_HOUR * * 1-5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for Meeting Prep. Read skills/meeting-prep/SKILL.md and follow it. Prep tomorrow's calendar. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for Meeting Prep. Read skills/meeting-prep/SKILL.md and follow it. Prep tomorrow's calendar. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
       "delivery": { "mode": "none" }
     },
     {
@@ -166,7 +176,7 @@ else
       "enabled": $SKILL_DEBRIEF,
       "session": "main",
       "schedule": { "kind": "cron", "expr": "*/30 $(($TRIAGE_AM + 1))-$EOD_HOUR * * 1-5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for Meeting Debrief. Read skills/meeting-debrief/SKILL.md and follow it. Post the output using the message tool (action=send, channel=slack, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
+      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for Meeting Debrief. Read skills/meeting-debrief/SKILL.md and follow it. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
       "delivery": { "mode": "none" }
     },
     {
@@ -253,8 +263,8 @@ echo "  ✓ Generated dashboard-state.json"
 echo ""
 echo "▸ Phase 4: Generating dashboard environment..."
 
-DASH_ENV="$WORKSPACE/projects/mission-control/.env.local"
-mkdir -p "$WORKSPACE/projects/mission-control"
+DASH_ENV="$WORKSPACE/projects/executive-dashboard/.env.local"
+mkdir -p "$WORKSPACE/projects/executive-dashboard"
 
 cat > "$DASH_ENV" << ENVEOF
 # Executive Dashboard — Theme Config

@@ -10,7 +10,7 @@
 | `[EXECUTIVE_ROLE]` | Title/role | CEO |
 | `[EXECUTIVE_LOCATION]` | City, Country | New York, USA |
 | `[EXECUTIVE_TIMEZONE]` | Timezone code | MST (UTC-7) |
-| `[EXECUTIVE_SLACK_ID]` | Slack user ID | U0XXXXXXXXXX |
+| `[EXECUTIVE_CHANNEL_ID]` | Channel user ID | U0XXXXXXXXXX |
 
 ## Company
 | Token | Description | Example |
@@ -31,14 +31,14 @@
 |-------|-------------|---------|
 | `[EA_NAME]` | EA full name | Jane Smith |
 | `[EA_FIRST_NAME]` | EA first name | Jane |
-| `[EA_SLACK_ID]` | EA Slack user ID | U0XXXXXXXXXX |
+| `[EA_CHANNEL_ID]` | EA Channel user ID | U0XXXXXXXXXX |
 | `[EA_TIMEZONE]` | EA timezone | EST (UTC-5) |
 
 ## Atlas Support
 | Token | Description | Example |
 |-------|-------------|---------|
 | `[ATLAS_SUPPORT_NAME]` | Atlas support contact name | Colin Pal |
-| `[ATLAS_SUPPORT_SLACK_ID]` | Atlas support Slack user ID | U0XXXXXXXXXX |
+| `[ATLAS_SUPPORT_CHANNEL_ID]` | Atlas support Channel user ID | U0XXXXXXXXXX |
 
 ## Goals & Projects
 | Token | Description | Example |
@@ -52,7 +52,10 @@
 | Token | Description | Example |
 |-------|-------------|---------|
 | `[VPS_DETAILS]` | VPS connection info | Tailscale IP 100.x.x.x |
-| `[PRIMARY_CHANNEL]` | Main messaging channel | slack |
+| `[PRIMARY_CHANNEL]` | Main messaging channel (slack/telegram/whatsapp/discord) | slack |
+| `[EXECUTIVE_CONTACT]` | Executive's DM target on chosen channel | @john or user ID |
+| `[GROUP_DM_CHANNEL_ID]` | Group chat ID (executive + EA + agent) | C0XXXXXXXXXX |
+| `[GROUP_CHAT_SESSION_KEY]` | OpenClaw session key for group chat (computed by generate-config.sh) | agent:main:slack:group:c0xxxxxxxxxx |
 
 ## Values (COMPANY.md)
 | Token | Description | Example |

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# setup-dashboard.sh — Atlas EA Agent — Executive Dashboard Setup (Version A: Local)
-# Installs and configures the Executive Dashboard on the same VPS as the agent.
+# setup-dashboard.sh — Atlas EA Agent — Dashboard Access Setup
+# Makes the Executive Dashboard live and accessible: systemd, Tailscale Funnel, Auth.js config.
 #
 # Prerequisites:
-#   - Node.js 18+
-#   - npm
-#   - Agent workspace already set up (install-a.sh + generate-config.sh done)
+#   - install-a.sh already ran (dashboard source copied + built)
+#   - generate-config.sh already ran (tokens replaced, .env.local created)
+#   - Tailscale installed and logged in on the host
+#   - Google OAuth client credentials ready
 #
 # Usage: setup-dashboard.sh [workspace-path] [port]
 
@@ -13,109 +14,118 @@ set -euo pipefail
 
 WORKSPACE="${1:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
 PORT="${2:-18801}"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"
-DASHBOARD_SRC="$PACKAGE_DIR/mission-control/local"
 DASHBOARD_DEST="$WORKSPACE/projects/executive-dashboard"
 SERVICE_NAME="executive-dashboard"
-
-echo "═══════════════════════════════════════════"
-echo "  Executive Dashboard — Local Setup"
-echo "═══════════════════════════════════════════"
-echo ""
-echo "Source:  $DASHBOARD_SRC"
-echo "Target:  $DASHBOARD_DEST"
-echo "Port:    $PORT"
-echo ""
-
-# ──────────────────────────────────────
-# Phase 1: Copy Dashboard Source
-# ──────────────────────────────────────
-echo "▸ Phase 1: Setting up dashboard source..."
-
-if [ ! -d "$DASHBOARD_SRC/src" ]; then
-    echo "  ⚠ Dashboard source not found in package."
-    echo "  The agent will clone the dashboard template during onboarding."
-    echo "  For now, creating placeholder directory..."
-    mkdir -p "$DASHBOARD_DEST"
-    echo "  ✓ Directory created at $DASHBOARD_DEST"
-else
-    mkdir -p "$DASHBOARD_DEST"
-    cp -r "$DASHBOARD_SRC"/* "$DASHBOARD_DEST/"
-    echo "  ✓ Dashboard source copied"
-fi
-
-# ──────────────────────────────────────
-# Phase 2: Apply Theme Config
-# ──────────────────────────────────────
-echo ""
-echo "▸ Phase 2: Applying theme configuration..."
-
 ENV_FILE="$DASHBOARD_DEST/.env.local"
 
-# Check if generate-config.sh already created .env.local
-if [ -f "$WORKSPACE/projects/mission-control/.env.local" ]; then
-    # Copy from the generate-config output location
-    cp "$WORKSPACE/projects/mission-control/.env.local" "$ENV_FILE" 2>/dev/null || true
-    echo "  ✓ Theme config applied from onboarding"
-elif [ ! -f "$ENV_FILE" ]; then
-    cat > "$ENV_FILE" << 'ENVEOF'
-# Executive Dashboard — Theme Config
-# Edit these to customize branding
-NEXT_PUBLIC_APP_NAME=Executive Dashboard
-NEXT_PUBLIC_ORG_NAME=My Company
-ENVEOF
-    echo "  ✓ Default theme config created (edit .env.local to customize)"
-else
-    echo "  · .env.local already exists, skipping"
-fi
+echo "═══════════════════════════════════════════"
+echo "  Executive Dashboard — Access Setup"
+echo "═══════════════════════════════════════════"
+echo ""
+echo "  Dashboard: $DASHBOARD_DEST"
+echo "  Port:      $PORT"
+echo ""
 
-# Add workspace path for API routes
-if ! grep -q "WORKSPACE_PATH" "$ENV_FILE" 2>/dev/null; then
-    echo "" >> "$ENV_FILE"
-    echo "# Workspace path for API routes" >> "$ENV_FILE"
-    echo "WORKSPACE_PATH=$WORKSPACE" >> "$ENV_FILE"
+# Verify dashboard exists
+if [ ! -f "$DASHBOARD_DEST/package.json" ]; then
+    echo "❌ Dashboard not found at $DASHBOARD_DEST"
+    echo "   Run install-a.sh first to copy and build the dashboard."
+    exit 1
 fi
-
-# Add port
-if ! grep -q "PORT" "$ENV_FILE" 2>/dev/null; then
-    echo "PORT=$PORT" >> "$ENV_FILE"
-fi
-
-echo "  ✓ Environment configured"
 
 # ──────────────────────────────────────
-# Phase 3: Install Dependencies & Build
+# Phase 1: Auth.js Environment Config
+# ──────────────────────────────────────
+echo "▸ Phase 1: Configuring authentication..."
+
+# Generate NEXTAUTH_SECRET if not already set
+if ! grep -q "NEXTAUTH_SECRET" "$ENV_FILE" 2>/dev/null; then
+    NEXTAUTH_SECRET=$(openssl rand -base64 32)
+    cat >> "$ENV_FILE" << EOF
+
+# Auth.js (NextAuth) — Google OAuth
+NEXTAUTH_SECRET=$NEXTAUTH_SECRET
+EOF
+    echo "  ✓ Generated NEXTAUTH_SECRET"
+fi
+
+# Prompt for Google OAuth if not set
+if ! grep -q "GOOGLE_CLIENT_ID" "$ENV_FILE" 2>/dev/null; then
+    echo ""
+    echo "  Google OAuth credentials needed for dashboard login."
+    echo "  Create at: https://console.cloud.google.com/apis/credentials"
+    echo ""
+    read -rp "  Google Client ID: " GOOGLE_CLIENT_ID
+    read -rp "  Google Client Secret: " GOOGLE_CLIENT_SECRET
+    read -rp "  Allowed emails (comma-separated): " ALLOWED_EMAILS
+
+    cat >> "$ENV_FILE" << EOF
+GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
+GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET
+ALLOWED_EMAILS=$ALLOWED_EMAILS
+EOF
+    echo "  ✓ Google OAuth configured"
+else
+    echo "  · Google OAuth already configured"
+fi
+
+# ──────────────────────────────────────
+# Phase 2: Tailscale Funnel
 # ──────────────────────────────────────
 echo ""
-echo "▸ Phase 3: Installing dependencies..."
+echo "▸ Phase 2: Setting up Tailscale Funnel..."
 
-if [ -f "$DASHBOARD_DEST/package.json" ]; then
-    cd "$DASHBOARD_DEST"
-    npm install --production=false 2>&1 | tail -3
-    echo "  ✓ Dependencies installed"
+if command -v tailscale &>/dev/null; then
+    # Get the Funnel URL
+    FUNNEL_HOSTNAME=$(tailscale status --json 2>/dev/null | grep -o '"DNSName":"[^"]*"' | head -1 | cut -d'"' -f4 | sed 's/\.$//')
+    FUNNEL_URL="https://${FUNNEL_HOSTNAME}:${PORT}"
+
+    echo "  Funnel URL: $FUNNEL_URL"
+
+    # Set NEXTAUTH_URL
+    if ! grep -q "NEXTAUTH_URL" "$ENV_FILE" 2>/dev/null; then
+        echo "NEXTAUTH_URL=$FUNNEL_URL" >> "$ENV_FILE"
+        echo "  ✓ NEXTAUTH_URL set to $FUNNEL_URL"
+    fi
+
+    # Start Funnel in background
+    tailscale funnel --bg "$PORT" 2>/dev/null && echo "  ✓ Tailscale Funnel started on port $PORT" || {
+        echo "  ⚠ Funnel failed — check that Funnel is enabled in your Tailscale ACL policy"
+        echo "  Manual command: tailscale funnel --bg $PORT"
+    }
 
     echo ""
-    echo "▸ Phase 4: Building..."
-    npm run build 2>&1 | tail -5
-    echo "  ✓ Build complete"
+    echo "  ⚠ Add this redirect URI to your Google OAuth client:"
+    echo "    ${FUNNEL_URL}/api/auth/callback/google"
 else
-    echo "  ⚠ No package.json found — skipping install/build"
-    echo "  The agent will set this up during onboarding."
+    echo "  ⚠ Tailscale not found — skipping Funnel setup"
+    echo "  Install Tailscale first, then re-run this script."
+    echo "  Or set NEXTAUTH_URL manually in $ENV_FILE"
 fi
 
 # ──────────────────────────────────────
-# Phase 5: Systemd Service (optional)
+# Phase 3: Rebuild (picks up auth env vars)
 # ──────────────────────────────────────
 echo ""
-echo "▸ Phase 5: Setting up systemd service..."
+echo "▸ Phase 3: Rebuilding dashboard with auth config..."
+
+cd "$DASHBOARD_DEST"
+npm run build 2>&1 | tail -5
+echo "  ✓ Build complete"
+
+# ──────────────────────────────────────
+# Phase 4: Systemd Service
+# ──────────────────────────────────────
+echo ""
+echo "▸ Phase 4: Setting up systemd service..."
 
 SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
 
 if [ -f "$SERVICE_FILE" ]; then
-    echo "  · Service already exists, skipping"
+    echo "  · Service already exists — restarting..."
+    sudo systemctl restart "$SERVICE_NAME"
+    echo "  ✓ Service restarted"
 else
-    # Check if we have sudo access
     if sudo -n true 2>/dev/null; then
         sudo tee "$SERVICE_FILE" > /dev/null << SVCEOF
 [Unit]
@@ -138,13 +148,10 @@ SVCEOF
         sudo systemctl daemon-reload
         sudo systemctl enable "$SERVICE_NAME"
         sudo systemctl start "$SERVICE_NAME"
-        echo "  ✓ Systemd service created and started (port $PORT)"
+        echo "  ✓ Systemd service created and started"
     else
         echo "  ⚠ No sudo access — skipping systemd setup"
-        echo "  To start manually: cd $DASHBOARD_DEST && npx next start -p $PORT"
-        echo ""
-        echo "  To set up systemd later, run:"
-        echo "  sudo bash $SCRIPT_DIR/setup-dashboard.sh"
+        echo "  Start manually: cd $DASHBOARD_DEST && npx next start -p $PORT"
     fi
 fi
 
@@ -153,17 +160,18 @@ fi
 # ──────────────────────────────────────
 echo ""
 echo "═══════════════════════════════════════════"
-echo "  ✅ Executive Dashboard Setup Complete"
+echo "  ✅ Dashboard Access Setup Complete"
 echo "═══════════════════════════════════════════"
 echo ""
-echo "  Dashboard: http://localhost:$PORT"
-echo "  Location:  $DASHBOARD_DEST"
-echo "  Config:    $ENV_FILE"
+if [ -n "${FUNNEL_URL:-}" ]; then
+    echo "  Public URL:  $FUNNEL_URL"
+fi
+echo "  Local URL:   http://localhost:$PORT"
+echo "  Auth:        Google OAuth (email allowlist)"
+echo "  Config:      $ENV_FILE"
 echo ""
-echo "  To customize branding, edit .env.local:"
-echo "    NEXT_PUBLIC_APP_NAME=My Dashboard"
-echo "    NEXT_PUBLIC_ORG_NAME=My Company"
-echo ""
-echo "  Then rebuild: cd $DASHBOARD_DEST && npm run build"
-echo "  And restart:  sudo systemctl restart $SERVICE_NAME"
+echo "  Next steps:"
+echo "  1. Add redirect URI to Google OAuth client"
+echo "  2. Test login from a non-VPS device"
+echo "  3. Verify only allowlisted emails can sign in"
 echo ""

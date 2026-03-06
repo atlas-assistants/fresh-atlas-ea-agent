@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "description": "Structured intake for Atlas EA Agent onboarding. Agent collects these during setup wizard, then passes to generate-config.sh.",
+  "description": "Structured intake for Atlas EA Agent deployment. Client fills this out pre-deployment, then Atlas runs generate-config.sh with the output.",
   "sections": [
     {
       "id": "executive",
@@ -44,7 +44,7 @@
       "fields": [
         { "key": "EA_NAME", "label": "EA full name", "type": "text", "required": false, "example": "Jane Smith" },
         { "key": "EA_FIRST_NAME", "label": "EA first name", "type": "text", "required": false, "example": "Jane" },
-        { "key": "EA_SLACK_ID", "label": "EA Slack user ID", "type": "text", "required": false, "example": "U0XXXXXXXXXX" },
+        { "key": "EA_CHANNEL_ID", "label": "EA channel user ID", "type": "text", "required": false, "example": "U0XXXXXXXXXX" },
         { "key": "EA_TIMEZONE", "label": "EA timezone", "type": "text", "required": false, "example": "EST (UTC-5)" }
       ]
     },
@@ -54,7 +54,7 @@
       "required": true,
       "fields": [
         { "key": "ATLAS_SUPPORT_NAME", "label": "Atlas support contact name", "type": "text", "required": true, "example": "Colin Pal" },
-        { "key": "ATLAS_SUPPORT_SLACK_ID", "label": "Slack user ID of Atlas support contact", "type": "text", "required": true, "example": "U0XXXXXXXXXX" }
+        { "key": "ATLAS_SUPPORT_CHANNEL_ID", "label": "Channel user ID of Atlas support contact", "type": "text", "required": true, "example": "U0XXXXXXXXXX" }
       ]
     },
     {
@@ -79,8 +79,9 @@
       "label": "Communication Channel",
       "required": true,
       "fields": [
-        { "key": "PRIMARY_CHANNEL", "label": "Primary channel", "type": "select", "options": ["slack", "discord", "telegram"], "required": true, "default": "slack" },
-        { "key": "EXECUTIVE_SLACK_ID", "label": "Your Slack user ID", "type": "text", "required": false, "note": "Required if using Slack" },
+        { "key": "PRIMARY_CHANNEL", "label": "Primary channel", "type": "select", "options": ["slack", "telegram", "whatsapp", "discord"], "required": true, "default": "slack" },
+        { "key": "EXECUTIVE_CHANNEL_ID", "label": "Your channel user ID", "type": "text", "required": false, "note": "Your user ID on the chosen platform" },
+        { "key": "EXECUTIVE_CONTACT", "label": "Executive DM target", "type": "text", "required": false, "note": "How the agent DMs you (e.g., @john for Slack, chat ID for Telegram)", "example": "@john" },
         { "key": "GROUP_DM_CHANNEL_ID", "label": "Group DM channel ID (executive + EA + agent)", "type": "text", "required": false, "example": "C0XXXXXXXXXX", "note": "Created during integration setup. All interactive workflows (SOD, EOD, Weekly, Meeting Prep, Meeting Debrief) are delivered here." }
       ]
     },

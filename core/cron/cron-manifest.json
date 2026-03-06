@@ -5,7 +5,7 @@
   "group_dm_note": "Interactive workflows use sessions_send to relay triggers to the group DM session. The group DM session runs skills and posts via message tool. This keeps all interactive context in one persistent session.",
   "config_requirements": {
     "tools.sessions.visibility": "all",
-    "slack.dm.groupEnabled": true
+    "dm.groupEnabled": true
   },
   "session_model": {
     "main": "Planning jobs that need full context (task board, memory, conversations). Use systemEvent payload.",

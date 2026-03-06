@@ -1,0 +1,64 @@
+{
+  "EXECUTIVE_NAME": "John Smith",
+  "EXECUTIVE_FIRST_NAME": "John",
+  "EXECUTIVE_ROLE": "CEO",
+  "EXECUTIVE_LOCATION": "New York, USA",
+  "EXECUTIVE_TIMEZONE": "EST (UTC-5)",
+  "EXECUTIVE_TIMEZONE_OFFSET": -5,
+  "EXECUTIVE_WORK_STYLE": "Bullet points and summaries. Full context only when needed.",
+  "EXECUTIVE_DECISION_STYLE": "Likes options with clear trade-offs",
+  "EXECUTIVE_CHANNEL_ID": "U0XXXXXXXXXX",
+  "EXECUTIVE_CONTACT": "@john",
+
+  "COMPANY_NAME": "Acme Corp",
+  "COMPANY_DESCRIPTION": "B2B SaaS platform for supply chain management",
+  "COMPANY_BRIEF_DESCRIPTION": "B2B SaaS → supply chain optimization",
+  "COMPANY_WEBSITE": "acmecorp.com",
+  "COMPANY_MISSION": "Make supply chains invisible",
+
+  "AGENT_NAME": "Max",
+
+  "EA_NAME": "Jane Smith",
+  "EA_FIRST_NAME": "Jane",
+  "EA_CHANNEL_ID": "U0YYYYYYYYYY",
+  "EA_TIMEZONE": "EST (UTC-5)",
+
+  "ATLAS_SUPPORT_NAME": "Colin Pal",
+  "ATLAS_SUPPORT_CHANNEL_ID": "U0ZZZZZZZZZZ",
+
+  "GOAL_1_TITLE": "Close Series A",
+  "GOAL_1_DESCRIPTION": "Raise $5M Series A by end of Q2",
+  "GOAL_2_TITLE": "Launch enterprise tier",
+  "GOAL_2_DESCRIPTION": "Ship enterprise features and land 3 pilot customers",
+  "GOAL_3_TITLE": "Build leadership team",
+  "GOAL_3_DESCRIPTION": "Hire VP Engineering and VP Sales",
+  "CHALLENGE_1": "Founder doing too much — need to delegate more effectively",
+  "CHALLENGE_2": "Pipeline is strong but close rate needs improvement",
+  "PROJECT_1": "Series A fundraise",
+  "PROJECT_2": "Enterprise tier development",
+
+  "VALUE_1_NAME": "Move Fast",
+  "VALUE_1_DESCRIPTION": "Speed is our advantage — ship early, iterate often",
+
+  "PRIMARY_CHANNEL": "slack",
+  "GROUP_DM_CHANNEL_ID": "C0XXXXXXXXXX",
+
+  "GOOGLE_OAUTH_ENABLED": true,
+  "FATHOM_ENABLED": false,
+  "ZAPIER_MCP_ENABLED": false,
+
+  "SKILL_SOD": true,
+  "SKILL_EOD": true,
+  "SKILL_INBOX_TRIAGE": true,
+  "SKILL_MEETING_PREP": true,
+  "SKILL_MEETING_DEBRIEF": false,
+  "SKILL_WEEKLY_REVIEW": true,
+  "SKILL_SECOND_BRAIN": true,
+  "SKILL_SECURITY": true,
+
+  "SOD_HOUR_UTC": 12,
+  "EOD_HOUR_UTC": 21,
+  "TRIAGE_AM_HOUR_UTC": 11,
+  "TRIAGE_PM_HOUR_UTC": 20,
+  "MEETING_PREP_HOUR_UTC": 20
+}

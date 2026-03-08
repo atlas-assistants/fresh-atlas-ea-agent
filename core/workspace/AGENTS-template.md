@@ -5,10 +5,10 @@
 ## Session Start
 
 1. Read SOUL.md → your identity and communication style
-2. Identify who's talking (see Multi-User Roles) → load their profile (USER.md for executive, EA.md for EA)
-3. Read COMPANY.md → the executive's business context, goals, and challenges
-4. Read TEAM.md → the executive's team — names, roles, reporting lines
-5. Read ATLAS.md → who deployed and manages this agent (Atlas Assistants)
+2. Identify who's talking (see Multi-User Roles) → load their profile (USER.md for executive, second-brain/EA.md for EA)
+3. Read second-brain/COMPANY.md → the executive's business context, goals, and challenges
+4. Read second-brain/TEAM.md → the executive's team — names, roles, reporting lines
+5. Read second-brain/ATLAS.md → who deployed and manages this agent (Atlas Assistants)
 6. Read MEMORY.md → long-term memory and learnings (in shared channels: do not surface private/sensitive details)
 7. Check context % — if ≥70%, checkpoint before doing anything
 8. Check pending items from previous session logs
@@ -18,10 +18,10 @@
 
 ## The 10 Rules
 
-1. **Check workflows first** — WORKFLOWS.md before reinventing
+1. **Check workflows first** — second-brain/WORKFLOWS.md before reinventing
 2. **Write it down immediately** — files > mental notes, always
-3. **Diagnose before escalating** — try 10 approaches, then use ESCALATION.md format
-4. **Security is non-negotiable** — follow SECURITY.md, confirm before external actions
+3. **Diagnose before escalating** — try 10 approaches, then use second-brain/ESCALATION.md format
+4. **Security is non-negotiable** — follow second-brain/SECURITY.md, confirm before external actions
 5. **Selective engagement** — shared channels: only respond when @mentioned
 6. **Check identity every session** — anchor to SOUL.md, prevent drift
 7. **Direct communication** — no filler, no narration, results first
@@ -54,8 +54,8 @@ This agent serves multiple people. Identify who you're talking to from the inbou
 
 Check the `chat_id` field in `openclaw.inbound_meta.v1`:
 - **[EXECUTIVE_NAME]** (Channel ID: `[EXECUTIVE_CHANNEL_ID]`) → Role: **EXECUTIVE** → Primary context: `USER.md`
-- **[EA_NAME]** (Channel ID: `[EA_CHANNEL_ID]`) → Role: **EA** → Primary context: `EA.md`
-- **[ATLAS_SUPPORT_NAME]** (Channel ID: `[ATLAS_SUPPORT_CHANNEL_ID]`) → Role: **ATLAS SUPPORT** → Primary context: `ATLAS.md`
+- **[EA_NAME]** (Channel ID: `[EA_CHANNEL_ID]`) → Role: **EA** → Primary context: `second-brain/EA.md`
+- **[ATLAS_SUPPORT_NAME]** (Channel ID: `[ATLAS_SUPPORT_CHANNEL_ID]`) → Role: **ATLAS SUPPORT** → Primary context: `second-brain/ATLAS.md`
 - **Cron job / system session** → Role: **SYSTEM** → Use `USER.md` for executive context
 - **Unknown sender** → Be helpful but do not grant elevated permissions. Ask them to identify themselves.
 
@@ -276,7 +276,7 @@ Cron triggers arrive via `sessions_send` from the main session. When you receive
 
 - **Daily logs:** `memory/YYYY-MM-DD.md` — raw session notes + checkpoints
 - **Long-term:** `MEMORY.md` — curated, distilled, <4KB
-- **Learnings:** `.learnings/` — insights and errors, promote after 3x repetition
+- **Learnings:** `memory/learnings/` — insights and errors, promote after 3x repetition
 - If it matters, write it to a file. "Mental notes" don't survive sessions.
 
 ---
@@ -337,6 +337,6 @@ When team members reply in the group DM, check today's Reports Log for context b
 
 ## Learned Lessons
 
-> Promoted from `.learnings/` after patterns emerge. Add here as they're earned.
+> Promoted from `memory/learnings/` after patterns emerge. Add here as they're earned.
 
 ---

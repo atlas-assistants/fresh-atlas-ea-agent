@@ -37,7 +37,7 @@ Check if a brief has already been generated for each event today. Use a simple t
 
 ```bash
 # Check if brief already exists for this event
-PREP_LOG="[WORKSPACE_ROOT]/meeting-prep/$(date +%Y-%m-%d).md"
+PREP_LOG="[WORKSPACE_ROOT]/meetings/prep/$(date +%Y-%m-%d).md"
 ```
 
 If the event ID or event title + time already appears in today's prep log, skip it.
@@ -122,7 +122,7 @@ ORDER BY date DESC LIMIT 5;
 ```bash
 # Tasks related to this person
 cd [WORKSPACE_ROOT]
-sqlite3 tasks.db "SELECT id, title, status, notes FROM tasks WHERE owner LIKE '%[name]%' AND status NOT IN ('done', 'archive') ORDER BY priority;"
+sqlite3 db/tasks.db "SELECT id, title, status, notes FROM tasks WHERE owner LIKE '%[name]%' AND status NOT IN ('done', 'archive') ORDER BY priority;"
 ```
 
 ### 4b. Team Meeting
@@ -299,7 +299,7 @@ End with: *"Review the prep briefs — flag anything that needs more research or
 
 Append all briefs to the prep log (use `>>`, never `>`):
 ```
-[WORKSPACE_ROOT]/meeting-prep/YYYY-MM-DD.md
+[WORKSPACE_ROOT]/meetings/prep/YYYY-MM-DD.md
 ```
 
 Format:

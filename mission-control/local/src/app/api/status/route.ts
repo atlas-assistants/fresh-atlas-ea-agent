@@ -198,7 +198,7 @@ export function GET() {
       });
   }
   // Add tasks.db
-  const tasksDbPath = path.join(workspace, "tasks.db");
+  const tasksDbPath = path.join(workspace, "db", "tasks.db");
   if (fs.existsSync(tasksDbPath)) {
     const size = fs.statSync(tasksDbPath).size;
     dbFiles.unshift({

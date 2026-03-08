@@ -12,7 +12,7 @@ This runs at a higher altitude than the EOD report. Connect dots, not just tasks
 **Delivery:** Group DM ([EXECUTIVE_FIRST_NAME] + [EA_FIRST_NAME] + [AGENT_NAME]) — post via message tool to `[GROUP_DM_CHANNEL_ID]`
 
 **Important paths:**
-- Task DB: `[WORKSPACE_ROOT]/tasks.db` (workspace root — NOT db/tasks.db)
+- Task DB: `[WORKSPACE_ROOT]/db/tasks.db`
 - Reports log: `[WORKSPACE_ROOT]/reports/YYYY-MM-DD.md`
 - Session log: `[WORKSPACE_ROOT]/memory/YYYY-MM-DD.md`
 - Tasks CLI: `[WORKSPACE_ROOT]/tasks`
@@ -37,7 +37,7 @@ WHERE g.name = 'sacred-six';
 ### 1b. Full Week Task Board
 
 ```bash
-DB=[WORKSPACE_ROOT]/tasks.db
+DB=[WORKSPACE_ROOT]/db/tasks.db
 ```
 
 ```sql

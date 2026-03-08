@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import path from "path";
 
 const WORKSPACE = process.env.WORKSPACE_PATH || process.env.WORKSPACE_PATH || process.env.HOME + "/.openclaw/workspace";
-const DB_PATH = path.join(WORKSPACE, "tasks.db");
+const DB_PATH = path.join(WORKSPACE, "db", "tasks.db");
 
 let db: Database.Database | null = null;
 

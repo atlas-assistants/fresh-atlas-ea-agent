@@ -10,7 +10,7 @@ Single-session daily wrap-up that runs entirely in the group DM. Gather data, po
 **Delivery:** Group DM ([EXECUTIVE_FIRST_NAME] + [EA_FIRST_NAME] + [AGENT_NAME]) — post via message tool to `[GROUP_DM_CHANNEL_ID]`
 
 **Important paths:**
-- Task DB: `[WORKSPACE_ROOT]/tasks.db` (workspace root — NOT db/tasks.db)
+- Task DB: `[WORKSPACE_ROOT]/db/tasks.db`
 - Reports log: `[WORKSPACE_ROOT]/reports/YYYY-MM-DD.md`
 - Session log: `[WORKSPACE_ROOT]/memory/YYYY-MM-DD.md`
 - Tasks CLI: `[WORKSPACE_ROOT]/tasks`
@@ -24,7 +24,7 @@ Single-session daily wrap-up that runs entirely in the group DM. Gather data, po
 #### 1a. Task Board
 
 ```bash
-DB=[WORKSPACE_ROOT]/tasks.db
+DB=[WORKSPACE_ROOT]/db/tasks.db
 ```
 
 **Sacred Six:**
@@ -66,7 +66,7 @@ ORDER BY due_date NULLS LAST LIMIT 5;
 
 Move incomplete `today` tasks to `in_progress`:
 ```bash
-sqlite3 [WORKSPACE_ROOT]/tasks.db \
+sqlite3 [WORKSPACE_ROOT]/db/tasks.db \
   "UPDATE tasks SET status='in_progress', updated_at=datetime('now') WHERE status='today';"
 ```
 

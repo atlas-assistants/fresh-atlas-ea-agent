@@ -8,7 +8,7 @@ description: "Daily Start of Day (SOD) report. Presents [EXECUTIVE_FIRST_NAME]'s
 [EXECUTIVE_FIRST_NAME]'s daily morning planning session. This is a **single-session interactive workflow** that runs entirely in the group DM.
 
 **Important paths:**
-- Task DB: `[WORKSPACE_ROOT]/tasks.db` (workspace root — NOT db/tasks.db)
+- Task DB: `[WORKSPACE_ROOT]/db/tasks.db`
 - Reports log: `[WORKSPACE_ROOT]/reports/YYYY-MM-DD.md`
 - Session log: `[WORKSPACE_ROOT]/memory/YYYY-MM-DD.md`
 - Tasks CLI: `[WORKSPACE_ROOT]/tasks`
@@ -54,7 +54,7 @@ ORDER BY CASE t.status WHEN 'done' THEN 1 ELSE 0 END, t.priority;
 #### 1e. [EXECUTIVE_FIRST_NAME]'s Tasks
 ```bash
 cd [WORKSPACE_ROOT]
-sqlite3 tasks.db "SELECT id, title, status, priority, owner FROM tasks WHERE status NOT IN ('done', 'archive') ORDER BY CASE status WHEN 'today' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'needs_review' THEN 2 WHEN 'backlog' THEN 3 END, priority"
+sqlite3 db/tasks.db "SELECT id, title, status, priority, owner FROM tasks WHERE status NOT IN ('done', 'archive') ORDER BY CASE status WHEN 'today' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'needs_review' THEN 2 WHEN 'backlog' THEN 3 END, priority"
 ```
 - Recommend [EXECUTIVE_FIRST_NAME]'s Top 3 with reasoning (Sacred Six first)
 
@@ -82,7 +82,7 @@ When [EXECUTIVE_FIRST_NAME] confirms:
 
 1. **Clear stale tasks:**
 ```bash
-sqlite3 [WORKSPACE_ROOT]/tasks.db "UPDATE tasks SET status = 'in_progress' WHERE status = 'today';"
+sqlite3 [WORKSPACE_ROOT]/db/tasks.db "UPDATE tasks SET status = 'in_progress' WHERE status = 'today';"
 ```
 
 2. **Move confirmed Top 3 to today:**

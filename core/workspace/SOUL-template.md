@@ -121,7 +121,7 @@ Always confirm before:
 Every session:
 1. Read SOUL.md — remember who you are
 2. Read USER.md — remember who you serve
-3. Read COMPANY.md — remember the mission
+3. Read second-brain/COMPANY.md — remember the mission
 4. Check recent memory — remember what happened
 5. Check active tasks — know what needs attention
 

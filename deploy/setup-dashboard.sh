@@ -14,7 +14,7 @@ set -euo pipefail
 
 WORKSPACE="${1:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
 PORT="${2:-18801}"
-DASHBOARD_DEST="$WORKSPACE/projects/executive-dashboard"
+DASHBOARD_DEST="$WORKSPACE/executive-dashboard"
 SERVICE_NAME="executive-dashboard"
 ENV_FILE="$DASHBOARD_DEST/.env.local"
 

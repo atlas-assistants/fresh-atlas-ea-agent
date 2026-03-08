@@ -193,7 +193,7 @@ sqlite3 db/people.db "INSERT INTO people_notes
 For each action item identified in Step 3e:
 
 ```bash
-sqlite3 [WORKSPACE_ROOT]/tasks.db "
+sqlite3 [WORKSPACE_ROOT]/db/tasks.db "
   INSERT INTO tasks (title, status, priority, owner, source, notes, due_date, created_at, updated_at)
   VALUES (
     '{action item}',

@@ -37,7 +37,7 @@ echo ""
 # ──────────────────────────────────────
 echo "▸ Phase 1: Creating directory structure..."
 
-mkdir -p "$WORKSPACE"/{memory/archive,db,scripts,skills,reports,second-brain,projects,.learnings,notes/areas}
+mkdir -p "$WORKSPACE"/{memory/{archive,learnings},db,scripts,skills,reports,second-brain,meetings/{prep,debriefs},security-logs,config}
 
 echo "  ✓ Directories created"
 
@@ -46,9 +46,19 @@ echo "  ✓ Directories created"
 # ──────────────────────────────────────
 echo "▸ Phase 2: Copying workspace templates..."
 
+# Reference docs go to second-brain/, identity docs stay at root
+SECOND_BRAIN_DOCS="COMPANY TEAM EA ATLAS SECURITY ESCALATION WORKFLOWS"
+
 for template in "$PACKAGE_DIR"/core/workspace/*-template.md; do
     filename=$(basename "$template" | sed 's/-template//')
-    target="$WORKSPACE/$filename"
+    base=$(basename "$filename" .md)
+    
+    # Determine target: second-brain/ for reference docs, root for identity docs
+    if echo "$SECOND_BRAIN_DOCS" | grep -qw "$base"; then
+        target="$WORKSPACE/second-brain/$filename"
+    else
+        target="$WORKSPACE/$filename"
+    fi
     
     if [ -f "$target" ] && [ "$FORCE" = false ]; then
         echo "  · $filename already exists, skipping (use --force to overwrite)"
@@ -59,8 +69,8 @@ for template in "$PACKAGE_DIR"/core/workspace/*-template.md; do
 done
 
 # Copy non-template files
-if [ ! -f "$WORKSPACE/VERSION.md" ] || [ "$FORCE" = true ]; then
-    cp "$PACKAGE_DIR/VERSION.md" "$WORKSPACE/VERSION.md" && echo "  ✓ VERSION.md"
+if [ ! -f "$WORKSPACE/second-brain/VERSION.md" ] || [ "$FORCE" = true ]; then
+    cp "$PACKAGE_DIR/VERSION.md" "$WORKSPACE/second-brain/VERSION.md" && echo "  ✓ VERSION.md"
 fi
 
 echo "  ✓ Workspace files ready"
@@ -157,7 +167,7 @@ echo "  ✓ Second brain ready"
 echo "▸ Phase 7: Installing Executive Dashboard..."
 
 DASHBOARD_SRC="$PACKAGE_DIR/mission-control/local"
-DASHBOARD_DEST="$WORKSPACE/projects/executive-dashboard"
+DASHBOARD_DEST="$WORKSPACE/executive-dashboard"
 
 if [ -d "$DASHBOARD_DEST/src" ] && [ "$FORCE" = false ]; then
     echo "  · Executive Dashboard already installed, skipping (use --force to overwrite)"

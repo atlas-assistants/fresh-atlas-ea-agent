@@ -26,6 +26,10 @@
   "ATLAS_SUPPORT_NAME": "Colin Pal",
   "ATLAS_SUPPORT_CHANNEL_ID": "U0ZZZZZZZZZZ",
 
+  "EXECUTIVE_PERMISSION_TIER": "T1",
+  "EA_PERMISSION_TIER": "T2",
+  "ATLAS_SUPPORT_PERMISSION_TIER": "T3",
+
   "GOAL_1_TITLE": "Close Series A",
   "GOAL_1_DESCRIPTION": "Raise $5M Series A by end of Q2",
   "GOAL_2_TITLE": "Launch enterprise tier",

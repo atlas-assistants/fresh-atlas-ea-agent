@@ -38,6 +38,9 @@ echo ""
 # ──────────────────────────────────────
 # Phase 1: Token Replacement
 # ──────────────────────────────────────
+# Permission tiers (T1/T2/T3) are embedded directly in AGENTS-template.md.
+# The User Directory table uses [EXECUTIVE_PERMISSION_TIER], [EA_PERMISSION_TIER] tokens
+# which get replaced below alongside all other intake tokens. No assembly needed.
 echo "▸ Phase 1: Replacing tokens in workspace files..."
 
 REPLACED=0

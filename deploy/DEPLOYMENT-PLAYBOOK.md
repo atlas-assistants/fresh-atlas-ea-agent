@@ -1,26 +1,41 @@
 # Atlas EA Agent — Deployment Playbook
 
 > Internal Atlas team playbook for deploying an AI Executive Assistant to a client.
-> Single deployment flow: Intake Form → Deploy → Integrations → Dashboard → Go-Live.
+> Docker-based pipeline: Intake Form → `deploy-client.sh` → Manual Config → Go-Live.
 
-*Version: 2.0.0 | Updated: 2026-03-06*
+*Version: 3.0.0 | Updated: 2026-03-07*
 
 ---
 
 ## Quick Reference
 
-| Phase | Owner | Duration | Depends On |
+| Phase | Owner | Duration | Automated? |
 |-------|-------|----------|------------|
-| 0. Intake & Context Extraction | Sales + Client | 30-45 min | Client signed |
-| 1. Internal Prep | Atlas Ops | 15 min | Intake form complete |
-| 2. VPS & Infrastructure | Atlas Ops | 30 min | Client VPS purchased |
-| 3. Agent Install & Config | Atlas Ops | 30 min | VPS ready + intake data |
-| 4. Integrations | Atlas Ops + Client | 20-30 min | Agent installed |
-| 5. Dashboard Access | Atlas Ops | 15 min | Agent + integrations live |
-| 6. Smoke Test | Atlas Ops | 15 min | Everything configured |
-| 7. Handoff & Training | Atlas CS + Client + EA | 30-45 min | Smoke test passed |
-| 8. Go-Live & Week 1 | Atlas CS | Ongoing | Handoff complete |
-| **Total** | | **~3 hours** (spread across 1-2 days) | |
+| 0. Intake & Context Extraction | Colin + Client | 30-45 min | Manual (guided call) |
+| 1. Internal Prep | Russ (validate) | 15 min | Checklist |
+| 2. Infrastructure | Paolo | 15-20 min | Mostly manual |
+| 3. Deploy Agent | Paolo | 10-15 min | **`deploy-client.sh`** |
+| 4. Manual Configuration | Paolo + Colin | 15-20 min | Interactive CLI |
+| 5. Integrations | Paolo + Client | 20-30 min | Semi-manual |
+| 6. Dashboard Access | Paolo | 10 min | **`setup-dashboard.sh`** |
+| 7. Smoke Test | Paolo | 15 min | Manual |
+| 8. Handoff & Training | Colin + Client | 30-45 min | Manual |
+| 9. Go-Live & Week 1 | Colin | Ongoing | Monitoring |
+| **Total** | | **~2.5-3 hours** (spread across 1-2 days) | |
+
+### What's Automated vs Manual
+
+| Automated (`deploy-client.sh`) | Manual (deploy team) |
+|-------------------------------|---------------------|
+| Client directory creation | VPS provisioning |
+| Docker Compose config | Tailscale setup |
+| `openclaw setup` + config patch | Model configuration (API key) |
+| Atlas template overlay | Channel adapter (bot tokens) |
+| Token replacement (32+ tokens) | Cron job registration |
+| Cron config generation | Google OAuth (client clicks Allow) |
+| Dashboard state generation | Dashboard auth setup |
+| Container startup + health check | Smoke testing |
+| Permission fixes | Handoff & training |
 
 ---
 
@@ -28,16 +43,9 @@
 
 **Goal:** Collect everything needed to deploy the agent. No follow-up data-chasing.
 
-**Who:** Sales (Edward/Colin) + Client (executive) + Client's EA (if assigned)
+**Who:** Colin (sales) + Client (executive) + Client's EA (if assigned)
 
 **Duration:** 30-45 minutes
-
-### Context Sources
-
-The `intake-values.json` can come from:
-1. **Discovery call** — Sales fills the intake form during a guided conversation (default)
-2. **Existing EA second brain** — Map client's existing docs (Google Docs, Notion) to intake format
-3. **Web intake form** *(future)* — Client fills out interactive form → auto-generates JSON
 
 ### Discovery Call Question Script
 
@@ -77,31 +85,53 @@ Use as a guided conversation, not an interrogation. Fill the intake form as you 
 - "End of day wrap at [4pm their time]?"
 - "Weekends or strictly weekdays?"
 
+**Permission Level** *(assessed by Colin, not asked directly)*
+Based on the conversation, determine each user's AI comfort level:
+
+| Tier | Name | Executive Signal | EA Signal |
+|------|------|-----------------|-----------|
+| **T1** | Operator | "Just make it work," focuses on outcomes, not interested in how the agent is configured | EA is task-focused, prefers Atlas to manage the agent |
+| **T2** | Manager | Asks about customization, wants to modify skills and automations, comfortable directing the agent to change its behavior | EA has used AI tools, wants to create/modify skills and manage crons |
+| **T3** | Admin | Rare — wants full system access. Requires sign-off from Colin. | N/A (Atlas only) |
+
+**Defaults:** Executive = `T1`, EA = `T2`, Atlas = always `T3`.
+**Rule of thumb:** When unsure, assign the lower tier. Upgrading is easy; breaking things is not.
+
+Set `EXECUTIVE_PERMISSION_TIER` and `EA_PERMISSION_TIER` in `intake-values.json`.
+
+Common combinations:
+| Scenario | Client | EA | Use Case |
+|----------|--------|-----|----------|
+| Standard | T1 | T2 | Most common. Client focuses on outcomes, EA handles config. |
+| Hands-off | T1 | T1 | Both prefer Atlas to manage everything. |
+| Power user | T2 | T2 | Technical client wants to customize alongside EA. |
+| Founder/builder | T2 | T1 | Technical founder with less technical EA. |
+
+See `docs/permission-tier-system.md` for full tier definitions and upgrade process.
+
 ### Post-Call Deliverables
 
 | Item | Owner | Deadline |
 |------|-------|----------|
-| Completed `intake-values.json` | Sales rep | Same day |
-| Internal handoff note to Ops | Sales rep | Same day |
-| Client confirmation email with next steps | Sales rep | Same day |
-| VPS setup instructions sent to client | Sales rep | Same day |
+| Completed `intake-values.json` | Colin | Same day |
+| Internal handoff to Russ for validation | Colin | Same day |
+| Client confirmation email with next steps | Colin | Same day |
 
 ### Intake Form → `intake-values.json`
 
-See `deploy/onboarding-intake.json` for the full schema. The discovery call maps to:
+See `examples/intake-values-example.json` for the full example. The discovery call maps to:
 
 | Intake Section | Discovery Call Section |
 |----------------|----------------------|
-| `executive` | Executive Profile |
-| `company` | Company Context |
-| `agent` | Executive Profile ("what name?") |
-| `ea` | Human EA |
-| `goals` | Goals & Challenges |
-| `channel` | Tools & Integrations ("Slack/Telegram/WhatsApp?") |
-| `integrations` | Tools & Integrations |
-| `schedule` | Schedule Preferences |
-
-Example: `examples/intake-values-example.json`
+| `EXECUTIVE_*` | Executive Profile |
+| `COMPANY_*` | Company Context |
+| `AGENT_NAME` | Executive Profile ("what name?") |
+| `EA_*` | Human EA |
+| `GOAL_*`, `CHALLENGE_*` | Goals & Challenges |
+| `PRIMARY_CHANNEL` | Tools & Integrations |
+| `*_ENABLED` | Tools & Integrations |
+| `*_HOUR_UTC` | Schedule Preferences (convert to UTC) |
+| `EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER` | Permission Level (assessed by Colin) |
 
 ---
 
@@ -109,57 +139,56 @@ Example: `examples/intake-values-example.json`
 
 **Goal:** Verify we have everything before touching infrastructure.
 
-**Owner:** Atlas Ops (Silas)
+**Owner:** Russ (validates intake completeness) → hands off to Paolo (deployment)
 
 **Duration:** 15 minutes
 
-### Checklist
+### Checklist (Russ validates)
 
 - [ ] `intake-values.json` complete — all required fields filled
-- [ ] Client has purchased VPS (Hostinger KVM2 recommended — 2 vCPU, 8GB RAM, 100GB SSD)
-- [ ] Client has shared VPS root credentials (secure channel only — NOT Slack or email)
-- [ ] Anthropic API key ready (Atlas-managed or client-provided)
+- [ ] Executive profile, company context, goals — no blanks
+- [ ] Schedule preferences converted to UTC hours
+- [ ] Permission tiers set (`EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`) — defaults: exec=T1, EA=T2
 - [ ] Channel decision confirmed (Slack / Telegram / WhatsApp / Discord)
 - [ ] If Slack: client workspace admin available to approve bot installation
 - [ ] If Fathom: client has API key ready
-- [ ] Deployment scheduled — Ops has a 2-hour block
+
+### Checklist (Paolo confirms)
+
+- [ ] Anthropic API key ready (Atlas-managed or client-provided)
+- [ ] Deployment VPS has capacity (~400MB RAM + ~800MB disk per agent)
+- [ ] Deployment time block available (2 hours)
 
 ### Go / No-Go
 
-All required items checked → proceed. Missing items → follow up. **Do not start with gaps.**
+All items checked → Russ hands off to Paolo. Missing items → follow up with Colin. **Do not start with gaps.**
 
 ---
 
-## Phase 2: VPS & Infrastructure
+## Phase 2: Infrastructure
 
-**Goal:** Server ready for agent installation.
+**Goal:** Deployment VPS ready with Docker and Tailscale.
 
-**Owner:** Atlas Ops
+**Owner:** Paolo
 
-**Duration:** 30 minutes
+**Duration:** 15-20 minutes (skip if VPS already provisioned)
 
-### 2.1 Provision VPS
+> **Architecture:** All client agents run as Docker containers on Atlas-managed VPS(es).
+> Clients do NOT need their own VPS.
 
-If the client hasn't set up the VPS yet:
+### 2.1 VPS Requirements (if provisioning new)
 
-1. **Purchase** — Hostinger KVM2 ($6.99/month), US server location (Phoenix or Dallas)
-2. **OS** — Ubuntu 24.04 LTS (NOT 25.x — use LTS for stability)
-3. **Save root password immediately**
+| Spec | Minimum | Recommended |
+|------|---------|-------------|
+| RAM | 4GB (5-7 agents) | 8GB (12-15 agents) |
+| CPU | 2 vCPU | 2+ vCPU |
+| Disk | 40GB | 100GB |
+| OS | Ubuntu 24.04 LTS | Ubuntu 24.04 LTS |
 
-### 2.2 Connect & Create User
-
-```bash
-ssh root@<vps-ip>
-
-# Create dedicated user (never run agent as root)
-adduser openclaw-agent
-usermod -aG sudo openclaw-agent
-su - openclaw-agent
-```
-
-### 2.3 Install System Dependencies
+### 2.2 One-Time VPS Setup (first deployment only)
 
 ```bash
+# System deps
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y curl wget git jq sqlite3 build-essential
 
@@ -167,165 +196,184 @@ sudo apt install -y curl wget git jq sqlite3 build-essential
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
 
-# Verify
-node --version    # v22.x
-npm --version     # 10.x
-```
+# Docker
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER
+# Log out/in or use: sg docker -c "docker ps"
 
-### 2.4 Install Tailscale
-
-```bash
+# Tailscale
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up
-# Open the URL in browser → approve device
-tailscale ip -4   # SAVE this IP
-```
 
-**Tag the device** in Tailscale admin → Machines → Edit ACL tags → add `tag:agent`
-
-Ensure ACL allows `tag:workstation` → `tag:agent` on ports: `22` (SSH), `18789` (gateway), `18801` (dashboard)
-
-### 2.5 Configure Firewall
-
-```bash
+# Firewall
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow ssh
 sudo ufw allow in on tailscale0
 sudo ufw enable
+
+# Clone Atlas EA agent package
+git clone https://github.com/colin-atlas/atlas-ea-agent.git ~/atlas-ea-agent
 ```
 
-### 2.6 Set Up Communication Channel
+### 2.3 Create Communication Channel App
 
-> Do this BEFORE installing OpenClaw — `openclaw init` asks for tokens.
+> Do this BEFORE Phase 3 — you'll need the tokens for Phase 4.
 
 **Slack:**
-1. Create app at [api.slack.com/apps](https://api.slack.com/apps)
+1. Create app at [api.slack.com/apps](https://api.slack.com/apps) (one per client)
 2. Enable **Socket Mode** → create app-level token with `connections:write`
 3. Add bot scopes: `chat:write`, `channels:read`, `channels:history`, `groups:read`, `groups:write`, `mpim:read`, `mpim:history`, `mpim:write`, `im:read`, `im:history`, `im:write`, `users:read`
 4. Subscribe to bot events: `message.im`, `message.mpim`, `message.channels`, `message.groups`
 5. **App Home** → enable "Allow users to send Slash commands and messages from the messages tab"
 6. Install to workspace → save Bot Token (`xoxb-...`) and App Token (`xapp-...`)
 
-**Telegram:** Follow [OpenClaw Telegram docs](https://docs.openclaw.ai/channels/telegram) — create bot via @BotFather, get token.
+**Telegram:** Create bot via @BotFather → save token. See [OpenClaw Telegram docs](https://docs.openclaw.ai/channels/telegram).
 
-**WhatsApp:** Follow [OpenClaw WhatsApp docs](https://docs.openclaw.ai/channels/whatsapp) — requires Meta Business account.
+**WhatsApp:** Requires Meta Business account. See [OpenClaw WhatsApp docs](https://docs.openclaw.ai/channels/whatsapp).
 
-**Discord:** Follow [OpenClaw Discord docs](https://docs.openclaw.ai/channels/discord) — create bot in Discord Developer Portal.
-
-### 2.7 Install OpenClaw
-
-```bash
-npm install -g openclaw
-openclaw init    # Follow prompts: provider, API key, channel, gateway password
-openclaw gateway start
-```
-
-**Verify:** `openclaw status` → gateway running, channel connected.
-**Test:** DM the bot → should respond.
-
-### Verification Checklist
-- [ ] `openclaw status` shows gateway running
-- [ ] VPS accessible via Tailscale IP
-- [ ] Firewall active (`sudo ufw status`)
-- [ ] Bot responds to test DM
+**Discord:** Create bot in Developer Portal. See [OpenClaw Discord docs](https://docs.openclaw.ai/channels/discord).
 
 ---
 
-## Phase 3: Agent Install & Configuration
+## Phase 3: Deploy Agent (Automated)
 
-**Goal:** EA Agent deployed, personalized with client data, crons registered.
+**Goal:** Running container with personalized agent, healthy and ready for configuration.
 
-**Owner:** Atlas Ops
+**Owner:** Paolo
 
-**Duration:** 30 minutes
+**Duration:** 10-15 minutes
 
-### 3.1 Install EA Agent Template
-
-```bash
-cd ~
-git clone https://github.com/colin-atlas/atlas-ea-agent.git
-cd atlas-ea-agent
-bash deploy/install-a.sh
-```
-
-> If repo is private: clone locally and `scp -r` to the VPS.
-
-This copies: workspace templates, 10 skills, helper scripts, SQLite databases, Executive Dashboard (built automatically).
-
-### 3.2 Personalize with Client Data
+### Run `deploy-client.sh`
 
 ```bash
-# Upload the intake form to the VPS
-scp intake-values.json openclaw-agent@<tailscale-ip>:~/atlas-ea-agent/
+cd ~/atlas-ea-agent
 
-# Run config generator
-bash deploy/generate-config.sh intake-values.json
+# Deploy (auto-assigns ports, creates ~/clients/<agent-name>/)
+sg docker -c "bash deploy/deploy-client.sh path/to/intake-values.json"
+
+# Options:
+#   --image <tag>          Pin image version (default: latest)
+#   --gateway-port <port>  Override auto-assigned port
+#   --base-dir <path>      Client dir location (default: ~/clients)
+#   --skip-dashboard       Skip dashboard instructions
 ```
 
-This populates: USER.md, COMPANY.md, SOUL.md, MEMORY.md, AGENTS.md, cron config, dashboard theme, `.env.local`.
+### What `deploy-client.sh` Does (10 automated phases)
 
-### 3.3 Set Up Group DM (Interactive Workflows)
+1. **Creates client directory** → `~/clients/<agent-name>/`
+2. **Generates Docker Compose** → `docker-compose.yml` + `.env` with `CLIENT_` prefixed vars
+3. **Pulls image + bootstraps** → `openclaw setup`, patches config (gateway.mode, auth, Docker UI)
+4. **Overlays template** → `install-a.sh --force` (13 workspace files, 8 skills, 4 DBs, dashboard)
+5. **Personalizes** → `generate-config.sh` (32+ token replacements, cron config, dashboard state)
+6. **Starts container** → `docker compose up -d` + health check (waits up to 60s)
+7. **Model config** → interactive if TTY, skipped otherwise (manual step)
+8. **Cron config** → generates `cron-config.json` (manual registration after channel setup)
+9. **Channel setup** → prints instructions (manual step)
+10. **Dashboard** → prints setup-dashboard.sh command (manual step)
 
-All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep, Meeting Debrief) are delivered to a group conversation containing the executive, the EA, and the bot.
+### Verify Deployment
+
+```bash
+cd ~/clients/<agent-name>
+
+# Container healthy?
+sg docker -c "docker compose ps"
+
+# Workspace loaded?
+sg docker -c "docker compose exec openclaw-gateway head -3 /home/node/.openclaw/workspace/SOUL.md"
+
+# No leftover intake tokens?
+sg docker -c "docker compose exec openclaw-gateway sh -c 'grep -r \"\\[EXECUTIVE_\" /home/node/.openclaw/workspace/*.md'" 
+# (should return nothing)
+```
+
+### Resource Usage Per Agent
+
+| Metric | Value |
+|--------|-------|
+| RAM | ~350-380MB idle |
+| CPU | ~0.01% idle |
+| Disk | ~800MB |
+| Ports | 3 (gateway, bridge, dashboard) |
+
+---
+
+## Phase 4: Manual Configuration
+
+**Goal:** Model, channel adapter, and cron jobs configured.
+
+**Owner:** Paolo (deployment) + Colin (API keys, channel tokens)
+
+**Duration:** 15-20 minutes
+
+### 4.1 Configure Model
+
+```bash
+cd ~/clients/<agent-name>
+sg docker -c "docker compose run --rm openclaw-cli configure"
+```
+
+In the wizard:
+- **Gateway port:** accept default `18789` (internal port; Docker maps to external)
+- **Provider:** Anthropic (recommended)
+- **API key:** enter key
+- **Model:** `claude-sonnet-4-20250514` (default) or `claude-opus-4-6` (premium)
+
+Then restart:
+```bash
+sg docker -c "docker compose restart openclaw-gateway"
+```
+
+### 4.2 Add Channel Adapter
+
+```bash
+sg docker -c "docker compose run --rm openclaw-cli channels add --channel slack"
+# (or: telegram, whatsapp, discord)
+```
+
+Enter bot token and app token when prompted. Then restart:
+```bash
+sg docker -c "docker compose restart openclaw-gateway"
+```
+
+> **⚠️ Channel adapter testing pending** — exact CLI flow and restart behavior to be validated.
+
+### 4.3 Set Up Group DM
+
+All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep) are delivered to a group conversation.
 
 **Slack:**
 1. Open Slack → New Message → add: executive, EA, and bot
 2. Send a message to create the group DM
-3. Get channel ID from URL (`CXXXXXXX` portion)
-4. Configure:
-   ```bash
-   openclaw config set dm.groupEnabled true
-   openclaw config set dm.groupChannels '["CHANNEL_ID"]'
-   openclaw config set tools.sessions.visibility all
-   openclaw config set model "anthropic/claude-opus-4-6"
-   ```
-5. Update AGENTS.md with the real channel ID (replace `[GROUP_DM_CHANNEL_ID]`)
+3. Get channel ID from URL (`CXXXXXXX`)
+4. Update agent config — TBD: either via CLI or config file edit
 
-**Other channels:** Set up equivalent group conversation per platform docs.
+> **⚠️ Group DM configuration in Docker pending** — exact steps to be validated.
 
-### 3.4 Register Cron Jobs
+### 4.4 Register Cron Jobs
 
-```bash
-# Agent registers crons on first boot, or manually:
-openclaw cron add < generated-cron-config.json
+Connect to the TUI and tell the agent:
+```
+Load cron jobs from cron-config.json and register them all.
 ```
 
-**Expected jobs:**
+Or register manually via API/CLI.
 
-| Job | Schedule | Model | Delivery |
-|-----|----------|-------|----------|
-| Start of Day | Weekday mornings | Opus | Group DM |
-| End of Day | Mon-Thu evenings | Opus | Group DM |
-| Weekly Review | Friday evening | Opus | Group DM |
-| Meeting Prep | Weekday 3pm | Opus | Group DM |
-| Meeting Debrief | Every 30min biz hours | Opus | Group DM |
-| Context Check | 11am + 2pm weekdays | Opus | Group DM |
-| Inbox Triage (AM/PM) | Weekday morning/afternoon | Sonnet | Silent |
-| Second Brain Update | Saturday | Sonnet | Silent |
-| Security Maintenance | Daily | Sonnet | Silent |
-
-### 3.5 Restart Gateway
-
-```bash
-openclaw gateway restart
-```
+> **⚠️ Cron registration flow pending** — exact method to be validated.
 
 ### Verification Checklist
-- [ ] `ls ~/.openclaw/workspace/` shows all workspace files
-- [ ] USER.md contains correct executive info
-- [ ] COMPANY.md contains correct company info
-- [ ] `openclaw cron list` shows expected jobs
-- [ ] Skills directory has all skills
-- [ ] Agent responds with correct name/personality
+- [ ] Agent responds to DM with correct persona
+- [ ] Channel adapter connected (`openclaw status` equivalent)
+- [ ] Cron jobs registered (`openclaw cron list` equivalent)
 
 ---
 
-## Phase 4: Integrations
+## Phase 5: Integrations
 
 **Goal:** All external services connected and verified.
 
-**Owner:** Atlas Ops + Client (for OAuth consent)
+**Owner:** Paolo + Client (for OAuth consent). Colin assists on client calls.
 
 **Duration:** 20-30 minutes
 
@@ -335,66 +383,71 @@ openclaw gateway restart
 2. Enable Calendar API + Gmail API
 3. Create OAuth2 credentials (desktop app type)
 4. Run OAuth flow — **requires client to click "Allow"** (screen share or send URL)
-5. Store tokens at `~/.openclaw/secrets/google-oauth-tokens.json`
+5. Store tokens in workspace secrets directory
 
 **Verify:**
 ```bash
-scripts/google-api.sh calendar-today   # Shows today's meetings
-scripts/google-api.sh gmail-unread     # Shows unread count
+# Via TUI or DM: "What's on my calendar today?"
+# Via TUI or DM: "Check my inbox"
 ```
 
 ### Fathom (Optional — Meeting Debriefs)
 
 1. Get API key from client
-2. Store at `~/.openclaw/secrets/fathom-api-key`
-3. Test: `scripts/fathom-api.sh recent`
+2. Store in workspace secrets directory
+3. Test via TUI: "Check for recent meeting recordings"
 
 ### Zapier MCP (Optional — Inbox Triage Auto-Labeling)
 
 1. Help client set up Zapier MCP server with Gmail label actions
-2. Configure: `mcporter config add zapier ...`
+2. Configure via agent
 
 ---
 
-## Phase 5: Dashboard Access
+## Phase 6: Dashboard Access
 
 **Goal:** Executive Dashboard live, authenticated, and accessible.
 
-**Owner:** Atlas Ops
+**Owner:** Paolo
 
-**Duration:** 15 minutes
-
-**Prerequisite:** `install-a.sh` already copied and built the dashboard (Phase 3).
+**Duration:** 10 minutes
 
 ```bash
-bash deploy/setup-dashboard.sh
+# Run from the deployment VPS (not inside container — needs host-level systemd + Tailscale)
+OPENCLAW_WORKSPACE=~/clients/<agent-name>/openclaw-home/.openclaw/workspace \
+  bash ~/atlas-ea-agent/deploy/setup-dashboard.sh \
+  ~/clients/<agent-name>/openclaw-home/.openclaw/workspace \
+  <dashboard-port>
 ```
+
+> Dashboard port is printed by `deploy-client.sh` (e.g., 19102 for first agent).
 
 **What this does:**
 1. Configures Auth.js (generates `NEXTAUTH_SECRET`, prompts for Google OAuth creds + allowed emails)
-2. Sets up Tailscale Funnel (`tailscale funnel --bg 18801`) for public HTTPS access
+2. Sets up Tailscale Funnel for public HTTPS access
 3. Rebuilds dashboard with auth config
 4. Creates systemd service (auto-start, restart on failure)
 
 **Post-setup:**
-- Add the redirect URI to Google OAuth client: `https://<funnel-url>/api/auth/callback/google`
+- Add redirect URI to Google OAuth client: `https://<funnel-url>/api/auth/callback/google`
 - Test login from a non-VPS device
 - Verify only allowlisted emails can sign in
+
+> **⚠️ Dashboard setup for Docker-deployed agents pending** — `setup-dashboard.sh` tested for bare-metal only. May need adjustments for containerized workspace paths.
 
 ### Verification Checklist
 - [ ] Dashboard loads at Funnel URL
 - [ ] Google OAuth login works
 - [ ] Non-allowlisted emails are rejected
 - [ ] Dashboard shows client branding
-- [ ] `systemctl status executive-dashboard` shows active
 
 ---
 
-## Phase 6: Smoke Test
+## Phase 7: Smoke Test
 
 **Goal:** Everything works end-to-end before handoff.
 
-**Owner:** Atlas Ops
+**Owner:** Paolo
 
 **Duration:** 15 minutes
 
@@ -406,69 +459,52 @@ bash deploy/setup-dashboard.sh
 | SOD Report | "Run the Start of Day Report" | Full morning briefing |
 | Task creation | "Add a task: Test deployment" | Task created in DB |
 | Dashboard loads | Visit Funnel URL | Renders with client branding |
-| Dashboard data | Check tasks page | Test task visible |
-| Cron schedule | `openclaw cron list` | All jobs scheduled correctly |
+| Cron schedule | Check cron list | All jobs scheduled correctly |
 | Group DM | Send message in group DM | Agent responds |
 
 **If something fails:** fix before proceeding. Never hand off a broken agent.
 
 ---
 
-## Phase 7: Handoff & Training
+## Phase 8: Handoff & Training
 
 **Goal:** Client and EA know how to use the agent.
 
-**Owner:** Atlas CS (Cesar)
+**Owner:** Colin
 
 **Duration:** 30-45 minutes (video call)
 
-**Attendees:** Client + EA + Atlas CS
+**Attendees:** Client + EA + Colin
 
 ### Agenda
 
-**1. Live Demo (15 min)**
-- Agent responding in DMs
-- Walk through a SOD report
-- Executive Dashboard tour (tasks, reports, calendar view)
-- Key commands: "What's on today?", "Add a task", "Check my inbox"
-
-**2. EA Training (15 min)**
-- How the EA interacts with the agent (DM vs group)
-- What the agent sends automatically (SOD, EOD, inbox triage, meeting prep)
-- How to flag issues: "Hey [agent], that summary is wrong"
-- How to escalate to Atlas
-
-**3. Setting Expectations (10 min)**
-- What's automatic vs what needs their input
-- Response times (seconds for DMs, crons on schedule)
-- First week: Atlas monitors closely, adjusts based on feedback
-
-**4. Support & Contact (5 min)**
-- How to reach Atlas for issues
-- Upcoming check-in schedule
+1. **Live Demo (15 min)** — Agent DMs, SOD report walkthrough, dashboard tour
+2. **EA Training (15 min)** — How EA interacts, what's automatic, how to flag issues
+3. **Setting Expectations (10 min)** — What's automatic vs interactive, response times
+4. **Support & Contact (5 min)** — How to reach Atlas, check-in schedule
 
 ### Post-Handoff
 
 | Item | Owner | Deadline |
 |------|-------|----------|
-| Send handoff summary email | Atlas CS | Same day |
-| Schedule Day 3 check-in | Atlas CS | Same day |
-| Schedule Week 1 review | Atlas CS | Same day |
-| Add client to monitoring checklist | Atlas Ops | Same day |
+| Send handoff summary email | Colin | Same day |
+| Schedule Day 3 check-in | Colin | Same day |
+| Schedule Week 1 review | Colin | Same day |
+| Add client to monitoring checklist | Paolo | Same day |
 
 ---
 
-## Phase 8: Go-Live & Week 1
+## Phase 9: Go-Live & Week 1
 
 **Goal:** Agent delivering value, issues caught early.
 
-**Owner:** Atlas CS (Cesar) + Atlas Ops for technical issues
+**Owner:** Colin (client relationship) + Paolo (technical monitoring)
 
 ### Day 1
-- [ ] SOD report fired and delivered
-- [ ] Inbox triage ran
-- [ ] No errors in `openclaw gateway logs`
-- [ ] Ping client: "How was the morning briefing?"
+- [ ] SOD report fired and delivered *(Paolo monitors)*
+- [ ] Inbox triage ran *(Paolo monitors)*
+- [ ] No errors in container logs *(Paolo checks)*
+- [ ] Ping client: "How was the morning briefing?" *(Colin)*
 
 ### Day 3 Check-In (15 min call)
 - Reports — too much detail? Not enough?
@@ -476,22 +512,55 @@ bash deploy/setup-dashboard.sh
 - Integrations working?
 - EA finding the agent useful?
 
-### Day 5
-- [ ] All cron jobs have fired at least once
-- [ ] No recurring errors
-- [ ] Client has interacted with agent
-- [ ] EA has used agent at least once
-
 ### Week 1 Review (15 min call)
 - Overall — is this helpful?
 - Most valuable skill?
 - Anything missing?
 - Schedule/preference changes?
 
-### Post-Week 1
-- [ ] Update client record with config changes
-- [ ] Move to standard monitoring (weekly → monthly)
-- [ ] Note feature requests or custom skill opportunities
+---
+
+## Container Management Cheat Sheet
+
+```bash
+cd ~/clients/<agent-name>
+
+# Status
+sg docker -c "docker compose ps"
+
+# Logs
+sg docker -c "docker compose logs -f"
+sg docker -c "docker compose logs --tail 50 openclaw-gateway"
+
+# Restart
+sg docker -c "docker compose restart openclaw-gateway"
+
+# Stop / Start
+sg docker -c "docker compose down"
+sg docker -c "docker compose up -d"
+
+# Upgrade OpenClaw image
+sg docker -c "docker compose pull"
+sg docker -c "docker compose up -d"
+
+# Connect TUI
+sg docker -c "docker compose run --rm openclaw-cli tui --token <gateway-token>"
+# (token is in .env file: grep CLIENT_GATEWAY_TOKEN .env)
+
+# Configure
+sg docker -c "docker compose run --rm openclaw-cli configure"
+
+# Add channel
+sg docker -c "docker compose run --rm openclaw-cli channels add --channel <type>"
+
+# View workspace files
+sg docker -c "docker compose exec openclaw-gateway cat /home/node/.openclaw/workspace/SOUL.md"
+
+# Cleanup (DESTRUCTIVE — removes all client data)
+sg docker -c "docker compose down"
+sg docker -c "docker run --rm -v $(pwd)/openclaw-home/.openclaw:/data alpine sh -c 'rm -rf /data/*'"
+rm -rf ~/clients/<agent-name>
+```
 
 ---
 
@@ -499,15 +568,17 @@ bash deploy/setup-dashboard.sh
 
 | Issue | Check |
 |-------|-------|
-| Agent not responding | `openclaw status` — gateway running? Channel connected? |
-| Cron jobs not firing | `openclaw cron list` — enabled? Schedule correct for timezone? |
-| SOD/EOD empty | Google OAuth tokens valid? `scripts/google-api.sh calendar-today` works? |
-| Dashboard won't load | `systemctl status executive-dashboard` — service running? |
-| Dashboard auth failing | `.env.local` has GOOGLE_CLIENT_ID/SECRET? Redirect URI added to Google? |
-| Inbox triage failing | Gmail API enabled? Zapier MCP configured? |
-| Meeting debrief empty | Fathom API key set? Recent meetings exist? |
-| Tailscale Funnel 404 | `tailscale funnel status` — running? Port correct? |
-| Group DM not working | `dm.groupEnabled` true? `dm.groupChannels` has correct ID? `sessions.visibility` = all? |
+| Container won't start | `docker compose logs openclaw-gateway` — config error? port conflict? |
+| Port conflict | Check `.env` for `CLIENT_GATEWAY_PORT`. `ss -tlnp \| grep <port>` |
+| Permission denied (Docker) | Use `sg docker -c "..."` or re-login after adding to docker group |
+| Agent not responding | Container healthy? Model configured? Channel connected? |
+| Config invalid | `docker compose exec openclaw-gateway cat /home/node/.openclaw/openclaw.json` — check for invalid keys |
+| Gateway start blocked | Config needs `gateway.mode=local` — deploy script should set this automatically |
+| File permission errors | Run: `docker run --rm -v <config-dir>:/data alpine chmod -R a+rwX /data` |
+| Cron jobs not firing | Jobs registered? Schedule correct for timezone? Channel connected? |
+| Dashboard won't load | `systemctl status executive-dashboard` — service running? Port correct? |
+| Dashboard auth failing | `.env.local` has creds? Redirect URI added to Google OAuth? |
+| Tailscale Funnel 404 | `tailscale funnel status` — running? Correct port? |
 
 ---
 
@@ -522,16 +593,13 @@ Hi [Name],
 
 Great chatting today! Here's what happens next:
 
-1. VPS Setup — We need a small server for your agent.
-   [Link to VPS setup instructions]
-   Once ready, share login details with us securely.
+1. Channel Setup — We'll need to install a [Slack/Telegram] bot in your workspace.
+   We'll walk you through it on a quick call.
 
-2. Google Access — We'll schedule a 10-minute call to connect your
-   Calendar and Gmail (you just click "Allow").
+2. Google Access — 10-minute call to connect your Calendar and Gmail
+   (you just click "Allow").
 
-3. [Channel] Setup — [Platform-specific instructions]
-
-Timeline: Once we have VPS access, your agent will be live within 48 hours.
+3. Go Live — Your agent will be up within 48 hours of completing setup.
 
 Questions? Reply here or reach out anytime.
 
@@ -567,21 +635,21 @@ Hi [Name],
 - Week 1 review: [date/time]
 - Issues? Contact [support contact]
 
-Welcome to the future of executive support!
-
 — [Atlas team member]
 ```
 
 ---
 
-## Appendix B: Role Assignments
+## Appendix B: Role Assignments (Validation Phase)
 
-| Role | Default | Backup | Responsibilities |
-|------|---------|--------|-----------------|
-| Sales / Intake | Edward | Colin | Discovery call, intake form, next-steps email |
-| Deployment / Ops | Silas | Colin | VPS, agent install, integrations, dashboard, smoke test |
-| Client Success | Cesar | Colin | Handoff, training, Week 1, ongoing relationship |
-| Technical Escalation | Colin | — | Complex bugs, architecture, feature requests |
+> Current team for validation phase. Will scale once offer is validated and go-to-market ready.
+
+| Role | Owner | Responsibilities |
+|------|-------|-----------------|
+| Sales + Client Relationship | Colin | Discovery call, intake form, manual config (API keys/tokens), handoff, go-live, ongoing client contact |
+| Intake Validation + PM | Russ | Validates intake completeness, project manages deployment queue, tracks timelines |
+| Deployment + Infrastructure | Paolo | `deploy-client.sh`, VPS management, manual config, integrations, dashboard, monitoring, technical troubleshooting |
+| Technical Escalation | Colin | Complex bugs, architecture decisions, feature requests |
 
 ---
 
@@ -589,13 +657,28 @@ Welcome to the future of executive support!
 
 | # | Decision | Rationale |
 |---|----------|-----------|
-| 1 | Single deployment path | Simpler than 3 paths. Intake form handles context extraction pre-deployment. |
-| 2 | Client owns VPS | Their infrastructure, their data. Clean liability. |
-| 3 | Google OAuth requires live call | Can't be automated — client clicks "Allow" on screen share. |
+| 1 | Docker containers on Atlas VPS | Scalable, isolated, easy to upgrade. ~15 agents per 8GB VPS. |
+| 2 | `CLIENT_` prefixed env vars | Avoids conflicts with host OpenClaw environment variables. |
+| 3 | Model config stays manual | Requires API key input — can't be automated safely. |
 | 4 | Channel app creation stays manual | Each client needs their own Slack app / Telegram bot. |
-| 5 | Tailscale Funnel for dashboard access | Auto-SSL, no open ports, no extra software. |
+| 5 | Tailscale Funnel for dashboard | Auto-SSL, no open ports, no extra software. |
 | 6 | Auth.js for dashboard auth | Google OAuth + email allowlist. Simple, secure. |
+| 7 | Official OpenClaw Docker image | No custom Dockerfiles — pin version tags for stability. |
+| 8 | Host bind mounts for persistence | Data survives container restart + image upgrade. |
 
 ---
 
-*This playbook is our deployment standard. Update as we learn from each deployment.*
+## Appendix D: Port Allocation
+
+| Agent # | Gateway | Bridge | Dashboard |
+|---------|---------|--------|-----------|
+| 1 | 19100 | 19101 | 19102 |
+| 2 | 19110 | 19111 | 19112 |
+| 3 | 19120 | 19121 | 19122 |
+| N | 19100+(N-1)*10 | +1 | +2 |
+
+`deploy-client.sh` auto-assigns ports. Override with `--gateway-port`.
+
+---
+
+*This playbook is our deployment standard. Items marked ⚠️ pending will be updated after channel/cron/dashboard validation.*

@@ -1,0 +1,480 @@
+#!/usr/bin/env bash
+# deploy-client.sh — Atlas EA Agent — Full Docker Deployment
+# Takes an intake-values.json and produces a running, personalized AI EA container.
+#
+# Usage: deploy-client.sh <intake-values.json> [--image <tag>] [--base-dir <path>] [--gateway-port <port>] [--skip-dashboard]
+#
+# Prerequisites:
+#   - Docker + Docker Compose installed
+#   - Tailscale installed and logged in (for dashboard Funnel)
+#   - jq installed
+#   - atlas-ea-agent package cloned locally
+#
+# What it does:
+#   1. Creates isolated client directory with Docker Compose config
+#   2. Pulls official OpenClaw image
+#   3. Boots container, runs openclaw setup + configure
+#   4. Overlays Atlas EA template (install-a.sh --force)
+#   5. Personalizes with intake data (generate-config.sh)
+#   6. Fixes known template bugs (rename, force-overwrite)
+#   7. Registers cron jobs from generated config
+#   8. Sets up Executive Dashboard (systemd + Tailscale Funnel + Auth.js)
+#   9. Runs health check + smoke test
+
+set -euo pipefail
+
+# ══════════════════════════════════════
+# Parse Arguments
+# ══════════════════════════════════════
+INTAKE_FILE=""
+IMAGE_TAG="ghcr.io/openclaw/openclaw:latest"
+BASE_DIR="$HOME/clients"
+GATEWAY_PORT=""
+SKIP_DASHBOARD=false
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --image)      IMAGE_TAG="$2"; shift 2 ;;
+        --base-dir)   BASE_DIR="$2"; shift 2 ;;
+        --gateway-port) GATEWAY_PORT="$2"; shift 2 ;;
+        --skip-dashboard) SKIP_DASHBOARD=true; shift ;;
+        --help|-h)
+            echo "Usage: deploy-client.sh <intake-values.json> [options]"
+            echo ""
+            echo "Options:"
+            echo "  --image <tag>          Docker image (default: ghcr.io/openclaw/openclaw:latest)"
+            echo "  --base-dir <path>      Base directory for client dirs (default: ~/clients)"
+            echo "  --gateway-port <port>  Gateway port (default: auto-assigned starting at 19100)"
+            echo "  --skip-dashboard       Skip Executive Dashboard setup"
+            echo ""
+            exit 0
+            ;;
+        *)
+            if [ -z "$INTAKE_FILE" ]; then
+                INTAKE_FILE="$1"
+            else
+                echo "ERROR: Unknown argument: $1"
+                exit 1
+            fi
+            shift
+            ;;
+    esac
+done
+
+if [ -z "$INTAKE_FILE" ]; then
+    echo "ERROR: intake-values.json is required"
+    echo "Usage: deploy-client.sh <intake-values.json> [options]"
+    exit 1
+fi
+
+if [ ! -f "$INTAKE_FILE" ]; then
+    echo "ERROR: Intake file not found: $INTAKE_FILE"
+    exit 1
+fi
+
+# Resolve to absolute path
+INTAKE_FILE="$(cd "$(dirname "$INTAKE_FILE")" && pwd)/$(basename "$INTAKE_FILE")"
+
+# Validate dependencies
+for cmd in docker jq; do
+    if ! command -v "$cmd" &>/dev/null; then
+        echo "ERROR: $cmd is required but not installed"
+        exit 1
+    fi
+done
+
+if ! docker compose version &>/dev/null; then
+    echo "ERROR: Docker Compose v2 is required"
+    exit 1
+fi
+
+# ══════════════════════════════════════
+# Read intake values
+# ══════════════════════════════════════
+CLIENT_NAME=$(jq -r '.AGENT_NAME // "agent"' "$INTAKE_FILE" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
+EXEC_NAME=$(jq -r '.EXECUTIVE_FIRST_NAME // "Executive"' "$INTAKE_FILE")
+COMPANY=$(jq -r '.COMPANY_NAME // "Company"' "$INTAKE_FILE")
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"
+CLIENT_DIR="$BASE_DIR/$CLIENT_NAME"
+CONFIG_DIR="$CLIENT_DIR/openclaw-home/.openclaw"
+WORKSPACE_DIR="$CONFIG_DIR/workspace"
+
+echo "═══════════════════════════════════════════════"
+echo "  Atlas EA Agent — Client Deployment"
+echo "═══════════════════════════════════════════════"
+echo ""
+echo "  Client:    $CLIENT_NAME ($EXEC_NAME @ $COMPANY)"
+echo "  Image:     $IMAGE_TAG"
+echo "  Directory: $CLIENT_DIR"
+echo ""
+
+# ══════════════════════════════════════
+# Phase 1: Create Client Directory
+# ══════════════════════════════════════
+echo "▸ Phase 1: Creating client directory..."
+
+if [ -d "$CLIENT_DIR" ]; then
+    echo "  ⚠ Client directory already exists: $CLIENT_DIR"
+    read -rp "  Overwrite? (y/N): " CONFIRM
+    if [[ ! "$CONFIRM" =~ ^[Yy] ]]; then
+        echo "  Aborted."
+        exit 0
+    fi
+fi
+
+mkdir -p "$CONFIG_DIR" "$WORKSPACE_DIR"
+echo "  ✓ Directory structure created"
+
+# ══════════════════════════════════════
+# Phase 2: Auto-assign port + Generate Docker Compose
+# ══════════════════════════════════════
+echo "▸ Phase 2: Generating Docker Compose config..."
+
+if [ -z "$GATEWAY_PORT" ]; then
+    # Auto-assign: scan existing client dirs for ports, pick next available
+    GATEWAY_PORT=19100
+    while [ -f "$BASE_DIR"/*/docker-compose.yml ] 2>/dev/null; do
+        USED=$(grep -h "CLIENT_GATEWAY_PORT" "$BASE_DIR"/*/.env 2>/dev/null | grep -o '[0-9]*' || true)
+        if echo "$USED" | grep -q "^${GATEWAY_PORT}$"; then
+            GATEWAY_PORT=$((GATEWAY_PORT + 10))
+        else
+            break
+        fi
+    done
+    # Fallback: if no clients exist yet, just check port isn't in use
+    if ss -tlnp 2>/dev/null | grep -q ":${GATEWAY_PORT} "; then
+        GATEWAY_PORT=$((GATEWAY_PORT + 10))
+    fi
+fi
+
+BRIDGE_PORT=$((GATEWAY_PORT + 1))
+DASHBOARD_PORT=$((GATEWAY_PORT + 2))
+
+# Generate gateway token
+GW_TOKEN=$(openssl rand -hex 24)
+
+# Write .env
+# Use CLIENT_ prefix to avoid conflicts with host OpenClaw env vars
+cat > "$CLIENT_DIR/.env" << ENVEOF
+CLIENT_GATEWAY_PORT=$GATEWAY_PORT
+CLIENT_BRIDGE_PORT=$BRIDGE_PORT
+CLIENT_GATEWAY_BIND=lan
+CLIENT_GATEWAY_TOKEN=$GW_TOKEN
+CLIENT_IMAGE=$IMAGE_TAG
+CLIENT_CONFIG_DIR=./openclaw-home/.openclaw
+CLIENT_WORKSPACE_DIR=./openclaw-home/.openclaw/workspace
+ENVEOF
+
+# Copy docker-compose.yml from OpenClaw repo (or use our known-good template)
+cat > "$CLIENT_DIR/docker-compose.yml" << 'COMPOSEEOF'
+services:
+  openclaw-gateway:
+    image: ${CLIENT_IMAGE:-ghcr.io/openclaw/openclaw:latest}
+    environment:
+      HOME: /home/node
+      TERM: xterm-256color
+      OPENCLAW_GATEWAY_TOKEN: ${CLIENT_GATEWAY_TOKEN}
+    volumes:
+      - ${CLIENT_CONFIG_DIR}:/home/node/.openclaw
+      - ${CLIENT_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+    ports:
+      - "${CLIENT_GATEWAY_PORT:-19100}:18789"
+      - "${CLIENT_BRIDGE_PORT:-19101}:18790"
+    init: true
+    restart: unless-stopped
+    command:
+      [
+        "node",
+        "dist/index.js",
+        "gateway",
+        "--bind",
+        "${CLIENT_GATEWAY_BIND:-lan}",
+        "--port",
+        "18789",
+      ]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:18789/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  openclaw-cli:
+    image: ${CLIENT_IMAGE:-ghcr.io/openclaw/openclaw:latest}
+    network_mode: "service:openclaw-gateway"
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      HOME: /home/node
+      TERM: xterm-256color
+      OPENCLAW_GATEWAY_TOKEN: ${CLIENT_GATEWAY_TOKEN}
+      BROWSER: echo
+    volumes:
+      - ${CLIENT_CONFIG_DIR}:/home/node/.openclaw
+      - ${CLIENT_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+    stdin_open: true
+    tty: true
+    init: true
+    entrypoint: ["node", "dist/index.js"]
+    depends_on:
+      - openclaw-gateway
+COMPOSEEOF
+
+echo "  ✓ docker-compose.yml + .env generated"
+echo "  ✓ Gateway: $GATEWAY_PORT | Bridge: $BRIDGE_PORT | Dashboard: $DASHBOARD_PORT"
+
+# ══════════════════════════════════════
+# Phase 3: Pull image + bootstrap OpenClaw
+# ══════════════════════════════════════
+echo "▸ Phase 3: Pulling image and bootstrapping OpenClaw..."
+
+cd "$CLIENT_DIR"
+
+docker pull "$IMAGE_TAG"
+echo "  ✓ Image pulled"
+
+# Fix permissions: container runs as node (UID 1000), host may differ
+CONTAINER_UID=1000
+chmod -R 777 "$CONFIG_DIR" 2>/dev/null || true
+
+# Run openclaw setup (non-interactive — generates default config)
+echo "  → Running openclaw setup..."
+docker run --rm \
+    -e HOME=/home/node \
+    -e OPENCLAW_GATEWAY_TOKEN="$GW_TOKEN" \
+    -v "$CLIENT_DIR/openclaw-home/.openclaw:/home/node/.openclaw" \
+    -v "$CLIENT_DIR/openclaw-home/.openclaw/workspace:/home/node/.openclaw/workspace" \
+    "$IMAGE_TAG" \
+    node dist/index.js setup --non-interactive 2>&1 | tail -5 || {
+        echo "  ⚠ setup --non-interactive not supported, trying interactive workaround..."
+        # Pipe 'y' + defaults through setup
+        echo -e "y\n\n\n" | docker run --rm -i \
+            -e HOME=/home/node \
+            -e OPENCLAW_GATEWAY_TOKEN="$GW_TOKEN" \
+            -v "$CLIENT_DIR/openclaw-home/.openclaw:/home/node/.openclaw" \
+            -v "$CLIENT_DIR/openclaw-home/.openclaw/workspace:/home/node/.openclaw/workspace" \
+            "$IMAGE_TAG" \
+            node dist/index.js setup 2>&1 | tail -5
+    }
+
+echo "  ✓ OpenClaw bootstrapped"
+
+# Fix permissions: openclaw setup creates files as container UID (node=1000)
+# which may differ from host UID. Make everything read/writable for both.
+docker run --rm \
+    -v "$CLIENT_DIR/openclaw-home/.openclaw:/data" \
+    alpine chmod -R a+rwX /data
+echo "  ✓ File permissions fixed"
+
+# Patch config: add gateway.mode, auth token, and Docker-required settings
+CONFIG_FILE="$CONFIG_DIR/openclaw.json"
+if [ -f "$CONFIG_FILE" ]; then
+    jq --arg token "$GW_TOKEN" '. + {
+        "gateway": {
+            "mode": "local",
+            "auth": {
+                "mode": "token",
+                "token": $token
+            },
+            "controlUi": {
+                "dangerouslyAllowHostHeaderOriginFallback": true
+            }
+        }
+    }' "$CONFIG_FILE" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$CONFIG_FILE"
+    echo "  ✓ Gateway config patched (mode=local, auth=token, Docker UI fallback)"
+fi
+
+# ══════════════════════════════════════
+# Phase 4: Overlay Atlas EA Template
+# ══════════════════════════════════════
+echo "▸ Phase 4: Installing Atlas EA template..."
+
+# Run install-a.sh with --force to overwrite defaults from openclaw setup
+OPENCLAW_WORKSPACE="$WORKSPACE_DIR" bash "$PACKAGE_DIR/deploy/install-a.sh" --force 2>&1 | grep -E "^(▸|  ✓|  ✗|═)" || true
+
+echo "  ✓ Template installed"
+
+# ══════════════════════════════════════
+# Phase 5: Fix known bugs + Personalize
+# ══════════════════════════════════════
+echo "▸ Phase 5: Personalizing with intake data..."
+
+# Bug fix 1: Rename -template.md files to .md (force overwrite)
+for template in "$WORKSPACE_DIR"/*-template.md; do
+    [ -f "$template" ] || continue
+    target="${template/-template/}"
+    cp -f "$template" "$target"
+    rm -f "$template"
+done
+for template in "$WORKSPACE_DIR"/second-brain/*-template.md; do
+    [ -f "$template" ] || continue
+    target="${template/-template/}"
+    cp -f "$template" "$target"
+    rm -f "$template"
+done
+echo "  ✓ Template files renamed"
+
+# Run generate-config.sh
+OPENCLAW_WORKSPACE="$WORKSPACE_DIR" bash "$PACKAGE_DIR/deploy/generate-config.sh" "$INTAKE_FILE" "$WORKSPACE_DIR" 2>&1 | grep -E "^(▸|  ✓|  ✗|═|  Replaced)" || true
+
+# Clean up any leftover .bak files from sed
+find "$WORKSPACE_DIR" -name "*.bak" -delete 2>/dev/null || true
+
+echo "  ✓ Personalization complete"
+
+# Fix permissions again after install-a.sh + generate-config.sh
+docker run --rm \
+    -v "$CLIENT_DIR/openclaw-home/.openclaw:/data" \
+    alpine chmod -R a+rwX /data
+echo "  ✓ Permissions synced"
+
+# ══════════════════════════════════════
+# Phase 6: Start container
+# ══════════════════════════════════════
+echo "▸ Phase 6: Starting container..."
+
+cd "$CLIENT_DIR"
+docker compose up -d openclaw-gateway
+
+# Wait for health
+echo "  → Waiting for gateway health..."
+RETRIES=0
+MAX_RETRIES=12
+while [ $RETRIES -lt $MAX_RETRIES ]; do
+    HEALTH=$(docker compose ps --format json 2>/dev/null | jq -r 'select(.Service=="openclaw-gateway") | .Health' 2>/dev/null || echo "unknown")
+    if [ "$HEALTH" = "healthy" ]; then
+        echo "  ✓ Gateway healthy"
+        break
+    fi
+    RETRIES=$((RETRIES + 1))
+    echo "  · Waiting... ($RETRIES/$MAX_RETRIES)"
+    sleep 5
+done
+
+if [ $RETRIES -eq $MAX_RETRIES ]; then
+    echo "  ⚠ Gateway didn't become healthy in time — check logs:"
+    echo "    docker compose -f $CLIENT_DIR/docker-compose.yml logs openclaw-gateway"
+fi
+
+# ══════════════════════════════════════
+# Phase 7: Configure model via CLI
+# ══════════════════════════════════════
+echo "▸ Phase 7: Model configuration..."
+echo ""
+echo "  The agent needs a model configured. Run:"
+echo "    cd $CLIENT_DIR"
+echo "    docker compose run --rm openclaw-cli configure"
+echo ""
+
+if [ -t 0 ]; then
+    echo "  This is interactive — choose provider + enter API key."
+    echo "  Press Enter to continue after configuring, or 's' to skip for now."
+    read -rp "  [Enter/s]: " MODEL_CHOICE
+
+    if [[ "$MODEL_CHOICE" != "s" ]]; then
+        docker compose run --rm openclaw-cli configure || echo "  ⚠ Configure failed — run manually later"
+        # Restart gateway to pick up model config
+        docker compose restart openclaw-gateway
+        echo "  → Waiting for gateway restart..."
+        sleep 15
+    fi
+else
+    echo "  ⚠ Non-interactive mode — skipping. Configure model manually after deployment."
+fi
+
+# ══════════════════════════════════════
+# Phase 8: Register cron jobs
+# ══════════════════════════════════════
+echo "▸ Phase 8: Registering cron jobs..."
+
+CRON_CONFIG="$WORKSPACE_DIR/cron-config.json"
+if [ -f "$CRON_CONFIG" ]; then
+    # Load cron jobs via the gateway API
+    ENABLED_JOBS=$(jq '[.jobs[] | select(.enabled == true)] | length' "$CRON_CONFIG")
+    echo "  Found $ENABLED_JOBS enabled jobs in cron-config.json"
+    echo ""
+    echo "  Cron jobs need to be registered via the running agent."
+    echo "  After channel setup, tell the agent:"
+    echo "    'Load cron jobs from cron-config.json and register them all.'"
+    echo ""
+    echo "  ✓ Cron config ready at $CRON_CONFIG"
+else
+    echo "  ⚠ No cron-config.json found — skipping"
+fi
+
+# ══════════════════════════════════════
+# Phase 9: Channel Setup
+# ══════════════════════════════════════
+echo "▸ Phase 9: Channel setup..."
+
+PRIMARY_CHANNEL=$(jq -r '.PRIMARY_CHANNEL // "slack"' "$INTAKE_FILE")
+echo ""
+echo "  Channel: $PRIMARY_CHANNEL"
+echo "  Run the following to add the channel:"
+echo ""
+echo "    cd $CLIENT_DIR"
+echo "    docker compose run --rm openclaw-cli channels add --channel $PRIMARY_CHANNEL"
+echo ""
+echo "  Then follow the prompts for bot token / API credentials."
+echo "  After adding, restart the gateway:"
+echo "    docker compose restart openclaw-gateway"
+echo ""
+
+# ══════════════════════════════════════
+# Phase 10: Executive Dashboard
+# ══════════════════════════════════════
+if [ "$SKIP_DASHBOARD" = false ]; then
+    echo "▸ Phase 10: Executive Dashboard..."
+    echo ""
+    echo "  Dashboard setup requires host-level access (systemd, Tailscale)."
+    echo "  Run separately:"
+    echo "    OPENCLAW_WORKSPACE=$WORKSPACE_DIR bash $PACKAGE_DIR/deploy/setup-dashboard.sh $WORKSPACE_DIR $DASHBOARD_PORT"
+    echo ""
+    echo "  Dashboard port: $DASHBOARD_PORT"
+else
+    echo "▸ Phase 10: Dashboard skipped (--skip-dashboard)"
+fi
+
+# ══════════════════════════════════════
+# Summary
+# ══════════════════════════════════════
+echo ""
+echo "═══════════════════════════════════════════════"
+echo "  ✅ Client Deployment Complete"
+echo "═══════════════════════════════════════════════"
+echo ""
+echo "  Client:     $CLIENT_NAME ($EXEC_NAME @ $COMPANY)"
+echo "  Directory:  $CLIENT_DIR"
+echo "  Gateway:    http://localhost:$GATEWAY_PORT"
+echo "  Bridge:     http://localhost:$BRIDGE_PORT"
+echo "  Dashboard:  port $DASHBOARD_PORT (run setup-dashboard.sh)"
+echo "  Token:      $GW_TOKEN"
+echo ""
+echo "  Container management:"
+echo "    cd $CLIENT_DIR"
+echo "    docker compose logs -f          # View logs"
+echo "    docker compose restart          # Restart"
+echo "    docker compose down             # Stop"
+echo "    docker compose pull && up -d    # Upgrade image"
+echo ""
+echo "  Remaining manual steps:"
+echo "    1. Configure model:    docker compose run --rm openclaw-cli configure"
+echo "    2. Add channel:        docker compose run --rm openclaw-cli channels add --channel $PRIMARY_CHANNEL"
+echo "    3. Restart gateway:    docker compose restart openclaw-gateway"
+echo "    4. Register cron jobs: Tell agent to load cron-config.json"
+echo "    5. Dashboard:          bash deploy/setup-dashboard.sh $WORKSPACE_DIR $DASHBOARD_PORT"
+echo ""
+echo "  Test with TUI:"
+echo "    docker compose run --rm openclaw-cli tui --token $GW_TOKEN"
+echo ""

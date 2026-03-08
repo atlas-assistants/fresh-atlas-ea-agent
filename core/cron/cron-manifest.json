@@ -19,11 +19,14 @@
       "session": "main",
       "payload_kind": "systemEvent",
       "schedule": "0 14 * * 1-5",
-      "schedule_note": "7am MST weekdays — adjust for client timezone",
+      "schedule_note": "7am MST weekdays \u2014 adjust for client timezone",
       "model": "anthropic/claude-opus-4-6",
       "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
-      "required_integrations": ["google-calendar", "google-gmail"],
+      "required_integrations": [
+        "google-calendar",
+        "google-gmail"
+      ],
       "description": "Daily planning: schedule, flagged emails, task priorities, planned work. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send. Skill runs in group DM session and posts via message tool."
     },
     {
@@ -37,7 +40,9 @@
       "model": "anthropic/claude-opus-4-6",
       "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
-      "required_integrations": ["google-calendar"],
+      "required_integrations": [
+        "google-calendar"
+      ],
       "description": "Daily wrap-up: accomplishments, open items, tomorrow's plan. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send. Skill runs in group DM session and posts via message tool."
     },
     {
@@ -51,7 +56,9 @@
       "model": "anthropic/claude-opus-4-6",
       "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
-      "required_integrations": ["google-calendar"],
+      "required_integrations": [
+        "google-calendar"
+      ],
       "description": "Weekly accomplishments, goal alignment, next week priorities. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send. Skill runs in group DM session and posts via message tool."
     },
     {
@@ -61,13 +68,16 @@
       "session": "isolated",
       "payload_kind": "agentTurn",
       "schedule": "0 13 * * 1-5",
-      "schedule_note": "6am MST weekdays — runs before SOD",
+      "schedule_note": "6am MST weekdays \u2014 runs before SOD",
       "model": "anthropic/claude-sonnet-4-6",
       "delivery": "none",
       "delivery_channel": null,
       "timeout": 180,
       "enabled": true,
-      "required_integrations": ["google-gmail", "zapier-mcp"],
+      "required_integrations": [
+        "google-gmail",
+        "zapier-mcp"
+      ],
       "description": "Morning email classification and labeling. Feeds into SOD report."
     },
     {
@@ -77,13 +87,16 @@
       "session": "isolated",
       "payload_kind": "agentTurn",
       "schedule": "30 22 * * 1-5",
-      "schedule_note": "3:30pm MST weekdays — runs before EOD",
+      "schedule_note": "3:30pm MST weekdays \u2014 runs before EOD",
       "model": "anthropic/claude-sonnet-4-6",
       "delivery": "none",
       "delivery_channel": null,
       "timeout": 180,
       "enabled": true,
-      "required_integrations": ["google-gmail", "zapier-mcp"],
+      "required_integrations": [
+        "google-gmail",
+        "zapier-mcp"
+      ],
       "description": "Afternoon email classification and labeling. Feeds into EOD report."
     },
     {
@@ -97,7 +110,9 @@
       "model": "anthropic/claude-sonnet-4-6",
       "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
-      "required_integrations": ["fathom"],
+      "required_integrations": [
+        "fathom"
+      ],
       "description": "Auto-debrief new meetings from Fathom transcripts. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send. Exits silently if no new meetings."
     },
     {
@@ -107,11 +122,13 @@
       "session": "main",
       "payload_kind": "systemEvent",
       "schedule": "0 22 * * 1-5",
-      "schedule_note": "3pm MST — preps TOMORROW's meetings",
+      "schedule_note": "3pm MST \u2014 preps TOMORROW's meetings",
       "model": "anthropic/claude-sonnet-4-6",
       "delivery": "group-dm (via sessions_send + message tool)",
       "enabled": true,
-      "required_integrations": ["google-calendar"],
+      "required_integrations": [
+        "google-calendar"
+      ],
       "description": "Prep briefs for tomorrow's meetings. Runs at 3pm MST so there's time to review before end of day. Cron triggers main session via systemEvent; main session relays to group DM via sessions_send."
     },
     {
@@ -127,36 +144,6 @@
       "enabled": true,
       "required_integrations": [],
       "description": "Checks group DM session context usage, triggers checkpoint if above 50%"
-    },
-    {
-      "id": "second-brain-update",
-      "name": "Second Brain Update",
-      "skill": "second-brain-update",
-      "session": "isolated",
-      "payload_kind": "agentTurn",
-      "schedule": "30 0 * * 6",
-      "schedule_note": "5:30pm MST Friday",
-      "model": "anthropic/claude-sonnet-4-6",
-      "delivery": "none",
-      "delivery_channel": "dm",
-      "enabled": true,
-      "required_integrations": [],
-      "description": "Weekly reconciliation of core workspace files"
-    },
-    {
-      "id": "security-maintenance",
-      "name": "Security Maintenance",
-      "skill": "security-maintenance",
-      "session": "isolated",
-      "payload_kind": "agentTurn",
-      "schedule": "0 12 * * *",
-      "schedule_note": "5am MST daily",
-      "model": "anthropic/claude-sonnet-4-6",
-      "delivery": "none",
-      "delivery_channel": null,
-      "enabled": true,
-      "required_integrations": [],
-      "description": "Daily security and infrastructure health audit"
     }
   ]
 }

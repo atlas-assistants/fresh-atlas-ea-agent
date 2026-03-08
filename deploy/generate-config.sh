@@ -191,10 +191,6 @@ else
       "delivery": { "mode": "none" }
     },
     {
-      "name": "Second Brain Update",
-      "enabled": $SKILL_BRAIN,
-      "session": "isolated",
-      "schedule": { "kind": "cron", "expr": "30 $(($EOD_HOUR + 1)) * * 6" },
       "payload": { "kind": "agentTurn", "message": "Read skills/second-brain-update/SKILL.md and execute." },
       "delivery": { "mode": "none" }
     },
@@ -250,7 +246,6 @@ jq -n \
             "inbox-triage": 15,
             "meeting-debrief": 20,
             "meeting-prep": 20,
-            "second-brain-update": 30,
             "security-maintenance": 15
         },
         kpis: {},

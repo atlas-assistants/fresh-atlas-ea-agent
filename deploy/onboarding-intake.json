@@ -107,7 +107,6 @@
         { "key": "SKILL_MEETING_PREP", "label": "Meeting Prep", "type": "boolean", "default": true },
         { "key": "SKILL_MEETING_DEBRIEF", "label": "Meeting Debrief", "type": "boolean", "default": false },
         { "key": "SKILL_WEEKLY_REVIEW", "label": "Weekly Review & Planning", "type": "boolean", "default": true },
-        { "key": "SKILL_SECOND_BRAIN", "label": "Second Brain Update", "type": "boolean", "default": true },
         { "key": "SKILL_SECURITY", "label": "Security Maintenance", "type": "boolean", "default": true }
       ]
     },

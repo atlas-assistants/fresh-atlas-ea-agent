@@ -110,11 +110,19 @@ Common combinations:
 
 See `docs/permission-tier-system.md` for full tier definitions and upgrade process.
 
+### Intake Web App
+
+**URL:** https://agent-deployment-intake.vercel.app
+
+Colin creates an account for the client during the discovery call. The client (or Colin on their behalf) fills out the 11-section form. The app auto-saves progress and validates required fields. When complete, export `intake-values.json` from the Review page — this file feeds directly into `deploy-client.sh`.
+
+The app can also pre-fill fields from uploaded documents (PDF/DOCX/MD/TXT) via Claude extraction.
+
 ### Post-Call Deliverables
 
 | Item | Owner | Deadline |
 |------|-------|----------|
-| Completed `intake-values.json` | Colin | Same day |
+| Completed intake form (or `intake-values.json` exported) | Colin | Same day |
 | Internal handoff to Russ for validation | Colin | Same day |
 | Client confirmation email with next steps | Colin | Same day |
 
@@ -146,7 +154,7 @@ See `examples/intake-values-example.json` for the full example. The discovery ca
 
 ### Checklist (Russ validates)
 
-- [ ] `intake-values.json` complete — all required fields filled
+- [ ] `intake-values.json` exported from [intake app](https://agent-deployment-intake.vercel.app) — all required fields filled
 - [ ] Executive profile, company context, goals — no blanks
 - [ ] Schedule preferences use local times + IANA timezone (`EXECUTIVE_TIMEZONE_IANA`)
 - [ ] Permission tiers set (`EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`) — defaults: exec=T1, EA=T2
@@ -265,7 +273,7 @@ sg docker -c "bash deploy/deploy-client.sh path/to/intake-values.json"
 1. **Creates client directory** → `~/clients/<agent-name>/`
 2. **Generates Docker Compose** → `docker-compose.yml` + `.env` with `CLIENT_` prefixed vars
 3. **Pulls image + bootstraps** → `openclaw setup`, patches config (gateway.mode, auth, Docker UI)
-4. **Overlays template** → `install-a.sh --force` (13 workspace files, 8 skills, 4 DBs, dashboard)
+4. **Overlays template** → `install-a.sh --force` (13 workspace files, 6 skills, 4 DBs, dashboard)
 5. **Personalizes** → `generate-config.sh` (32+ token replacements, `register-crons.sh`, dashboard state)
 6. **Starts container** → `docker compose up -d` + health check (waits up to 60s)
 7. **Model config** → interactive if TTY, skipped otherwise (manual step)

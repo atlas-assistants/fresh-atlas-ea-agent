@@ -8,7 +8,7 @@ A complete AI Executive Assistant that protects your executive's time, drives ex
 
 ## What's Included
 
-- **10 automated skills** — SOD/EOD reports, inbox triage, meeting prep & debrief, weekly review, security maintenance, second brain updates, KPI dashboard, daily news
+- **6 core automated skills** — SOD/EOD reports, inbox triage, meeting prep & debrief, weekly review
 - **Task management** — SQLite-backed task board with status workflow
 - **Meeting intelligence** — auto-debrief from Fathom transcripts, people database
 - **Memory system** — daily logs, long-term memory, learnings database
@@ -35,7 +35,7 @@ bash deploy/setup-dashboard.sh
 | `install-a.sh` | Install template — copies workspace, skills, scripts, DBs, dashboard source + build |
 | `generate-config.sh` | Personalize — replaces `[PLACEHOLDER]` tokens with intake data, generates cron config |
 | `setup-dashboard.sh` | Expose dashboard — systemd service, Tailscale Funnel, Auth.js (Google OAuth) |
-| `deploy-client.sh` | *(future)* Full Docker orchestration — intake form in, working agent out |
+| `deploy-client.sh` | Full Docker orchestration — intake form in, working agent out |
 
 ## Package Structure
 
@@ -46,9 +46,8 @@ atlas-ea-agent/
 ├── VERSION.md                  # Version + changelog
 ├── core/
 │   ├── workspace/              # Template files (SOUL, USER, COMPANY, etc.)
-│   ├── skills/                 # 10 automated skills
+│   ├── skills/                 # 6 core automated skills (each with SKILL.md + skill.json)
 │   ├── scripts/                # Helper scripts (google-api, fathom, tasks)
-│   ├── cron/                   # Cron job manifest
 │   └── second-brain/           # Second brain templates
 ├── db/
 │   └── sqlite/                 # SQLite schemas + init scripts

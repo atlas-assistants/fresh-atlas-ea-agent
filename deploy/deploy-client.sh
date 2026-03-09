@@ -133,20 +133,23 @@ echo "  ✓ Directory structure created"
 echo "▸ Phase 2: Generating Docker Compose config..."
 
 if [ -z "$GATEWAY_PORT" ]; then
-    # Auto-assign: scan existing client dirs for ports, pick next available
+    # Auto-assign: scan all existing client .env files for highest port, then add 10
     GATEWAY_PORT=19100
-    while [ -f "$BASE_DIR"/*/docker-compose.yml ] 2>/dev/null; do
-        USED=$(grep -h "CLIENT_GATEWAY_PORT" "$BASE_DIR"/*/.env 2>/dev/null | grep -o '[0-9]*' || true)
-        if echo "$USED" | grep -q "^${GATEWAY_PORT}$"; then
-            GATEWAY_PORT=$((GATEWAY_PORT + 10))
-        else
-            break
+    MAX_PORT=0
+    for envfile in "$BASE_DIR"/*/.env; do
+        [ -f "$envfile" ] || continue
+        PORT=$(grep -o 'CLIENT_GATEWAY_PORT=[0-9]*' "$envfile" 2>/dev/null | grep -o '[0-9]*' || true)
+        if [ -n "$PORT" ] && [ "$PORT" -gt "$MAX_PORT" ]; then
+            MAX_PORT=$PORT
         fi
     done
-    # Fallback: if no clients exist yet, just check port isn't in use
-    if ss -tlnp 2>/dev/null | grep -q ":${GATEWAY_PORT} "; then
-        GATEWAY_PORT=$((GATEWAY_PORT + 10))
+    if [ "$MAX_PORT" -gt 0 ]; then
+        GATEWAY_PORT=$((MAX_PORT + 10))
     fi
+    # Safety check: if port is already bound, increment until free
+    while ss -tlnp 2>/dev/null | grep -q ":${GATEWAY_PORT} "; do
+        GATEWAY_PORT=$((GATEWAY_PORT + 10))
+    done
 fi
 
 BRIDGE_PORT=$((GATEWAY_PORT + 1))
@@ -309,21 +312,6 @@ echo "  ✓ Template installed"
 # Phase 5: Fix known bugs + Personalize
 # ══════════════════════════════════════
 echo "▸ Phase 5: Personalizing with intake data..."
-
-# Bug fix 1: Rename -template.md files to .md (force overwrite)
-for template in "$WORKSPACE_DIR"/*-template.md; do
-    [ -f "$template" ] || continue
-    target="${template/-template/}"
-    cp -f "$template" "$target"
-    rm -f "$template"
-done
-for template in "$WORKSPACE_DIR"/second-brain/*-template.md; do
-    [ -f "$template" ] || continue
-    target="${template/-template/}"
-    cp -f "$template" "$target"
-    rm -f "$template"
-done
-echo "  ✓ Template files renamed"
 
 # Run generate-config.sh
 OPENCLAW_WORKSPACE="$WORKSPACE_DIR" bash "$PACKAGE_DIR/deploy/generate-config.sh" "$INTAKE_FILE" "$WORKSPACE_DIR" 2>&1 | grep -E "^(▸|  ✓|  ✗|═|  Replaced)" || true

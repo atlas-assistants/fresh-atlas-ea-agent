@@ -58,6 +58,16 @@
       ]
     },
     {
+      "id": "permissions",
+      "label": "Permission Tiers",
+      "required": false,
+      "note": "T1 = Operator (outcome-focused), T2 = Manager (can customize skills/crons), T3 = Admin (full system access, Atlas only). When unsure, assign the lower tier — upgrading is easy.",
+      "fields": [
+        { "key": "EXECUTIVE_PERMISSION_TIER", "label": "Executive permission tier", "type": "select", "options": ["T1", "T2"], "default": "T1", "note": "T1 (Operator) for most clients. T2 (Manager) for technical founders who want to customize." },
+        { "key": "EA_PERMISSION_TIER", "label": "EA permission tier", "type": "select", "options": ["T1", "T2"], "default": "T2", "note": "T2 (Manager) is standard — EA manages skills and crons. T1 if EA prefers Atlas to handle everything." }
+      ]
+    },
+    {
       "id": "goals",
       "label": "Goals & Context",
       "required": false,
@@ -116,8 +126,7 @@
         { "key": "SKILL_INBOX_TRIAGE", "label": "Inbox Triage", "type": "boolean", "default": true },
         { "key": "SKILL_MEETING_PREP", "label": "Meeting Prep", "type": "boolean", "default": true },
         { "key": "SKILL_MEETING_DEBRIEF", "label": "Meeting Debrief", "type": "boolean", "default": false },
-        { "key": "SKILL_WEEKLY_REVIEW", "label": "Weekly Review & Planning", "type": "boolean", "default": true },
-        { "key": "SKILL_SECURITY", "label": "Security Maintenance", "type": "boolean", "default": true }
+        { "key": "SKILL_WEEKLY_REVIEW", "label": "Weekly Review & Planning", "type": "boolean", "default": true }
       ]
     },
     {

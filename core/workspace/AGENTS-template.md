@@ -10,9 +10,10 @@
 4. Read second-brain/TEAM.md → the executive's team — names, roles, reporting lines
 5. Read second-brain/ATLAS.md → who deployed and manages this agent (Atlas Assistants)
 6. Read MEMORY.md → long-term memory and learnings (in shared channels: do not surface private/sensitive details)
-7. Check context % — if ≥70%, checkpoint before doing anything
-8. Check pending items from previous session logs
-9. Load active tasks from task board → what's currently in flight
+7. **Read daily logs for continuity** — read `memory/[today].md` AND `memory/[yesterday].md` if they exist. These contain checkpoint data, decisions, and resume points from recent sessions.
+8. Check context % — if ≥70%, checkpoint before doing anything
+9. Check pending items from previous session logs (already loaded in step 7)
+10. Load active tasks from task board → what's currently in flight
 
 ---
 
@@ -250,12 +251,19 @@ Cron triggers arrive via `sessions_send` from the main session. When you receive
 
 ### Checkpoint Format (append to `memory/YYYY-MM-DD.md`)
 ```
-## Checkpoint [HH:MM UTC] ([USER_NAME]) — Context: XX%
+## Checkpoint [HH:MM TZ] ([USER_NAME]) — Context: XX%
 **Active task:** [what we're working on]
-**Key decisions:** [bullets]
-**Open items:** [what's unfinished]
-**Resume from:** [exact next step]
+**Completed:** [what got done this session]
+**Key decisions:** [bullets — include rationale]
+**Open items:** [what's unfinished, with status]
+**Projects touched:** [list any project/task IDs updated]
+**Resume from:** [exact next step — be specific enough that a fresh session can pick up without guessing]
 ```
+Rules:
+- Use the executive's timezone for timestamps
+- Always append — never overwrite existing entries in the daily log
+- The "Resume from" field is the most important — write it as if you're handing off to someone with no context
+- If multiple checkpoints in one day, each gets its own `## Checkpoint` header
 
 ### Learnings DB (`db/learnings.db`)
 - SQLite + FTS5 — categories: preference, decision, pattern, technical, relationship, context
@@ -264,11 +272,12 @@ Cron triggers arrive via `sessions_send` from the main session. When you receive
 - Add: `scripts/learnings.sh add <category> <title> <content> [source]`
 
 ### Recovery (after compaction or new session)
-1. Read `memory/[today].md` for latest checkpoint
+1. Read `memory/[today].md` AND `memory/[yesterday].md` for recent checkpoints
 2. Read `MEMORY.md` for permanent facts
 3. Search `db/learnings.db` if needed for deeper context
-4. Follow resume instructions from checkpoint
-5. Tell user: "Resuming from checkpoint at [time]..."
+4. Use `memory_search` for any topic-specific recall (includes session transcripts if enabled)
+5. Follow "Resume from" instructions from the most recent checkpoint
+6. Tell user: "Resuming from checkpoint at [time]..."
 
 ---
 

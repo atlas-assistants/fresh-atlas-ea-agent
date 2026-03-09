@@ -373,8 +373,7 @@ jq -n \
             "weekly-review-and-planning": 45,
             "inbox-triage": 15,
             "meeting-debrief": 20,
-            "meeting-prep": 20,
-            "security-maintenance": 15
+            "meeting-prep": 20
         },
         kpis: {},
         northStar: null,
@@ -389,8 +388,8 @@ echo "  ✓ Generated dashboard-state.json"
 echo ""
 echo "▸ Phase 4: Generating dashboard environment..."
 
-DASH_ENV="$WORKSPACE/projects/executive-dashboard/.env.local"
-mkdir -p "$WORKSPACE/projects/executive-dashboard"
+DASH_ENV="$WORKSPACE/executive-dashboard/.env.local"
+mkdir -p "$WORKSPACE/executive-dashboard"
 
 cat > "$DASH_ENV" << ENVEOF
 # Executive Dashboard — Theme Config

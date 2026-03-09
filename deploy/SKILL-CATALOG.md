@@ -6,7 +6,7 @@
 
 ---
 
-## Core Skills (8)
+## Core Skills (6)
 
 ### 1. Start of Day Report (SOD)
 - **Purpose:** Daily planning briefing — today's calendar, flagged emails, task priorities, planned work
@@ -68,25 +68,7 @@
 - **Writes:** `db/meetings.db` (debrief records), `db/people.db` (attendee notes)
 - **Note:** Disabled by default — requires Fathom subscription
 
-### 7. Second Brain Update
-- **Purpose:** Weekly reconciliation of workspace files — keep memory, docs, and databases current
-- **Session:** Isolated
-- **Model Tier:** Standard
-- **Schedule:** Saturday (default 5:30pm local Friday → Saturday UTC)
-- **Delivers to:** Executive DM
-- **Integrations:** None
-- **Files:** `skills/second-brain-update/SKILL.md`
-- **Writes:** Updates to MEMORY.md, second-brain docs, learnings.db
-
-### 8. Security Maintenance
-- **Purpose:** Daily security audit — system updates, failed logins, disk, services, firewall, ports
-- **Session:** Isolated
-- **Model Tier:** Standard
-- **Schedule:** Daily (default 5am local)
-- **Delivers to:** None (alerts only if issues found)
-- **Integrations:** None
-- **Files:** `skills/security-maintenance/SKILL.md`
-- **Note:** Monthly deep audit on the 1st of each month
+> **Future skills (not yet in template):** Second Brain Update (weekly workspace reconciliation), Security Maintenance (daily audit — coming in Phase 6 with Atlas Support Hub).
 
 ---
 
@@ -100,11 +82,8 @@
 | Inbox Triage | — | ✅ Required | — | ⚡ Optional |
 | Meeting Prep | ✅ Required | — | — | — |
 | Meeting Debrief | — | — | ✅ Required | — |
-| Second Brain Update | — | — | — | — |
-| Security Maintenance | — | — | — | — |
-
-**Minimum viable setup:** Google Calendar + Gmail → enables 5 of 8 skills
-**Full setup:** All four integrations → enables all 8 skills
+**Minimum viable setup:** Google Calendar + Gmail → enables 5 of 6 skills
+**Full setup:** All integrations → enables all 6 skills
 
 ---
 
@@ -113,7 +92,7 @@
 | Session Type | Jobs | Why |
 |-------------|------|-----|
 | **Main** | SOD, EOD, Weekly Review | Need full context: task board, memory, conversations. Can update shared state. |
-| **Isolated** | Triage, Prep, Debrief, Brain, Security | Execution-only: do a job, report results. No planning context needed. |
+| **Isolated** | Triage, Prep, Debrief | Execution-only: do a job, report results. No planning context needed. |
 
 **Main session** jobs use `systemEvent` payload — the agent processes them with full workspace context and delivers via the message tool.
 
@@ -132,8 +111,6 @@
 15:00  Inbox Triage PM (isolated)
 16:00  END OF DAY REPORT (main, Mon-Thu)
 16:00  WEEKLY REVIEW (main, Friday only)
-17:30  Second Brain Update (Saturday only)
-05:00  Security Maintenance (daily)
 ```
 
 All times are in local time. `EXECUTIVE_TIMEZONE_IANA` in intake handles DST conversion automatically.

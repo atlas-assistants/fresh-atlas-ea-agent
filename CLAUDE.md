@@ -71,7 +71,7 @@ There is no lint or test runner. Validation happens via smoke tests in `install-
 
 ### Workspace Identity Files
 
-11 markdown files define the agent's identity and operating rules. All ship as `*-template.md` files in `core/workspace/` and contain `[PLACEHOLDER]` tokens. During onboarding, `generate-config.sh` replaces tokens using values from `onboarding-intake.json`.
+Markdown files define the agent's identity and operating rules. All ship as `*-template.md` files in `core/workspace/` and contain `[PLACEHOLDER]` tokens. During deployment, `generate-config.sh` replaces tokens using values from `intake-values.json`.
 
 | File | Purpose |
 |------|---------|
@@ -87,7 +87,7 @@ There is no lint or test runner. Validation happens via smoke tests in `install-
 | `WORKFLOWS.md` | Reusable processes |
 | `TOKENS.md` | Token reference (not deployed, dev reference only) |
 
-### The Eight Skills
+### The Six Core Skills
 
 Each skill is a `SKILL.md` file in `core/skills/{name}/`, with cron schedule and metadata in a sibling `skill.json`.
 
@@ -99,8 +99,6 @@ Each skill is a `SKILL.md` file in `core/skills/{name}/`, with cron schedule and
 | `inbox-triage` | Isolated | 6am + 3pm | Gmail, Zapier MCP |
 | `meeting-prep` | Isolated | 6am weekdays | Google Calendar |
 | `meeting-debrief` | Isolated | Every 15min, 7am–6pm | Fathom |
-| `second-brain-update` | Isolated | Saturday 5:30pm | None |
-| `security-maintenance` | Isolated | Daily 5am | None |
 
 - **Main sessions** load full workspace context (task board, memory, conversation history).
 - **Isolated sessions** are stateless — no conversation history, no persistent memory between runs.
@@ -152,12 +150,14 @@ Callers are identified via `openclaw.inbound_meta.v1.chat_id`:
 1. Provision VPS (Ubuntu 24.04), install Node.js 22, sqlite3, Tailscale
 2. `npm install -g openclaw && openclaw init && openclaw gateway start`
 3. `bash deploy/install-a.sh` — creates workspace directory structure, copies templates, installs skills, initializes DBs
-4. Agent runs onboarding wizard (`SKILL.md`) to collect intake values, then calls `generate-config.sh` to replace tokens and generate `register-crons.sh`
+4. `bash deploy/generate-config.sh intake-values.json` — replaces tokens, generates `register-crons.sh`
 5. Configure external integrations (Google OAuth tokens → `~/.openclaw/secrets/`, Fathom API key)
 6. `bash deploy/setup-dashboard.sh` — builds Next.js dashboard, creates systemd service on port 18801
-7. `openclaw cron list` to verify all 8 jobs registered
+7. `openclaw cron list` to verify cron jobs registered
 
-See [deploy/RUNBOOK.md](deploy/RUNBOOK.md) for full step-by-step guide.
+**Docker deployment (recommended):** `bash deploy/deploy-client.sh intake-values.json` automates steps 2–7.
+
+See [deploy/DEPLOYMENT-PLAYBOOK.md](deploy/DEPLOYMENT-PLAYBOOK.md) for full step-by-step guide.
 
 ---
 

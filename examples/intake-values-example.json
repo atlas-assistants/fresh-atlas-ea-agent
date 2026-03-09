@@ -41,9 +41,6 @@
   "PROJECT_1": "Series A fundraise",
   "PROJECT_2": "Enterprise tier development",
 
-  "VALUE_1_NAME": "Move Fast",
-  "VALUE_1_DESCRIPTION": "Speed is our advantage — ship early, iterate often",
-
   "PRIMARY_CHANNEL": "slack",
   "GROUP_DM_CHANNEL_ID": "C0XXXXXXXXXX",
 
@@ -60,7 +57,6 @@
   "SKILL_MEETING_PREP": true,
   "SKILL_MEETING_DEBRIEF": false,
   "SKILL_WEEKLY_REVIEW": true,
-  "SKILL_SECURITY": true,
 
   "SOD_LOCAL_TIME": "07:00",
   "EOD_LOCAL_TIME": "16:00",

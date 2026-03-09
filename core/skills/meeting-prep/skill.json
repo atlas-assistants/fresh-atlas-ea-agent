@@ -1,0 +1,21 @@
+{
+  "id": "meeting-prep",
+  "name": "Meeting Prep",
+  "description": "Scan tomorrow's calendar, classify meetings, generate targeted prep briefs",
+  "category": "core",
+  "session": "main",
+  "payload_kind": "systemEvent",
+  "default_schedule": {
+    "cron": "0 15 * * 1-5",
+    "note": "3pm local, weekdays — preps tomorrow's meetings"
+  },
+  "delivery": {
+    "target": "team",
+    "mode": "relay"
+  },
+  "model_tier": "standard",
+  "integrations": ["google-calendar"],
+  "client_facing": true,
+  "enabled_by_default": true,
+  "intake_flag": "SKILL_MEETING_PREP"
+}

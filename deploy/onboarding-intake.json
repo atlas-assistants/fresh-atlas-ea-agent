@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "description": "Structured intake for Atlas EA Agent deployment. Client fills this out pre-deployment, then Atlas runs generate-config.sh with the output.",
   "sections": [
     {
@@ -11,8 +11,8 @@
         { "key": "EXECUTIVE_FIRST_NAME", "label": "What should the agent call you?", "type": "text", "required": true, "example": "John" },
         { "key": "EXECUTIVE_ROLE", "label": "Your title/role", "type": "text", "required": true, "example": "CEO" },
         { "key": "EXECUTIVE_LOCATION", "label": "City, Country", "type": "text", "required": true, "example": "New York, USA" },
-        { "key": "EXECUTIVE_TIMEZONE", "label": "Timezone", "type": "text", "required": true, "example": "MST (UTC-7)" },
-        { "key": "EXECUTIVE_TIMEZONE_OFFSET", "label": "UTC offset (hours)", "type": "number", "required": true, "example": -7 },
+        { "key": "EXECUTIVE_TIMEZONE", "label": "Timezone abbreviation (display)", "type": "text", "required": true, "example": "MST" },
+        { "key": "EXECUTIVE_TIMEZONE_IANA", "label": "IANA timezone identifier", "type": "text", "required": true, "example": "America/Denver", "note": "Used for cron scheduling. See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones" },
         { "key": "EXECUTIVE_WORK_STYLE", "label": "How do you prefer updates? (bullet points, detailed, etc.)", "type": "text", "required": false, "default": "Bullet points and summaries. Full context only when needed." },
         { "key": "EXECUTIVE_DECISION_STYLE", "label": "How do you make decisions?", "type": "text", "required": false, "default": "Likes options with clear trade-offs" }
       ]
@@ -96,6 +96,16 @@
       ]
     },
     {
+      "id": "models",
+      "label": "Model Configuration",
+      "required": false,
+      "note": "Controls which AI models power the agent. Premium tier for high-stakes skills (SOD, EOD, Weekly Review), standard tier for routine tasks (inbox triage, meeting prep/debrief). Gateway model must support native tool-calling for cron delivery.",
+      "fields": [
+        { "key": "PREMIUM_MODEL", "label": "Premium model (high-stakes skills)", "type": "text", "default": "anthropic/claude-sonnet-4-6", "note": "Used for SOD, EOD, Weekly Review. Must support native tool-calling." },
+        { "key": "STANDARD_MODEL", "label": "Standard model (routine tasks)", "type": "text", "default": "anthropic/claude-sonnet-4-6", "note": "Used for inbox triage, meeting prep, meeting debrief." }
+      ]
+    },
+    {
       "id": "skills",
       "label": "Skill Activation",
       "required": false,
@@ -114,13 +124,15 @@
       "id": "schedule",
       "label": "Schedule",
       "required": false,
-      "note": "Defaults assume UTC-7 (MST). Adjust based on executive timezone.",
+      "note": "All times are in the executive's local timezone (EXECUTIVE_TIMEZONE_IANA). OpenClaw handles DST automatically via IANA timezone.",
       "fields": [
-        { "key": "SOD_HOUR_UTC", "label": "SOD report hour (UTC)", "type": "number", "default": 14, "note": "= 7am MST" },
-        { "key": "EOD_HOUR_UTC", "label": "EOD report hour (UTC)", "type": "number", "default": 23, "note": "= 4pm MST" },
-        { "key": "TRIAGE_AM_HOUR_UTC", "label": "AM triage hour (UTC)", "type": "number", "default": 13, "note": "= 6am MST, runs before SOD" },
-        { "key": "TRIAGE_PM_HOUR_UTC", "label": "PM triage hour (UTC)", "type": "number", "default": 22, "note": "= 3pm MST, runs before EOD" },
-        { "key": "MEETING_PREP_HOUR_UTC", "label": "Meeting Prep hour (UTC)", "type": "number", "default": 22, "note": "= 3pm MST. Preps TOMORROW's calendar." }
+        { "key": "SOD_LOCAL_TIME", "label": "Start of Day report time", "type": "text", "default": "07:00", "note": "Local time, e.g. 07:00" },
+        { "key": "EOD_LOCAL_TIME", "label": "End of Day report time", "type": "text", "default": "16:00", "note": "Local time, e.g. 16:00" },
+        { "key": "TRIAGE_AM_LOCAL_TIME", "label": "AM inbox triage time", "type": "text", "default": "06:00", "note": "Runs before SOD" },
+        { "key": "TRIAGE_PM_LOCAL_TIME", "label": "PM inbox triage time", "type": "text", "default": "15:30", "note": "Runs before EOD" },
+        { "key": "MEETING_PREP_LOCAL_TIME", "label": "Meeting Prep time", "type": "text", "default": "15:00", "note": "Preps TOMORROW's calendar" },
+        { "key": "MEETING_DEBRIEF_START", "label": "Meeting Debrief start hour", "type": "text", "default": "07:00", "note": "Start of business hours for debrief polling" },
+        { "key": "MEETING_DEBRIEF_END", "label": "Meeting Debrief end hour", "type": "text", "default": "18:00", "note": "End of business hours for debrief polling" }
       ]
     }
   ]

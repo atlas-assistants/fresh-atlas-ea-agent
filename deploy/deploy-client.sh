@@ -398,19 +398,21 @@ fi
 # ══════════════════════════════════════
 echo "▸ Phase 8: Registering cron jobs..."
 
-CRON_CONFIG="$WORKSPACE_DIR/cron-config.json"
-if [ -f "$CRON_CONFIG" ]; then
-    # Load cron jobs via the gateway API
-    ENABLED_JOBS=$(jq '[.jobs[] | select(.enabled == true)] | length' "$CRON_CONFIG")
-    echo "  Found $ENABLED_JOBS enabled jobs in cron-config.json"
-    echo ""
-    echo "  Cron jobs need to be registered via the running agent."
-    echo "  After channel setup, tell the agent:"
-    echo "    'Load cron jobs from cron-config.json and register them all.'"
-    echo ""
-    echo "  ✓ Cron config ready at $CRON_CONFIG"
+REGISTER_SCRIPT="$WORKSPACE_DIR/register-crons.sh"
+if [ -f "$REGISTER_SCRIPT" ]; then
+    chmod +x "$REGISTER_SCRIPT"
+    echo "  Running register-crons.sh inside container..."
+    cd "$CLIENT_DIR"
+    docker compose exec -T openclaw-gateway \
+        bash /home/node/.openclaw/workspace/register-crons.sh 2>&1 | \
+        sed 's/^/  /' || echo "  ⚠ Cron registration failed — run manually later"
+
+    # Verify
+    JOB_COUNT=$(docker compose exec -T openclaw-gateway \
+        openclaw cron list --json 2>/dev/null | jq length 2>/dev/null || echo "?")
+    echo "  ✓ Registered $JOB_COUNT cron jobs"
 else
-    echo "  ⚠ No cron-config.json found — skipping"
+    echo "  ⚠ No register-crons.sh found — skipping cron registration"
 fi
 
 # ══════════════════════════════════════
@@ -472,8 +474,8 @@ echo "  Remaining manual steps:"
 echo "    1. Configure model:    docker compose run --rm openclaw-cli configure"
 echo "    2. Add channel:        docker compose run --rm openclaw-cli channels add --channel $PRIMARY_CHANNEL"
 echo "    3. Restart gateway:    docker compose restart openclaw-gateway"
-echo "    4. Register cron jobs: Tell agent to load cron-config.json"
-echo "    5. Dashboard:          bash deploy/setup-dashboard.sh $WORKSPACE_DIR $DASHBOARD_PORT"
+echo "    4. Dashboard:          bash deploy/setup-dashboard.sh $WORKSPACE_DIR $DASHBOARD_PORT"
+
 echo ""
 echo "  Test with TUI:"
 echo "    docker compose run --rm openclaw-cli tui --token $GW_TOKEN"

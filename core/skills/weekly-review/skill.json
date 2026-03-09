@@ -1,0 +1,21 @@
+{
+  "id": "weekly-review",
+  "name": "Weekly Review & Planning",
+  "description": "Friday weekly review: accomplishments, goal alignment, open items triage, next week priorities",
+  "category": "core",
+  "session": "main",
+  "payload_kind": "systemEvent",
+  "default_schedule": {
+    "cron": "0 16 * * 5",
+    "note": "4pm local, Friday"
+  },
+  "delivery": {
+    "target": "team",
+    "mode": "relay"
+  },
+  "model_tier": "premium",
+  "integrations": ["google-calendar"],
+  "client_facing": true,
+  "enabled_by_default": true,
+  "intake_flag": "SKILL_WEEKLY_REVIEW"
+}

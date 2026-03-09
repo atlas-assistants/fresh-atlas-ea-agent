@@ -1,0 +1,21 @@
+{
+  "id": "meeting-debrief",
+  "name": "Meeting Debrief",
+  "description": "Poll Fathom for new transcripts, generate structured debriefs, save to databases",
+  "category": "core",
+  "session": "main",
+  "payload_kind": "systemEvent",
+  "default_schedule": {
+    "cron": "*/15 7-18 * * 1-5",
+    "note": "Every 15 min during business hours, weekdays"
+  },
+  "delivery": {
+    "target": "team",
+    "mode": "relay"
+  },
+  "model_tier": "standard",
+  "integrations": ["fathom"],
+  "client_facing": true,
+  "enabled_by_default": false,
+  "intake_flag": "SKILL_MEETING_DEBRIEF"
+}

@@ -74,143 +74,271 @@ echo "  Replaced: $REPLACED tokens"
 echo "  Skipped (no matches): $SKIPPED"
 
 # ──────────────────────────────────────
-# Phase 2: Cron Job Generation
+# Phase 2: Generate register-crons.sh
 # ──────────────────────────────────────
+# Reads skill.json metadata from each skill directory + intake values,
+# generates an executable script of `openclaw cron add` CLI commands.
 echo ""
-echo "▸ Phase 2: Generating cron job configurations..."
+echo "▸ Phase 2: Generating cron registration script..."
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"
-MANIFEST="$PACKAGE_DIR/core/cron/cron-manifest.json"
 
-if [ ! -f "$MANIFEST" ]; then
-    echo "  ⚠ Cron manifest not found, skipping cron setup"
-else
-    # Read timezone offset for schedule adjustment
-    TZ_OFFSET=$(jq -r '.EXECUTIVE_TIMEZONE_OFFSET // -7' "$INTAKE_FILE")
-    GROUP_DM_CH=$(jq -r '.GROUP_DM_CHANNEL_ID // ""' "$INTAKE_FILE")
-    PRIMARY_CHANNEL=$(jq -r '.PRIMARY_CHANNEL // "slack"' "$INTAKE_FILE")
-    EXECUTIVE_CONTACT=$(jq -r '.EXECUTIVE_CONTACT // ""' "$INTAKE_FILE")
-    
-    # Compute session key based on channel adapter
-    case "$PRIMARY_CHANNEL" in
-        slack)      GROUP_DM_SESSION_KEY="agent:main:slack:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-        telegram)   GROUP_DM_SESSION_KEY="agent:main:telegram:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-        whatsapp)   GROUP_DM_SESSION_KEY="agent:main:whatsapp:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-        discord)    GROUP_DM_SESSION_KEY="agent:main:discord:channel:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-        *)          GROUP_DM_SESSION_KEY="agent:main:${PRIMARY_CHANNEL}:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-    esac
-    
-    # Read schedule overrides
-    SOD_HOUR=$(jq -r '.SOD_HOUR_UTC // 14' "$INTAKE_FILE")
-    EOD_HOUR=$(jq -r '.EOD_HOUR_UTC // 23' "$INTAKE_FILE")
-    TRIAGE_AM=$(jq -r '.TRIAGE_AM_HOUR_UTC // 13' "$INTAKE_FILE")
-    TRIAGE_PM=$(jq -r '.TRIAGE_PM_HOUR_UTC // 22' "$INTAKE_FILE")
-    PREP_HOUR=$(jq -r '.MEETING_PREP_HOUR_UTC // 22' "$INTAKE_FILE")
-    
-    # Read skill activation flags
-    SKILL_SOD=$(jq -r '.SKILL_SOD // true' "$INTAKE_FILE")
-    SKILL_EOD=$(jq -r '.SKILL_EOD // true' "$INTAKE_FILE")
-    SKILL_INBOX=$(jq -r '.SKILL_INBOX_TRIAGE // true' "$INTAKE_FILE")
-    SKILL_PREP=$(jq -r '.SKILL_MEETING_PREP // true' "$INTAKE_FILE")
-    SKILL_DEBRIEF=$(jq -r '.SKILL_MEETING_DEBRIEF // false' "$INTAKE_FILE")
-    SKILL_WEEKLY=$(jq -r '.SKILL_WEEKLY_REVIEW // true' "$INTAKE_FILE")
-    SKILL_BRAIN=$(jq -r '.SKILL_SECOND_BRAIN // true' "$INTAKE_FILE")
-    SKILL_SECURITY=$(jq -r '.SKILL_SECURITY // true' "$INTAKE_FILE")
-    
-    # Generate cron-config.json for the agent to load
-    CRON_OUT="$WORKSPACE/cron-config.json"
-    
-    cat > "$CRON_OUT" << CRONEOF
-{
-  "generated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "timezone_offset": $TZ_OFFSET,
-  "jobs": [
-    {
-      "name": "Start of Day Report",
-      "enabled": $SKILL_SOD,
-      "session": "main",
-      "schedule": { "kind": "cron", "expr": "0 $SOD_HOUR * * 1-5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the Start of Day Report. Read skills/start-of-day-report/SKILL.md and follow it. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "name": "End of Day Report",
-      "enabled": $SKILL_EOD,
-      "session": "main",
-      "schedule": { "kind": "cron", "expr": "0 $EOD_HOUR * * 1-4" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the End of Day Report. Read skills/end-of-day-report/SKILL.md and follow it. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "name": "Weekly Review & Planning",
-      "enabled": $SKILL_WEEKLY,
-      "session": "main",
-      "schedule": { "kind": "cron", "expr": "0 $EOD_HOUR * * 5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for the Weekly Review & Planning. Read skills/weekly-review/SKILL.md and follow it. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "name": "Inbox Triage (AM)",
-      "enabled": $SKILL_INBOX,
-      "session": "isolated",
-      "schedule": { "kind": "cron", "expr": "0 $TRIAGE_AM * * 1-5" },
-      "payload": { "kind": "agentTurn", "message": "Read skills/inbox-triage/SKILL.md and execute the morning triage.", "timeoutSeconds": 180 },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "name": "Inbox Triage (PM)",
-      "enabled": $SKILL_INBOX,
-      "session": "isolated",
-      "schedule": { "kind": "cron", "expr": "30 $TRIAGE_PM * * 1-5" },
-      "payload": { "kind": "agentTurn", "message": "Read skills/inbox-triage/SKILL.md and execute the afternoon triage.", "timeoutSeconds": 180 },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "name": "Meeting Prep",
-      "enabled": $SKILL_PREP,
-      "session": "main",
-      "schedule": { "kind": "cron", "expr": "0 $PREP_HOUR * * 1-5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for Meeting Prep. Read skills/meeting-prep/SKILL.md and follow it. Prep tomorrow's calendar. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "name": "Meeting Debrief",
-      "enabled": $SKILL_DEBRIEF,
-      "session": "main",
-      "schedule": { "kind": "cron", "expr": "*/30 $(($TRIAGE_AM + 1))-$EOD_HOUR * * 1-5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Time for Meeting Debrief. Read skills/meeting-debrief/SKILL.md and follow it. Post the output using the message tool (action=send, channel=$PRIMARY_CHANNEL, target=$GROUP_DM_CH). After posting, reply NO_REPLY.' Then reply NO_REPLY yourself." },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "name": "Context Check",
-      "enabled": $([ -n "$GROUP_DM_CH" ] && echo "true" || echo "false"),
-      "session": "main",
-      "schedule": { "kind": "cron", "expr": "0 $(($SOD_HOUR + 4)),$(($SOD_HOUR + 7)) * * 1-5" },
-      "payload": { "kind": "systemEvent", "text": "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Context check: what is your current context usage %? If at or above 70%, run a checkpoint now (flush state to memory logs and task board) then reply with the result. If below 70%, reply NO_REPLY.' Then reply NO_REPLY yourself." },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "payload": { "kind": "agentTurn", "message": "Read skills/second-brain-update/SKILL.md and execute." },
-      "delivery": { "mode": "none" }
-    },
-    {
-      "name": "Security Maintenance",
-      "enabled": $SKILL_SECURITY,
-      "session": "isolated",
-      "schedule": { "kind": "cron", "expr": "0 $(($TRIAGE_AM - 1)) * * *" },
-      "payload": { "kind": "agentTurn", "message": "Read skills/security-maintenance/SKILL.md and execute." },
-      "delivery": { "mode": "none" }
-    }
-  ]
-}
-CRONEOF
-
-    # Count enabled
-    ENABLED=$(jq '[.jobs[] | select(.enabled == true)] | length' "$CRON_OUT")
-    DISABLED=$(jq '[.jobs[] | select(.enabled == false)] | length' "$CRON_OUT")
-    echo "  ✓ Generated cron-config.json ($ENABLED enabled, $DISABLED disabled)"
+# Read IANA timezone (required for v1.1+ intake)
+CLIENT_TZ=$(jq -r '.EXECUTIVE_TIMEZONE_IANA // ""' "$INTAKE_FILE")
+if [ -z "$CLIENT_TZ" ]; then
+    echo "  ✗ ERROR: EXECUTIVE_TIMEZONE_IANA is required in intake values."
+    echo "    Example: \"America/New_York\", \"America/Denver\", \"Europe/London\""
+    echo "    Update your intake-values.json and re-run."
+    exit 1
 fi
+
+GROUP_DM_CH=$(jq -r '.GROUP_DM_CHANNEL_ID // ""' "$INTAKE_FILE")
+PRIMARY_CHANNEL=$(jq -r '.PRIMARY_CHANNEL // "slack"' "$INTAKE_FILE")
+AGENT_NAME_VAL=$(jq -r '.AGENT_NAME // "Agent"' "$INTAKE_FILE")
+
+# Compute session key based on channel adapter
+case "$PRIMARY_CHANNEL" in
+    slack)      GROUP_DM_SESSION_KEY="agent:main:slack:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+    telegram)   GROUP_DM_SESSION_KEY="agent:main:telegram:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+    whatsapp)   GROUP_DM_SESSION_KEY="agent:main:whatsapp:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+    discord)    GROUP_DM_SESSION_KEY="agent:main:discord:channel:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+    *)          GROUP_DM_SESSION_KEY="agent:main:${PRIMARY_CHANNEL}:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+esac
+
+# Read local time schedule overrides from intake (HH:MM format)
+SOD_TIME=$(jq -r '.SOD_LOCAL_TIME // "07:00"' "$INTAKE_FILE")
+EOD_TIME=$(jq -r '.EOD_LOCAL_TIME // "16:00"' "$INTAKE_FILE")
+TRIAGE_AM_TIME=$(jq -r '.TRIAGE_AM_LOCAL_TIME // "06:00"' "$INTAKE_FILE")
+TRIAGE_PM_TIME=$(jq -r '.TRIAGE_PM_LOCAL_TIME // "15:30"' "$INTAKE_FILE")
+PREP_TIME=$(jq -r '.MEETING_PREP_LOCAL_TIME // "15:00"' "$INTAKE_FILE")
+DEBRIEF_START=$(jq -r '.MEETING_DEBRIEF_START // "07:00"' "$INTAKE_FILE")
+DEBRIEF_END=$(jq -r '.MEETING_DEBRIEF_END // "18:00"' "$INTAKE_FILE")
+
+# Read model tier configuration (skill.json uses model_tier: "premium" or "standard")
+PREMIUM_MODEL=$(jq -r '.PREMIUM_MODEL // "anthropic/claude-sonnet-4-6"' "$INTAKE_FILE")
+STANDARD_MODEL=$(jq -r '.STANDARD_MODEL // "anthropic/claude-sonnet-4-6"' "$INTAKE_FILE")
+
+# Helper: convert HH:MM to cron hour and minute
+parse_hour() { echo "${1%%:*}" | sed 's/^0\(.\)/\1/'; }
+parse_min()  { local m="${1##*:}"; m="${m#0}"; echo "${m:-0}"; }
+
+CRON_OUT="$WORKSPACE/register-crons.sh"
+ENABLED_COUNT=0
+DISABLED_COUNT=0
+
+# Write script preamble
+cat > "$CRON_OUT" << 'PREAMBLE'
+#!/usr/bin/env bash
+# register-crons.sh — Generated by atlas-ea-agent generate-config.sh
+# Run inside the OpenClaw container to register all cron jobs.
+# Re-running is safe: clears existing jobs first, then re-registers.
+set -euo pipefail
+
+echo "Clearing existing cron jobs..."
+EXISTING=$(openclaw cron list --json 2>/dev/null || echo "[]")
+for JOB_ID in $(echo "$EXISTING" | jq -r '.[].id // empty' 2>/dev/null); do
+    openclaw cron remove "$JOB_ID" 2>/dev/null && echo "  Removed: $JOB_ID" || true
+done
+
+echo ""
+echo "Registering cron jobs..."
+PREAMBLE
+
+# Append generated timestamp
+printf '\n# Generated: %s\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$CRON_OUT"
+
+# ── Process each skill.json ──
+SKILL_JSONS=("$WORKSPACE"/skills/*/skill.json)
+if [ ! -f "${SKILL_JSONS[0]:-}" ]; then
+    echo "  ⚠ No skill.json files found in $WORKSPACE/skills/"
+else
+for SKILL_JSON in "${SKILL_JSONS[@]}"; do
+    [ -f "$SKILL_JSON" ] || continue
+    SKILL_DIR=$(dirname "$SKILL_JSON")
+    SKILL_DIRNAME=$(basename "$SKILL_DIR")
+
+    SKILL_ID=$(jq -r '.id' "$SKILL_JSON")
+    SKILL_SESSION=$(jq -r '.session' "$SKILL_JSON")
+    SKILL_PAYLOAD=$(jq -r '.payload_kind' "$SKILL_JSON")
+    SKILL_MODEL_TIER=$(jq -r '.model_tier // ""' "$SKILL_JSON")
+    # Resolve model tier to actual model ID (fall back to legacy .model field)
+    case "$SKILL_MODEL_TIER" in
+        premium)  SKILL_MODEL="$PREMIUM_MODEL" ;;
+        standard) SKILL_MODEL="$STANDARD_MODEL" ;;
+        *)        SKILL_MODEL=$(jq -r '.model // ""' "$SKILL_JSON") ;;
+    esac
+    SKILL_DELIVERY_TARGET=$(jq -r '.delivery.target // "none"' "$SKILL_JSON")
+    SKILL_DELIVERY_MODE=$(jq -r '.delivery.mode // "none"' "$SKILL_JSON")
+    INTAKE_FLAG=$(jq -r '.intake_flag // ""' "$SKILL_JSON")
+    TIMEOUT_SEC=$(jq -r '.timeout_seconds // ""' "$SKILL_JSON")
+    HAS_JOBS_ARRAY=$(jq 'has("jobs")' "$SKILL_JSON")
+
+    # Check if skill is enabled via intake flag
+    ENABLED="true"
+    if [ -n "$INTAKE_FLAG" ]; then
+        ENABLED=$(jq -r --arg flag "$INTAKE_FLAG" 'if has($flag) then .[$flag] else true end' "$INTAKE_FILE")
+    fi
+
+    if [ "$ENABLED" != "true" ]; then
+        DISABLED_COUNT=$((DISABLED_COUNT + 1))
+        echo "  · Skipped $SKILL_ID (disabled)"
+        continue
+    fi
+
+    # ── Multi-job skills (e.g., inbox-triage AM/PM) ──
+    if [ "$HAS_JOBS_ARRAY" = "true" ]; then
+        JOB_COUNT=$(jq '.jobs | length' "$SKILL_JSON")
+        for i in $(seq 0 $((JOB_COUNT - 1))); do
+            JOB_SUFFIX=$(jq -r ".jobs[$i].suffix" "$SKILL_JSON")
+            JOB_NAME=$(jq -r ".jobs[$i].name" "$SKILL_JSON")
+            JOB_CRON=$(jq -r ".jobs[$i].default_schedule.cron" "$SKILL_JSON")
+
+            # Apply local time overrides based on suffix
+            case "$JOB_SUFFIX" in
+                am) OVERRIDE_TIME="$TRIAGE_AM_TIME" ;;
+                pm) OVERRIDE_TIME="$TRIAGE_PM_TIME" ;;
+                *)  OVERRIDE_TIME="" ;;
+            esac
+            if [ -n "$OVERRIDE_TIME" ]; then
+                OH=$(parse_hour "$OVERRIDE_TIME")
+                OM=$(parse_min "$OVERRIDE_TIME")
+                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
+                JOB_CRON="$OM $OH $CRON_TAIL"
+            fi
+
+            # Build command
+            {
+                printf '\necho "  → %s"\n' "$JOB_NAME"
+                printf 'openclaw cron add \\\n'
+                printf '  --name "%s" \\\n' "$JOB_NAME"
+                printf '  --cron "%s" \\\n' "$JOB_CRON"
+                printf '  --tz "%s" \\\n' "$CLIENT_TZ"
+                printf '  --session %s' "$SKILL_SESSION"
+
+                if [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
+                    printf ' \\\n  --message "Read skills/%s/SKILL.md and execute the %s triage."' "$SKILL_DIRNAME" "$JOB_SUFFIX"
+                    if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
+                        printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
+                    fi
+                fi
+
+                if [ "$SKILL_DELIVERY_MODE" = "none" ] && [ "$SKILL_SESSION" = "isolated" ]; then
+                    printf ' \\\n  --no-deliver'
+                fi
+
+                if [ -n "$SKILL_MODEL" ] && [ "$SKILL_MODEL" != "null" ]; then
+                    printf ' \\\n  --model "%s"' "$SKILL_MODEL"
+                fi
+                printf '\n'
+            } >> "$CRON_OUT"
+            ENABLED_COUNT=$((ENABLED_COUNT + 1))
+        done
+    else
+        # ── Single-job skill ──
+        JOB_NAME=$(jq -r '.name' "$SKILL_JSON")
+        JOB_CRON=$(jq -r '.default_schedule.cron' "$SKILL_JSON")
+
+        # Apply local time overrides based on skill ID
+        case "$SKILL_ID" in
+            start-of-day-report)
+                OH=$(parse_hour "$SOD_TIME"); OM=$(parse_min "$SOD_TIME")
+                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
+                JOB_CRON="$OM $OH $CRON_TAIL"
+                ;;
+            eod-report)
+                OH=$(parse_hour "$EOD_TIME"); OM=$(parse_min "$EOD_TIME")
+                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
+                JOB_CRON="$OM $OH $CRON_TAIL"
+                ;;
+            weekly-review)
+                OH=$(parse_hour "$EOD_TIME"); OM=$(parse_min "$EOD_TIME")
+                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
+                JOB_CRON="$OM $OH $CRON_TAIL"
+                ;;
+            meeting-prep)
+                OH=$(parse_hour "$PREP_TIME"); OM=$(parse_min "$PREP_TIME")
+                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
+                JOB_CRON="$OM $OH $CRON_TAIL"
+                ;;
+            meeting-debrief)
+                SH=$(parse_hour "$DEBRIEF_START"); EH=$(parse_hour "$DEBRIEF_END")
+                INTERVAL=$(echo "$JOB_CRON" | awk '{print $1}')
+                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
+                JOB_CRON="$INTERVAL $SH-$EH $CRON_TAIL"
+                ;;
+        esac
+
+        # Build command
+        {
+            printf '\necho "  → %s"\n' "$JOB_NAME"
+            printf 'openclaw cron add \\\n'
+            printf '  --name "%s" \\\n' "$JOB_NAME"
+            printf '  --cron "%s" \\\n' "$JOB_CRON"
+            printf '  --tz "%s" \\\n' "$CLIENT_TZ"
+            printf '  --session %s' "$SKILL_SESSION"
+
+            if [ "$SKILL_PAYLOAD" = "systemEvent" ] && [ "$SKILL_DELIVERY_MODE" = "relay" ]; then
+                printf ' \\\n  --system-event "Use sessions_send to send the following message to the group DM session (session key: %s): '"'"'Time for %s. Read skills/%s/SKILL.md and follow it. Post the output using the message tool (action=send, channel=%s, target=%s). After posting, reply NO_REPLY.'"'"' Then reply NO_REPLY yourself."' \
+                    "$GROUP_DM_SESSION_KEY" "$JOB_NAME" "$SKILL_DIRNAME" "$PRIMARY_CHANNEL" "$GROUP_DM_CH"
+            elif [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
+                printf ' \\\n  --message "Read skills/%s/SKILL.md and execute."' "$SKILL_DIRNAME"
+                if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
+                    printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
+                fi
+            fi
+
+            if [ "$SKILL_DELIVERY_MODE" = "none" ] && [ "$SKILL_SESSION" = "isolated" ]; then
+                printf ' \\\n  --no-deliver'
+            fi
+
+            if [ -n "$SKILL_MODEL" ] && [ "$SKILL_MODEL" != "null" ]; then
+                printf ' \\\n  --model "%s"' "$SKILL_MODEL"
+            fi
+            printf '\n'
+        } >> "$CRON_OUT"
+        ENABLED_COUNT=$((ENABLED_COUNT + 1))
+    fi
+
+    echo "  ✓ $SKILL_ID"
+done
+fi
+
+# ── Infrastructure jobs (no skill.json) ──
+
+# Context Check — only if group DM is configured
+if [ -n "$GROUP_DM_CH" ]; then
+    SOD_H=$(parse_hour "$SOD_TIME")
+    CTX_H1=$(( SOD_H + 4 ))
+    CTX_H2=$(( SOD_H + 7 ))
+
+    cat >> "$CRON_OUT" << CTXEOF
+
+echo "  → Context Check"
+openclaw cron add \\
+  --name "Context Check" \\
+  --cron "0 $CTX_H1,$CTX_H2 * * 1-5" \\
+  --tz "$CLIENT_TZ" \\
+  --session main \\
+  --system-event "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Context check: what is your current context usage %? If at or above 70%, run a checkpoint now (flush state to memory logs and task board) then reply with the result. If below 70%, reply NO_REPLY.' Then reply NO_REPLY yourself." \\
+  --model "anthropic/claude-sonnet-4-6"
+
+CTXEOF
+    ENABLED_COUNT=$((ENABLED_COUNT + 1))
+    echo "  ✓ context-check (infrastructure)"
+fi
+
+# ── Script footer ──
+cat >> "$CRON_OUT" << 'FOOTER'
+
+echo ""
+echo "Done. Registered jobs:"
+openclaw cron list 2>/dev/null || echo "  (could not list — check gateway status)"
+FOOTER
+
+chmod +x "$CRON_OUT"
+echo ""
+echo "  ✓ Generated register-crons.sh ($ENABLED_COUNT enabled, $DISABLED_COUNT disabled)"
 
 # ──────────────────────────────────────
 # Phase 3: Dashboard State (Executive Dashboard)
@@ -283,9 +411,9 @@ echo "════════════════════════�
 echo ""
 echo "Generated files:"
 echo "  • Workspace .md files — tokens replaced with real values"
-echo "  • cron-config.json — ready to load into OpenClaw"
+echo "  • register-crons.sh — run inside container to register all cron jobs"
 echo "  • dashboard-state.json — Executive Dashboard initial state"
 echo "  • .env.local — Dashboard theme config"
 echo ""
-echo "Next: Agent will register cron jobs and run validation."
+echo "Next: Run register-crons.sh inside the OpenClaw container to register jobs."
 echo ""

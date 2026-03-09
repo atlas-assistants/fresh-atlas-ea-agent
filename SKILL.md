@@ -21,7 +21,7 @@ This agent is deployed by Atlas Assistants using a structured pipeline:
 2. **Atlas Ops runs `install-a.sh`** → installs template workspace files, skills, scripts, databases
 3. **Atlas Ops runs `generate-config.sh intake-values.json`** → replaces template tokens with client data, generates cron config and dashboard state
 4. **Integrations configured** → Google OAuth, channel adapter, optional Fathom/Zapier
-5. **Cron jobs registered** → from generated `cron-config.json`
+5. **Cron jobs registered** → `register-crons.sh` runs automatically inside the container
 6. **Smoke test + handoff** → validate everything works, train client + EA
 
 See `deploy/DEPLOYMENT-PLAYBOOK.md` for the full playbook.
@@ -71,7 +71,7 @@ Channel is configured during deployment via `PRIMARY_CHANNEL` in the intake form
 | Database Schemas | 4 SQLite schemas | Tasks, meetings, people, learnings |
 | Helper Scripts | 3 bash scripts | Google API, Fathom API, learnings |
 | Task CLI | tasks.sh | Full CRUD task management |
-| Cron Manifest | cron-manifest.json | All job definitions |
+| Skill Metadata | skills/*/skill.json | Per-skill schedule, delivery, session config |
 | Deploy Scripts | install-a.sh, generate-config.sh | Installer + config generator |
 | Second Brain | 3 templates | Goals, team, task protocol |
 | Executive Dashboard | mission-control/local/ | Next.js dashboard (tasks, meetings, reports, KPIs) |

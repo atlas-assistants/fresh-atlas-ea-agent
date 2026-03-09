@@ -2,7 +2,7 @@
 
 > Every skill in the package: what it does, when it runs, and what it needs.
 
-*Last updated: 2026-03-03*
+*Last updated: 2026-03-09*
 
 ---
 
@@ -11,7 +11,7 @@
 ### 1. Start of Day Report (SOD)
 - **Purpose:** Daily planning briefing — today's calendar, flagged emails, task priorities, planned work
 - **Session:** Main (full context access)
-- **Model:** Opus
+- **Model Tier:** Premium
 - **Schedule:** Weekday mornings (default 7am local)
 - **Delivers to:** Reporting channel (via message tool)
 - **Integrations:** Google Calendar, Google Gmail
@@ -21,7 +21,7 @@
 ### 2. End of Day Report (EOD)
 - **Purpose:** Daily wrap-up — accomplishments, incomplete items, tomorrow's priorities
 - **Session:** Main (full context access)
-- **Model:** Opus
+- **Model Tier:** Premium
 - **Schedule:** Mon-Thu evenings (default 4pm local)
 - **Delivers to:** Reporting channel (via message tool)
 - **Integrations:** Google Calendar
@@ -31,7 +31,7 @@
 ### 3. Weekly Review & Planning
 - **Purpose:** Week in review — accomplishments, goal alignment, Sacred Six for next week
 - **Session:** Main (full context access)
-- **Model:** Opus
+- **Model Tier:** Premium
 - **Schedule:** Friday evening (default 4pm local)
 - **Delivers to:** Executive DM (via message tool)
 - **Integrations:** Google Calendar
@@ -41,7 +41,7 @@
 ### 4. Inbox Triage
 - **Purpose:** Classify and label emails — surface what needs attention, handle what's routine
 - **Session:** Isolated
-- **Model:** Sonnet
+- **Model Tier:** Standard
 - **Schedule:** AM (before SOD) + PM (before EOD), weekdays
 - **Delivers to:** None (feeds into SOD/EOD)
 - **Integrations:** Google Gmail, Zapier MCP (for auto-labeling)
@@ -51,7 +51,7 @@
 ### 5. Meeting Prep
 - **Purpose:** Generate prep briefs for today's meetings — attendee context, agenda, talking points
 - **Session:** Isolated
-- **Model:** Sonnet
+- **Model Tier:** Standard
 - **Schedule:** Weekday mornings (same time as AM triage)
 - **Delivers to:** Meeting prep channel (via announce)
 - **Integrations:** Google Calendar
@@ -60,7 +60,7 @@
 ### 6. Meeting Debrief
 - **Purpose:** Auto-generate structured debriefs from meeting transcripts — decisions, action items, follow-ups
 - **Session:** Isolated
-- **Model:** Sonnet
+- **Model Tier:** Standard
 - **Schedule:** Every 15 minutes during business hours
 - **Delivers to:** Meeting debriefs channel (via announce)
 - **Integrations:** Fathom API
@@ -71,7 +71,7 @@
 ### 7. Second Brain Update
 - **Purpose:** Weekly reconciliation of workspace files — keep memory, docs, and databases current
 - **Session:** Isolated
-- **Model:** Sonnet
+- **Model Tier:** Standard
 - **Schedule:** Saturday (default 5:30pm local Friday → Saturday UTC)
 - **Delivers to:** Executive DM
 - **Integrations:** None
@@ -81,7 +81,7 @@
 ### 8. Security Maintenance
 - **Purpose:** Daily security audit — system updates, failed logins, disk, services, firewall, ports
 - **Session:** Isolated
-- **Model:** Sonnet
+- **Model Tier:** Standard
 - **Schedule:** Daily (default 5am local)
 - **Delivers to:** None (alerts only if issues found)
 - **Integrations:** None
@@ -136,4 +136,4 @@
 05:00  Security Maintenance (daily)
 ```
 
-Adjust all times based on `EXECUTIVE_TIMEZONE_OFFSET` during onboarding.
+All times are in local time. `EXECUTIVE_TIMEZONE_IANA` in intake handles DST conversion automatically.

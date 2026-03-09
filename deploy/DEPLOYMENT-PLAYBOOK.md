@@ -3,7 +3,7 @@
 > Internal Atlas team playbook for deploying an AI Executive Assistant to a client.
 > Docker-based pipeline: Intake Form → `deploy-client.sh` → Manual Config → Go-Live.
 
-*Version: 3.0.0 | Updated: 2026-03-07*
+*Version: 3.1.0 | Updated: 2026-03-09*
 
 ---
 
@@ -31,11 +31,12 @@
 | Docker Compose config | Tailscale setup |
 | `openclaw setup` + config patch | Model configuration (API key) |
 | Atlas template overlay | Channel adapter (bot tokens) |
-| Token replacement (32+ tokens) | Cron job registration |
-| Cron config generation | Google OAuth (client clicks Allow) |
-| Dashboard state generation | Dashboard auth setup |
-| Container startup + health check | Smoke testing |
-| Permission fixes | Handoff & training |
+| Token replacement (32+ tokens) | Google OAuth (client clicks Allow) |
+| `register-crons.sh` generation | Dashboard auth setup |
+| **Cron job registration** (via `docker compose exec`) | Smoke testing |
+| Dashboard state generation | Handoff & training |
+| Container startup + health check | |
+| Permission fixes | |
 
 ---
 
@@ -130,7 +131,7 @@ See `examples/intake-values-example.json` for the full example. The discovery ca
 | `GOAL_*`, `CHALLENGE_*` | Goals & Challenges |
 | `PRIMARY_CHANNEL` | Tools & Integrations |
 | `*_ENABLED` | Tools & Integrations |
-| `*_HOUR_UTC` | Schedule Preferences (convert to UTC) |
+| `*_LOCAL_TIME` | Schedule Preferences (local times, IANA timezone handles conversion) |
 | `EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER` | Permission Level (assessed by Colin) |
 
 ---
@@ -147,7 +148,7 @@ See `examples/intake-values-example.json` for the full example. The discovery ca
 
 - [ ] `intake-values.json` complete — all required fields filled
 - [ ] Executive profile, company context, goals — no blanks
-- [ ] Schedule preferences converted to UTC hours
+- [ ] Schedule preferences use local times + IANA timezone (`EXECUTIVE_TIMEZONE_IANA`)
 - [ ] Permission tiers set (`EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`) — defaults: exec=T1, EA=T2
 - [ ] Channel decision confirmed (Slack / Telegram / WhatsApp / Discord)
 - [ ] If Slack: client workspace admin available to approve bot installation
@@ -265,10 +266,10 @@ sg docker -c "bash deploy/deploy-client.sh path/to/intake-values.json"
 2. **Generates Docker Compose** → `docker-compose.yml` + `.env` with `CLIENT_` prefixed vars
 3. **Pulls image + bootstraps** → `openclaw setup`, patches config (gateway.mode, auth, Docker UI)
 4. **Overlays template** → `install-a.sh --force` (13 workspace files, 8 skills, 4 DBs, dashboard)
-5. **Personalizes** → `generate-config.sh` (32+ token replacements, cron config, dashboard state)
+5. **Personalizes** → `generate-config.sh` (32+ token replacements, `register-crons.sh`, dashboard state)
 6. **Starts container** → `docker compose up -d` + health check (waits up to 60s)
 7. **Model config** → interactive if TTY, skipped otherwise (manual step)
-8. **Cron config** → generates `cron-config.json` (manual registration after channel setup)
+8. **Cron registration** → runs `register-crons.sh` inside container via `docker compose exec` (automated)
 9. **Channel setup** → prints instructions (manual step)
 10. **Dashboard** → prints setup-dashboard.sh command (manual step)
 
@@ -347,25 +348,39 @@ All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep) are delivered 
 1. Open Slack → New Message → add: executive, EA, and bot
 2. Send a message to create the group DM
 3. Get channel ID from URL (`CXXXXXXX`)
-4. Update agent config — TBD: either via CLI or config file edit
+4. Set `GROUP_DM_CHANNEL_ID` in `intake-values.json` before running `generate-config.sh`
 
-> **⚠️ Group DM configuration in Docker pending** — exact steps to be validated.
+> If group DM was created after initial deploy, re-run `generate-config.sh` and then
+> `register-crons.sh` inside the container to update the session routing.
 
-### 4.4 Register Cron Jobs
+### 4.4 Register Cron Jobs (Automated)
 
-Connect to the TUI and tell the agent:
+Cron registration is **automated** by `deploy-client.sh` Phase 8. It runs `register-crons.sh` inside the container:
+
+```bash
+cd ~/clients/<agent-name>
+sg docker -c "docker compose exec -T openclaw-gateway bash /home/node/.openclaw/workspace/register-crons.sh"
 ```
-Load cron jobs from cron-config.json and register them all.
+
+The script:
+1. Clears all existing cron jobs (loops through `openclaw cron list --json`, removes each by ID)
+2. Registers each enabled skill via `openclaw cron add` with IANA timezone (`--tz`)
+3. Re-running is safe — idempotent (clear + re-register)
+
+**Verify:**
+```bash
+sg docker -c "docker compose exec openclaw-gateway openclaw cron list"
 ```
 
-Or register manually via API/CLI.
-
-> **⚠️ Cron registration flow pending** — exact method to be validated.
+**Manual trigger (testing):**
+```bash
+sg docker -c "docker compose exec openclaw-gateway openclaw cron run <job-id>"
+```
 
 ### Verification Checklist
 - [ ] Agent responds to DM with correct persona
 - [ ] Channel adapter connected (`openclaw status` equivalent)
-- [ ] Cron jobs registered (`openclaw cron list` equivalent)
+- [ ] Cron jobs registered (`openclaw cron list` — check job count matches enabled skills)
 
 ---
 
@@ -553,6 +568,11 @@ sg docker -c "docker compose run --rm openclaw-cli configure"
 # Add channel
 sg docker -c "docker compose run --rm openclaw-cli channels add --channel <type>"
 
+# Cron jobs
+sg docker -c "docker compose exec openclaw-gateway openclaw cron list"
+sg docker -c "docker compose exec openclaw-gateway openclaw cron run <job-id>"
+sg docker -c "docker compose exec -T openclaw-gateway bash /home/node/.openclaw/workspace/register-crons.sh"
+
 # View workspace files
 sg docker -c "docker compose exec openclaw-gateway cat /home/node/.openclaw/workspace/SOUL.md"
 
@@ -575,7 +595,9 @@ rm -rf ~/clients/<agent-name>
 | Config invalid | `docker compose exec openclaw-gateway cat /home/node/.openclaw/openclaw.json` — check for invalid keys |
 | Gateway start blocked | Config needs `gateway.mode=local` — deploy script should set this automatically |
 | File permission errors | Run: `docker run --rm -v <config-dir>:/data alpine chmod -R a+rwX /data` |
-| Cron jobs not firing | Jobs registered? Schedule correct for timezone? Channel connected? |
+| Cron jobs not firing | `openclaw cron list` — jobs registered? Schedule + timezone correct? Channel connected? |
+| `--no-deliver` error | Only valid with `--session isolated`. Main session jobs use `NO_REPLY` pattern instead. |
+| Duplicate cron jobs | Re-run `register-crons.sh` — it clears all existing jobs first. Check with `openclaw cron list`. |
 | Dashboard won't load | `systemctl status executive-dashboard` — service running? Port correct? |
 | Dashboard auth failing | `.env.local` has creds? Redirect URI added to Google OAuth? |
 | Tailscale Funnel 404 | `tailscale funnel status` — running? Correct port? |
@@ -665,6 +687,8 @@ Hi [Name],
 | 6 | Auth.js for dashboard auth | Google OAuth + email allowlist. Simple, secure. |
 | 7 | Official OpenClaw Docker image | No custom Dockerfiles — pin version tags for stability. |
 | 8 | Host bind mounts for persistence | Data survives container restart + image upgrade. |
+| 9 | Automated cron via `register-crons.sh` | `openclaw cron add` CLI with IANA `--tz` flag. No manual step, DST handled automatically. Replaces `cron-config.json`. |
+| 10 | Per-skill `skill.json` metadata | Schedule defaults, delivery, session type alongside each SKILL.md. Adding a skill = adding a folder. |
 
 ---
 
@@ -681,4 +705,4 @@ Hi [Name],
 
 ---
 
-*This playbook is our deployment standard. Items marked ⚠️ pending will be updated after channel/cron/dashboard validation.*
+*This playbook is our deployment standard. Cron registration is fully automated (v3.1). Items marked ⚠️ pending will be updated after channel/dashboard validation.*

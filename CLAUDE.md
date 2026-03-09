@@ -89,7 +89,7 @@ There is no lint or test runner. Validation happens via smoke tests in `install-
 
 ### The Eight Skills
 
-Each skill is a `SKILL.md` file in `core/skills/{name}/`. Cron schedule defined in `core/cron/cron-manifest.json`.
+Each skill is a `SKILL.md` file in `core/skills/{name}/`, with cron schedule and metadata in a sibling `skill.json`.
 
 | Skill | Session Type | Schedule | Integrations |
 |-------|-------------|----------|--------------|
@@ -152,7 +152,7 @@ Callers are identified via `openclaw.inbound_meta.v1.chat_id`:
 1. Provision VPS (Ubuntu 24.04), install Node.js 22, sqlite3, Tailscale
 2. `npm install -g openclaw && openclaw init && openclaw gateway start`
 3. `bash deploy/install-a.sh` — creates workspace directory structure, copies templates, installs skills, initializes DBs
-4. Agent runs onboarding wizard (`SKILL.md`) to collect intake values, then calls `generate-config.sh` to replace tokens and generate `cron-config.json`
+4. Agent runs onboarding wizard (`SKILL.md`) to collect intake values, then calls `generate-config.sh` to replace tokens and generate `register-crons.sh`
 5. Configure external integrations (Google OAuth tokens → `~/.openclaw/secrets/`, Fathom API key)
 6. `bash deploy/setup-dashboard.sh` — builds Next.js dashboard, creates systemd service on port 18801
 7. `openclaw cron list` to verify all 8 jobs registered
@@ -177,7 +177,7 @@ The dashboard reads directly from the SQLite databases. There is no ORM — quer
 
 ## Key Developer Patterns
 
-**Adding a new skill:** Create `core/skills/{name}/SKILL.md` + add an entry to `core/cron/cron-manifest.json`. Add a corresponding token in `deploy/onboarding-intake.json` if the skill is optional. Re-run `install-a.sh` to copy to workspace.
+**Adding a new skill:** Create `core/skills/{name}/SKILL.md` + `core/skills/{name}/skill.json` (schedule, delivery, session config). Add a corresponding intake flag in `deploy/onboarding-intake.json` if the skill is optional. Re-run `install-a.sh` to copy to workspace.
 
 **Modifying workspace templates:** Edit `core/workspace/{name}-template.md`. Templates use `[PLACEHOLDER]` tokens — all tokens are documented in [core/workspace/TOKENS.md](core/workspace/TOKENS.md). `install-a.sh` skips existing workspace files by default.
 

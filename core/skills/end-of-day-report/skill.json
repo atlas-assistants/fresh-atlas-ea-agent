@@ -1,0 +1,21 @@
+{
+  "id": "eod-report",
+  "name": "End of Day Report",
+  "description": "Daily wrap-up: accomplishments, open items, inbox check, and tomorrow's plan",
+  "category": "core",
+  "session": "main",
+  "payload_kind": "systemEvent",
+  "default_schedule": {
+    "cron": "0 16 * * 1-4",
+    "note": "4pm local, Mon-Thu"
+  },
+  "delivery": {
+    "target": "team",
+    "mode": "relay"
+  },
+  "model_tier": "premium",
+  "integrations": ["google-calendar"],
+  "client_facing": true,
+  "enabled_by_default": true,
+  "intake_flag": "SKILL_EOD"
+}

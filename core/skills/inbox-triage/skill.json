@@ -1,0 +1,36 @@
+{
+  "id": "inbox-triage",
+  "name": "Inbox Triage",
+  "description": "Scan inbox, classify emails into label system, auto-apply labels via Zapier MCP",
+  "category": "core",
+  "session": "isolated",
+  "payload_kind": "agentTurn",
+  "jobs": [
+    {
+      "suffix": "am",
+      "name": "Inbox Triage (AM)",
+      "default_schedule": {
+        "cron": "0 6 * * 1-5",
+        "note": "6am local, weekdays — runs before SOD"
+      }
+    },
+    {
+      "suffix": "pm",
+      "name": "Inbox Triage (PM)",
+      "default_schedule": {
+        "cron": "30 15 * * 1-5",
+        "note": "3:30pm local, weekdays — runs before EOD"
+      }
+    }
+  ],
+  "delivery": {
+    "target": "none",
+    "mode": "none"
+  },
+  "model_tier": "standard",
+  "timeout_seconds": 180,
+  "integrations": ["google-gmail", "zapier-mcp"],
+  "client_facing": true,
+  "enabled_by_default": true,
+  "intake_flag": "SKILL_INBOX_TRIAGE"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "start-of-day-report",
+  "name": "Start of Day Report",
+  "description": "Morning briefing with calendar, flagged emails, task priorities, and planned work",
+  "category": "core",
+  "session": "main",
+  "payload_kind": "systemEvent",
+  "default_schedule": {
+    "cron": "0 7 * * 1-5",
+    "note": "7am local, weekdays"
+  },
+  "delivery": {
+    "target": "team",
+    "mode": "relay"
+  },
+  "model_tier": "premium",
+  "integrations": ["google-calendar", "google-gmail"],
+  "client_facing": true,
+  "enabled_by_default": true,
+  "intake_flag": "SKILL_SOD"
+}

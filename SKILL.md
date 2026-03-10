@@ -74,7 +74,7 @@ Channel is configured during deployment via `PRIMARY_CHANNEL` in the intake form
 | Skill Metadata | skills/*/skill.json | Per-skill schedule, delivery, session config |
 | Deploy Scripts | install-a.sh, generate-config.sh | Installer + config generator |
 | Second Brain | 3 templates | Goals, team, task protocol |
-| Executive Dashboard | mission-control/local/ | Next.js dashboard (tasks, meetings, reports, KPIs) |
+| Executive Dashboard | executive-dashboard/local/ | Next.js dashboard (tasks, meetings, reports, KPIs) |
 
 ---
 

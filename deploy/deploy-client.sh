@@ -6,7 +6,7 @@
 #
 # Prerequisites:
 #   - Docker + Docker Compose installed
-#   - Tailscale installed and logged in (for dashboard Funnel)
+#   - Caddy installed and running (for dashboard reverse proxy)
 #   - jq installed
 #   - atlas-ea-agent package cloned locally
 #
@@ -280,11 +280,30 @@ docker run --rm \
     alpine chmod -R a+rwX /data
 echo "  ✓ File permissions fixed"
 
-# Patch config: add gateway.mode, auth token, and Docker-required settings
+# Patch config: merge production defaults + gateway settings
 CONFIG_FILE="$CONFIG_DIR/openclaw.json"
+SECURITY_DEFAULTS="$PACKAGE_DIR/deploy/config-defaults-security.json"
+FEATURES_DEFAULTS="$PACKAGE_DIR/deploy/config-defaults-features.json"
+
 if [ -f "$CONFIG_FILE" ]; then
-    jq --arg token "$GW_TOKEN" '. + {
-        "gateway": {
+    # Start with base config from openclaw setup
+    MERGED="$CONFIG_FILE"
+
+    # Merge security defaults (deny list, browser, session scope)
+    if [ -f "$SECURITY_DEFAULTS" ]; then
+        jq -s '.[0] * .[1]' "$MERGED" "$SECURITY_DEFAULTS" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
+        echo "  ✓ Security defaults applied (deny list, browser, dmScope)"
+    fi
+
+    # Merge feature defaults (memory, compaction, heartbeat, web tools, hooks)
+    if [ -f "$FEATURES_DEFAULTS" ]; then
+        jq -s '.[0] * .[1]' "$MERGED" "$FEATURES_DEFAULTS" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
+        echo "  ✓ Feature defaults applied (memory, compaction, heartbeat, web tools, hooks)"
+    fi
+
+    # Patch gateway: mode, auth token, Docker UI fallback
+    jq --arg token "$GW_TOKEN" '. * {
+        "gateway": (.gateway // {} | . * {
             "mode": "local",
             "auth": {
                 "mode": "token",
@@ -293,9 +312,28 @@ if [ -f "$CONFIG_FILE" ]; then
             "controlUi": {
                 "dangerouslyAllowHostHeaderOriginFallback": true
             }
-        }
-    }' "$CONFIG_FILE" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$CONFIG_FILE"
+        })
+    }' "$MERGED" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
     echo "  ✓ Gateway config patched (mode=local, auth=token, Docker UI fallback)"
+
+    # Optional: Brave API key for web search (Atlas-managed)
+    BRAVE_API_KEY=$(jq -r '.BRAVE_API_KEY // ""' "$INTAKE_FILE")
+    if [ -n "$BRAVE_API_KEY" ]; then
+        jq --arg key "$BRAVE_API_KEY" '.tools.web.search.apiKey = $key' "$MERGED" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
+        echo "  ✓ Brave Search API key configured"
+    fi
+
+    # Optional: OpenAI API key for memory embeddings
+    OPENAI_API_KEY=$(jq -r '.OPENAI_API_KEY // ""' "$INTAKE_FILE")
+    if [ -n "$OPENAI_API_KEY" ]; then
+        jq --arg key "$OPENAI_API_KEY" '.agents.defaults.memorySearch.embedding = {
+            "provider": "openai",
+            "apiKey": $key
+        }' "$MERGED" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
+        echo "  ✓ OpenAI embedding provider configured (hybrid memory search)"
+    else
+        echo "  · No OpenAI API key — memory search will use keyword fallback"
+    fi
 fi
 
 # ══════════════════════════════════════
@@ -313,8 +351,8 @@ echo "  ✓ Template installed"
 # ══════════════════════════════════════
 echo "▸ Phase 5: Personalizing with intake data..."
 
-# Run generate-config.sh
-OPENCLAW_WORKSPACE="$WORKSPACE_DIR" bash "$PACKAGE_DIR/deploy/generate-config.sh" "$INTAKE_FILE" "$WORKSPACE_DIR" 2>&1 | grep -E "^(▸|  ✓|  ✗|═|  Replaced)" || true
+# Run generate-config.sh (set DOCKER_COMPOSE_DIR so .env.local gets it for dashboard)
+OPENCLAW_WORKSPACE="$WORKSPACE_DIR" DOCKER_COMPOSE_DIR="$CLIENT_DIR" bash "$PACKAGE_DIR/deploy/generate-config.sh" "$INTAKE_FILE" "$WORKSPACE_DIR" 2>&1 | grep -E "^(▸|  ✓|  ✗|═|  Replaced|  Set)" || true
 
 # Clean up any leftover .bak files from sed
 find "$WORKSPACE_DIR" -name "*.bak" -delete 2>/dev/null || true
@@ -424,13 +462,16 @@ echo ""
 # ══════════════════════════════════════
 # Phase 10: Executive Dashboard
 # ══════════════════════════════════════
+DASHBOARD_DOMAIN="${DASHBOARD_DOMAIN:-atlas-dashboards.com}"
+
 if [ "$SKIP_DASHBOARD" = false ]; then
     echo "▸ Phase 10: Executive Dashboard..."
     echo ""
-    echo "  Dashboard setup requires host-level access (systemd, Tailscale)."
+    echo "  Dashboard setup requires host-level access (systemd, Caddy)."
     echo "  Run separately:"
-    echo "    OPENCLAW_WORKSPACE=$WORKSPACE_DIR bash $PACKAGE_DIR/deploy/setup-dashboard.sh $WORKSPACE_DIR $DASHBOARD_PORT"
+    echo "    bash $PACKAGE_DIR/deploy/setup-dashboard.sh $CLIENT_NAME $WORKSPACE_DIR $DASHBOARD_PORT"
     echo ""
+    echo "  Dashboard URL: https://${CLIENT_NAME}.${DASHBOARD_DOMAIN}"
     echo "  Dashboard port: $DASHBOARD_PORT"
 else
     echo "▸ Phase 10: Dashboard skipped (--skip-dashboard)"
@@ -448,7 +489,7 @@ echo "  Client:     $CLIENT_NAME ($EXEC_NAME @ $COMPANY)"
 echo "  Directory:  $CLIENT_DIR"
 echo "  Gateway:    http://localhost:$GATEWAY_PORT"
 echo "  Bridge:     http://localhost:$BRIDGE_PORT"
-echo "  Dashboard:  port $DASHBOARD_PORT (run setup-dashboard.sh)"
+echo "  Dashboard:  https://${CLIENT_NAME}.${DASHBOARD_DOMAIN} (run setup-dashboard.sh)"
 echo "  Token:      $GW_TOKEN"
 echo ""
 echo "  Container management:"
@@ -462,7 +503,7 @@ echo "  Remaining manual steps:"
 echo "    1. Configure model:    docker compose run --rm openclaw-cli configure"
 echo "    2. Add channel:        docker compose run --rm openclaw-cli channels add --channel $PRIMARY_CHANNEL"
 echo "    3. Restart gateway:    docker compose restart openclaw-gateway"
-echo "    4. Dashboard:          bash deploy/setup-dashboard.sh $WORKSPACE_DIR $DASHBOARD_PORT"
+echo "    4. Dashboard:          bash deploy/setup-dashboard.sh $CLIENT_NAME $WORKSPACE_DIR $DASHBOARD_PORT"
 
 echo ""
 echo "  Test with TUI:"

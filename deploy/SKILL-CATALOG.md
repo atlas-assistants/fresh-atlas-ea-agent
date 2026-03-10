@@ -6,7 +6,7 @@
 
 ---
 
-## Core Skills (6)
+## Client-Facing Skills (6)
 
 ### 1. Start of Day Report (SOD)
 - **Purpose:** Daily planning briefing — today's calendar, flagged emails, task priorities, planned work
@@ -68,7 +68,29 @@
 - **Writes:** `db/meetings.db` (debrief records), `db/people.db` (attendee notes)
 - **Note:** Disabled by default — requires Fathom subscription
 
-> **Future skills (not yet in template):** Second Brain Update (weekly workspace reconciliation), Security Maintenance (daily audit — coming in Phase 6 with Atlas Support Hub).
+## Ops Skills (2) — Atlas Team Only
+
+### 7. Atlas Health Check
+- **Purpose:** Daily operational health report — cron status, database health, memory usage, workspace integrity
+- **Session:** Isolated
+- **Model Tier:** Standard
+- **Schedule:** Weekday mornings (default 6am local — before client-facing skills)
+- **Delivers to:** Atlas monitoring Slack (`#client-{name}` channel)
+- **Integrations:** None (inspects agent internals)
+- **Files:** `skills/atlas-health-check/SKILL.md`
+- **Note:** Requires `ATLAS_SLACK_CHANNEL_ID` in intake. Skipped if not set.
+
+### 8. Security Audit
+- **Purpose:** Daily security checks — secrets permissions, credential exposure scan, gateway auth, deny list, injection detection, database integrity
+- **Session:** Isolated
+- **Model Tier:** Standard
+- **Schedule:** Weekday mornings (default 5am local — before health check)
+- **Delivers to:** Atlas monitoring Slack (`#client-{name}` channel)
+- **Integrations:** None (inspects agent internals)
+- **Files:** `skills/security-maintenance/SKILL.md`
+- **Note:** Requires `ATLAS_SLACK_CHANNEL_ID` in intake. Skipped if not set.
+
+> **Future skills (not yet in template):** Second Brain Update (weekly workspace reconciliation).
 
 ---
 
@@ -82,8 +104,9 @@
 | Inbox Triage | — | ✅ Required | — | ⚡ Optional |
 | Meeting Prep | ✅ Required | — | — | — |
 | Meeting Debrief | — | — | ✅ Required | — |
-**Minimum viable setup:** Google Calendar + Gmail → enables 5 of 6 skills
-**Full setup:** All integrations → enables all 6 skills
+**Minimum viable setup:** Google Calendar + Gmail → enables 5 of 6 client-facing skills
+**Full setup:** All integrations → enables all 6 client-facing skills
+**Ops skills:** Atlas Health Check + Security Audit require only `ATLAS_SLACK_CHANNEL_ID` (no external integrations)
 
 ---
 

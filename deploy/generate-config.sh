@@ -74,6 +74,62 @@ echo "  Replaced: $REPLACED tokens"
 echo "  Skipped (no matches): $SKIPPED"
 
 # ──────────────────────────────────────
+# Phase 1b: Dashboard & Schema Token Replacement
+# ──────────────────────────────────────
+# Replace [EXECUTIVE_NAME], [EA_NAME], [AGENT_NAME] in dashboard source files
+# and fix the SQLite trigger that was created with the literal token.
+echo ""
+echo "▸ Phase 1b: Replacing tokens in dashboard source & DB schema..."
+
+EXEC_NAME_VAL=$(jq -r '.EXECUTIVE_NAME // ""' "$INTAKE_FILE")
+EA_NAME_VAL=$(jq -r '.EA_NAME // ""' "$INTAKE_FILE")
+AGENT_NAME_VAL_EARLY=$(jq -r '.AGENT_NAME // ""' "$INTAKE_FILE")
+
+DASH_SRC="$WORKSPACE/executive-dashboard/src"
+DASH_REPLACED=0
+
+if [ -d "$DASH_SRC" ]; then
+    for token_key in EXECUTIVE_NAME EA_NAME AGENT_NAME; do
+        case "$token_key" in
+            EXECUTIVE_NAME) token_val="$EXEC_NAME_VAL" ;;
+            EA_NAME)        token_val="$EA_NAME_VAL" ;;
+            AGENT_NAME)     token_val="$AGENT_NAME_VAL_EARLY" ;;
+        esac
+        [ -z "$token_val" ] && continue
+
+        escaped_val=$(printf '%s\n' "$token_val" | sed 's/[&/\]/\\&/g')
+        found=$(grep -rl "\[$token_key\]" "$DASH_SRC" 2>/dev/null || true)
+        if [ -n "$found" ]; then
+            echo "$found" | while read -r file; do
+                sed -i "s/\[$token_key\]/$escaped_val/g" "$file"
+            done
+            DASH_REPLACED=$((DASH_REPLACED + 1))
+            echo "  ✓ [$token_key] → $token_val (dashboard)"
+        fi
+    done
+    echo "  Dashboard tokens replaced: $DASH_REPLACED"
+else
+    echo "  · Dashboard source not found at $DASH_SRC, skipping"
+fi
+
+# Fix the SQLite trigger in tasks.db (created by init-databases.sh with literal [AGENT_NAME])
+TASKS_DB="$WORKSPACE/db/tasks.db"
+if [ -f "$TASKS_DB" ] && [ -n "$AGENT_NAME_VAL_EARLY" ]; then
+    escaped_agent=$(printf '%s\n' "$AGENT_NAME_VAL_EARLY" | sed "s/'/''/g")
+    sqlite3 "$TASKS_DB" "
+        DROP TRIGGER IF EXISTS tasks_activity_log;
+        CREATE TRIGGER tasks_activity_log AFTER UPDATE OF status ON tasks
+        BEGIN
+          INSERT INTO activity_log (entity_type, entity_id, action, details, actor)
+          VALUES ('task', NEW.id, 'status_changed', NEW.title || ': ' || OLD.status || ' -> ' || NEW.status, '$escaped_agent');
+        END;
+    "
+    echo "  ✓ Updated tasks_activity_log trigger → actor='$AGENT_NAME_VAL_EARLY'"
+elif [ ! -f "$TASKS_DB" ]; then
+    echo "  · tasks.db not found, trigger will use [AGENT_NAME] token from schema"
+fi
+
+# ──────────────────────────────────────
 # Phase 2: Generate register-crons.sh
 # ──────────────────────────────────────
 # Reads skill.json metadata from each skill directory + intake values,
@@ -96,6 +152,9 @@ fi
 GROUP_DM_CH=$(jq -r '.GROUP_DM_CHANNEL_ID // ""' "$INTAKE_FILE")
 PRIMARY_CHANNEL=$(jq -r '.PRIMARY_CHANNEL // "slack"' "$INTAKE_FILE")
 AGENT_NAME_VAL=$(jq -r '.AGENT_NAME // "Agent"' "$INTAKE_FILE")
+
+# Atlas monitoring channel (optional — for atlas-health-check and security-maintenance skills)
+ATLAS_SLACK_CH=$(jq -r '.ATLAS_SLACK_CHANNEL_ID // ""' "$INTAKE_FILE")
 
 # Compute session key based on channel adapter
 case "$PRIMARY_CHANNEL" in
@@ -186,6 +245,13 @@ for SKILL_JSON in "${SKILL_JSONS[@]}"; do
         continue
     fi
 
+    # Skip atlas-targeted skills if no Atlas Slack channel is configured
+    if [ "$SKILL_DELIVERY_TARGET" = "atlas" ] && [ -z "$ATLAS_SLACK_CH" ]; then
+        DISABLED_COUNT=$((DISABLED_COUNT + 1))
+        echo "  · Skipped $SKILL_ID (no ATLAS_SLACK_CHANNEL_ID in intake)"
+        continue
+    fi
+
     # ── Multi-job skills (e.g., inbox-triage AM/PM) ──
     if [ "$HAS_JOBS_ARRAY" = "true" ]; then
         JOB_COUNT=$(jq '.jobs | length' "$SKILL_JSON")
@@ -216,14 +282,19 @@ for SKILL_JSON in "${SKILL_JSONS[@]}"; do
                 printf '  --tz "%s" \\\n' "$CLIENT_TZ"
                 printf '  --session %s' "$SKILL_SESSION"
 
-                if [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
+                if [ "$SKILL_DELIVERY_TARGET" = "atlas" ] && [ -n "$ATLAS_SLACK_CH" ] && [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
+                    printf ' \\\n  --message "Read skills/%s/SKILL.md and execute the %s run. Post your report using the message tool (action=send, channel=slack, target=%s)."' "$SKILL_DIRNAME" "$JOB_SUFFIX" "$ATLAS_SLACK_CH"
+                    if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
+                        printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
+                    fi
+                elif [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
                     printf ' \\\n  --message "Read skills/%s/SKILL.md and execute the %s triage."' "$SKILL_DIRNAME" "$JOB_SUFFIX"
                     if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
                         printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
                     fi
                 fi
 
-                if [ "$SKILL_DELIVERY_MODE" = "none" ] && [ "$SKILL_SESSION" = "isolated" ]; then
+                if [ "$SKILL_SESSION" = "isolated" ] && { [ "$SKILL_DELIVERY_MODE" = "none" ] || [ "$SKILL_DELIVERY_TARGET" = "atlas" ]; }; then
                     printf ' \\\n  --no-deliver'
                 fi
 
@@ -278,7 +349,12 @@ for SKILL_JSON in "${SKILL_JSONS[@]}"; do
             printf '  --tz "%s" \\\n' "$CLIENT_TZ"
             printf '  --session %s' "$SKILL_SESSION"
 
-            if [ "$SKILL_PAYLOAD" = "systemEvent" ] && [ "$SKILL_DELIVERY_MODE" = "relay" ]; then
+            if [ "$SKILL_DELIVERY_TARGET" = "atlas" ] && [ -n "$ATLAS_SLACK_CH" ] && [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
+                printf ' \\\n  --message "Read skills/%s/SKILL.md and execute. Post your report using the message tool (action=send, channel=slack, target=%s)."' "$SKILL_DIRNAME" "$ATLAS_SLACK_CH"
+                if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
+                    printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
+                fi
+            elif [ "$SKILL_PAYLOAD" = "systemEvent" ] && [ "$SKILL_DELIVERY_MODE" = "relay" ]; then
                 printf ' \\\n  --system-event "Use sessions_send to send the following message to the group DM session (session key: %s): '"'"'Time for %s. Read skills/%s/SKILL.md and follow it. Post the output using the message tool (action=send, channel=%s, target=%s). After posting, reply NO_REPLY.'"'"' Then reply NO_REPLY yourself."' \
                     "$GROUP_DM_SESSION_KEY" "$JOB_NAME" "$SKILL_DIRNAME" "$PRIMARY_CHANNEL" "$GROUP_DM_CH"
             elif [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
@@ -288,7 +364,7 @@ for SKILL_JSON in "${SKILL_JSONS[@]}"; do
                 fi
             fi
 
-            if [ "$SKILL_DELIVERY_MODE" = "none" ] && [ "$SKILL_SESSION" = "isolated" ]; then
+            if [ "$SKILL_SESSION" = "isolated" ] && { [ "$SKILL_DELIVERY_MODE" = "none" ] || [ "$SKILL_DELIVERY_TARGET" = "atlas" ]; }; then
                 printf ' \\\n  --no-deliver'
             fi
 
@@ -396,7 +472,21 @@ cat > "$DASH_ENV" << ENVEOF
 # Generated by atlas-ea-agent onboarding
 NEXT_PUBLIC_APP_NAME=Executive Dashboard
 NEXT_PUBLIC_ORG_NAME=$COMPANY
+
+# Workspace path (dashboard reads SQLite DBs from here)
+WORKSPACE_PATH=$WORKSPACE
 ENVEOF
+
+# If DOCKER_COMPOSE_DIR is set (Docker deployment), add it to .env.local
+# so the dashboard routes openclaw CLI calls through the container
+if [ -n "${DOCKER_COMPOSE_DIR:-}" ]; then
+    cat >> "$DASH_ENV" << DKREOF
+
+# Docker client — dashboard routes openclaw CLI calls through the container
+DOCKER_COMPOSE_DIR=$DOCKER_COMPOSE_DIR
+DKREOF
+    echo "  Set DOCKER_COMPOSE_DIR=$DOCKER_COMPOSE_DIR"
+fi
 
 echo "  ✓ Generated .env.local for Executive Dashboard"
 
@@ -410,6 +500,8 @@ echo "════════════════════════�
 echo ""
 echo "Generated files:"
 echo "  • Workspace .md files — tokens replaced with real values"
+echo "  • Dashboard source — [EXECUTIVE_NAME], [EA_NAME], [AGENT_NAME] replaced"
+echo "  • tasks.db trigger — actor personalized"
 echo "  • register-crons.sh — run inside container to register all cron jobs"
 echo "  • dashboard-state.json — Executive Dashboard initial state"
 echo "  • .env.local — Dashboard theme config"

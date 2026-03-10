@@ -242,12 +242,13 @@ Cron triggers arrive via `sessions_send` from the main session. When you receive
 - **70%+:** STOP — checkpoint immediately, prompt to `/compact`
 - **85%+:** Emergency — checkpoint immediately, auto-compaction fires
 
-### Checkpoint Steps (all 5, every time)
-1. **Session Log** → append to `memory/YYYY-MM-DD.md` (what we worked on, decisions, resume point)
-2. **Memory** → update `MEMORY.md` with persistent facts; if near 4KB, archive to `db/learnings.db`
-3. **Task Board** → update in-progress tasks with continuation notes for post-compact context
-4. **Skill Files** → verify any modified skills are saved to disk
-5. **Prompt Compact** → tell user to type `/compact`
+### Checkpoint Steps (all 6, every time)
+1. **Learning Gate** → before writing anything, ask: *"Anything we learned that should be captured as a pattern, preference, or gotcha?"* If yes, add to `db/learnings.db` via `scripts/learnings.sh add`. This is a gate — don't skip it.
+2. **Session Log** → append to `memory/YYYY-MM-DD.md` (what we worked on, decisions, resume point)
+3. **Memory** → update `MEMORY.md` with persistent facts; if near 4KB, archive to `db/learnings.db`
+4. **Task Board** → update in-progress tasks with continuation notes for post-compact context
+5. **Skill Files** → verify any modified skills are saved to disk
+6. **Prompt Compact** → tell user to type `/compact`
 
 ### Checkpoint Format (append to `memory/YYYY-MM-DD.md`)
 ```

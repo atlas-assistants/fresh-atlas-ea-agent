@@ -29,7 +29,7 @@ bash db/sqlite/init-databases.sh
 
 **Executive Dashboard (Next.js, port 18801 in production):**
 ```bash
-cd mission-control/local
+cd executive-dashboard/local
 npm run dev      # development (port 3000)
 npm run build    # production build
 ```
@@ -87,9 +87,11 @@ Markdown files define the agent's identity and operating rules. All ship as `*-t
 | `WORKFLOWS.md` | Reusable processes |
 | `TOKENS.md` | Token reference (not deployed, dev reference only) |
 
-### The Six Core Skills
+### Skills (8 total)
 
 Each skill is a `SKILL.md` file in `core/skills/{name}/`, with cron schedule and metadata in a sibling `skill.json`.
+
+**Client-Facing (6):**
 
 | Skill | Session Type | Schedule | Integrations |
 |-------|-------------|----------|--------------|
@@ -100,6 +102,13 @@ Each skill is a `SKILL.md` file in `core/skills/{name}/`, with cron schedule and
 | `meeting-prep` | Isolated | 6am weekdays | Google Calendar |
 | `meeting-debrief` | Isolated | Every 15min, 7am–6pm | Fathom |
 
+**Ops — Atlas Team Only (2):**
+
+| Skill | Session Type | Schedule | Delivers to |
+|-------|-------------|----------|-------------|
+| `atlas-health-check` | Isolated | Weekday 6am | Atlas Slack `#client-{name}` |
+| `security-maintenance` | Isolated | Weekday 5am | Atlas Slack `#client-{name}` |
+
 - **Main sessions** load full workspace context (task board, memory, conversation history).
 - **Isolated sessions** are stateless — no conversation history, no persistent memory between runs.
 
@@ -109,12 +118,12 @@ Four SQLite databases with FTS5 full-text search, initialized from schemas in `d
 
 | Database | Key Tables | FTS5 On |
 |----------|-----------|---------|
-| `tasks.db` | `projects`, `tasks`, `activity_log` | title, description, notes, tags |
+| `tasks.db` | `projects`, `tasks`, `tags`, `task_tags`, `activity_log`, `sacred_six_history`, `alerts` | title, description, notes |
 | `meetings.db` | `meetings` (Fathom-sourced) | title, summary, decisions, debrief_md |
 | `people.db` | `people`, `people_notes` | name, background, note content |
 | `learnings.db` | `learnings` | title, content, category |
 
-**Task status workflow:** `backlog → today → in_progress → needs_review → done → archive`
+**Task status workflow:** `backlog → today → in_progress → blocked → needs_review → done → archive`
 
 **People note types:** `dynamic`, `commitment`, `learned_fact`, `issue`, `decision`, `context`
 
@@ -166,10 +175,10 @@ See [deploy/DEPLOYMENT-PLAYBOOK.md](deploy/DEPLOYMENT-PLAYBOOK.md) for full step
 **Stack:** Next.js 16 + React 19 + TypeScript + Tailwind CSS 4 + `better-sqlite3`
 
 **Key files:**
-- [mission-control/local/src/lib/db.ts](mission-control/local/src/lib/db.ts) — SQLite connection + task queries + TypeScript types
-- [mission-control/local/src/lib/meetings-db.ts](mission-control/local/src/lib/meetings-db.ts) — Meeting queries
-- [mission-control/local/src/app/api/](mission-control/local/src/app/api/) — All API routes (tasks, meetings, dashboard, calendar, memory, reports, skills, status)
-- [mission-control/local/src/app/home/page.tsx](mission-control/local/src/app/home/page.tsx) — Main dashboard: Big Three goals, Today's Focus, Sacred Six, KPIs, Hours Saved
+- [executive-dashboard/local/src/lib/db.ts](executive-dashboard/local/src/lib/db.ts) — SQLite connection + task queries + TypeScript types
+- [executive-dashboard/local/src/lib/meetings-db.ts](executive-dashboard/local/src/lib/meetings-db.ts) — Meeting queries
+- [executive-dashboard/local/src/app/api/](executive-dashboard/local/src/app/api/) — All API routes (tasks, meetings, dashboard, calendar, memory, reports, skills, status)
+- [executive-dashboard/local/src/app/home/page.tsx](executive-dashboard/local/src/app/home/page.tsx) — Main dashboard: Big Three goals, Today's Focus, Sacred Six, KPIs, Hours Saved
 
 The dashboard reads directly from the SQLite databases. There is no ORM — queries are raw SQL via `better-sqlite3`.
 

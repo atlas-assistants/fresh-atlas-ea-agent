@@ -8,7 +8,7 @@ A complete AI Executive Assistant that protects your executive's time, drives ex
 
 ## What's Included
 
-- **6 core automated skills** — SOD/EOD reports, inbox triage, meeting prep & debrief, weekly review
+- **8 automated skills** — SOD/EOD reports, inbox triage, meeting prep & debrief, weekly review + Atlas health check & security audit (ops)
 - **Task management** — SQLite-backed task board with status workflow
 - **Meeting intelligence** — auto-debrief from Fathom transcripts, people database
 - **Memory system** — daily logs, long-term memory, learnings database
@@ -30,12 +30,14 @@ bash deploy/setup-dashboard.sh
 
 ## Deploy Scripts
 
-| Script | Purpose |
-|--------|---------|
+| Script / File | Purpose |
+|---------------|---------|
 | `install-a.sh` | Install template — copies workspace, skills, scripts, DBs, dashboard source + build |
 | `generate-config.sh` | Personalize — replaces `[PLACEHOLDER]` tokens with intake data, generates cron config |
-| `setup-dashboard.sh` | Expose dashboard — systemd service, Tailscale Funnel, Auth.js (Google OAuth) |
+| `setup-dashboard.sh` | Expose dashboard — systemd service, Caddy reverse proxy, Auth.js (Google OAuth) |
 | `deploy-client.sh` | Full Docker orchestration — intake form in, working agent out |
+| `config-defaults-security.json` | Security baseline — deny list, browser sandbox, DM scope |
+| `config-defaults-features.json` | Feature defaults — memory search, compaction, heartbeat, web tools, hooks |
 
 ## Package Structure
 
@@ -46,7 +48,7 @@ atlas-ea-agent/
 ├── VERSION.md                  # Version + changelog
 ├── core/
 │   ├── workspace/              # Template files (SOUL, USER, COMPANY, etc.)
-│   ├── skills/                 # 6 core automated skills (each with SKILL.md + skill.json)
+│   ├── skills/                 # 8 automated skills (6 client-facing + 2 ops, each with SKILL.md + skill.json)
 │   ├── scripts/                # Helper scripts (google-api, fathom, tasks)
 │   └── second-brain/           # Second brain templates
 ├── db/
@@ -56,9 +58,11 @@ atlas-ea-agent/
 │   ├── generate-config.sh      # Config generator (intake → personalized files)
 │   ├── setup-dashboard.sh      # Dashboard access setup
 │   ├── onboarding-intake.json  # Intake form schema
+│   ├── config-defaults-security.json   # Production security baseline
+│   ├── config-defaults-features.json   # Production feature defaults
 │   ├── DEPLOYMENT-PLAYBOOK.md  # Full deployment guide (internal)
 │   └── SKILL-CATALOG.md        # Skill reference + integration matrix
-├── mission-control/
+├── executive-dashboard/
 │   └── local/                  # Executive Dashboard source (Next.js)
 └── examples/
     └── intake-values-example.json  # Example intake form

@@ -3,7 +3,7 @@
 > Internal Atlas team playbook for deploying an AI Executive Assistant to a client.
 > Docker-based pipeline: Intake Form → `deploy-client.sh` → Manual Config → Go-Live.
 
-*Version: 3.1.0 | Updated: 2026-03-09*
+*Version: 3.2.0 | Updated: 2026-03-09*
 
 ---
 
@@ -27,12 +27,13 @@
 
 | Automated (`deploy-client.sh`) | Manual (deploy team) |
 |-------------------------------|---------------------|
-| Client directory creation | VPS provisioning |
-| Docker Compose config | Tailscale setup |
+| Client directory creation | VPS provisioning (one-time) |
+| Docker Compose config | Caddy + DNS setup (one-time per VPS) |
 | `openclaw setup` + config patch | Model configuration (API key) |
-| Atlas template overlay | Channel adapter (bot tokens) |
+| Production config defaults (security + features) | Channel adapter (bot tokens) |
+| Atlas template overlay | Atlas Slack adapter (bot tokens) |
 | Token replacement (32+ tokens) | Google OAuth (client clicks Allow) |
-| `register-crons.sh` generation | Dashboard auth setup |
+| `register-crons.sh` generation | Dashboard auth setup (`setup-dashboard.sh`) |
 | **Cron job registration** (via `docker compose exec`) | Smoke testing |
 | Dashboard state generation | Handoff & training |
 | Container startup + health check | |
@@ -176,14 +177,15 @@ All items checked → Russ hands off to Paolo. Missing items → follow up with 
 
 ## Phase 2: Infrastructure
 
-**Goal:** Deployment VPS ready with Docker and Tailscale.
+**Goal:** Deployment VPS ready with Docker, Caddy, and Tailscale.
 
 **Owner:** Paolo
 
 **Duration:** 15-20 minutes (skip if VPS already provisioned)
 
 > **Architecture:** All client agents run as Docker containers on Atlas-managed VPS(es).
-> Clients do NOT need their own VPS.
+> Clients do NOT need their own VPS. Each client's Executive Dashboard is exposed via
+> Caddy reverse proxy with subdomain routing and auto-SSL.
 
 ### 2.1 VPS Requirements (if provisioning new)
 
@@ -210,7 +212,22 @@ curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker $USER
 # Log out/in or use: sg docker -c "docker ps"
 
-# Tailscale
+# Caddy (reverse proxy for dashboards)
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update && sudo apt install -y caddy
+
+# Caddy config structure
+sudo mkdir -p /etc/caddy/clients
+sudo tee /etc/caddy/Caddyfile > /dev/null << 'EOF'
+# Atlas EA Agent — Dashboard Reverse Proxy
+# Each client gets a subdomain: {name}.vps1.dashboard.atlasassistants.com
+import /etc/caddy/clients/*.caddy
+EOF
+sudo systemctl reload caddy
+
+# Tailscale (for VPS access, NOT for dashboard exposure)
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up
 
@@ -218,12 +235,18 @@ sudo tailscale up
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow ssh
+sudo ufw allow 80/tcp    # Caddy HTTP (Let's Encrypt challenge)
+sudo ufw allow 443/tcp   # Caddy HTTPS (dashboard access)
 sudo ufw allow in on tailscale0
 sudo ufw enable
 
 # Clone Atlas EA agent package
 git clone https://github.com/colin-atlas/atlas-ea-agent.git ~/atlas-ea-agent
 ```
+
+> **DNS Setup (once per VPS):** Add a wildcard A record:
+> `*.vps1.dashboard.atlasassistants.com` → VPS public IP.
+> Caddy auto-provisions Let's Encrypt certs per subdomain.
 
 ### 2.3 Create Communication Channel App
 
@@ -272,8 +295,8 @@ sg docker -c "bash deploy/deploy-client.sh path/to/intake-values.json"
 
 1. **Creates client directory** → `~/clients/<agent-name>/`
 2. **Generates Docker Compose** → `docker-compose.yml` + `.env` with `CLIENT_` prefixed vars
-3. **Pulls image + bootstraps** → `openclaw setup`, patches config (gateway.mode, auth, Docker UI)
-4. **Overlays template** → `install-a.sh --force` (13 workspace files, 6 skills, 4 DBs, dashboard)
+3. **Pulls image + bootstraps** → `openclaw setup`, merges `config-defaults-security.json` + `config-defaults-features.json` into `openclaw.json`, patches gateway (mode, auth, Docker UI), optionally configures Brave Search + OpenAI embedding keys from intake
+4. **Overlays template** → `install-a.sh --force` (13 workspace files, 8 skills, 4 DBs, dashboard)
 5. **Personalizes** → `generate-config.sh` (32+ token replacements, `register-crons.sh`, dashboard state)
 6. **Starts container** → `docker compose up -d` + health check (waits up to 60s)
 7. **Model config** → interactive if TTY, skipped otherwise (manual step)
@@ -305,6 +328,28 @@ sg docker -c "docker compose exec openclaw-gateway sh -c 'grep -r \"\\[EXECUTIVE
 | CPU | ~0.01% idle |
 | Disk | ~800MB |
 | Ports | 3 (gateway, bridge, dashboard) |
+
+### Production Config Defaults (auto-applied in Phase 3, step 3)
+
+Two JSON files are deep-merged into `openclaw.json` after `openclaw setup`:
+
+**`config-defaults-security.json`** — Safety baseline, rarely changes:
+- `gateway.nodes.denyCommands` — blocks camera, screen record, calendar/contacts/reminders add
+- `browser` — enabled, headless, no sandbox (for Docker)
+- `session.dmScope` — `per-channel-peer` (isolates DM conversations per user)
+
+**`config-defaults-features.json`** — Feature parity with Kai, evolves with OpenClaw releases:
+- `agents.defaults.memorySearch` — hybrid search with MMR (lambda 0.7) + temporal decay (30-day half-life)
+- `agents.defaults.compaction` — preserves 5 recent turns, memory flush on compaction
+- `agents.defaults.heartbeat` — every 30 minutes, uses Haiku (cost-optimized for background work)
+- `tools.web.search` + `tools.web.fetch` — enabled (web browsing for research)
+- `tools.sessions.visibility` — `all` (agent can see all session types)
+- `commands` — native commands and skills auto-enabled
+- `hooks.internal` — boot-md, bootstrap-extra-files, session-memory enabled
+
+**Optional keys from intake (conditional):**
+- `BRAVE_API_KEY` → `tools.web.search.apiKey` (Atlas-managed, enables Brave Search API)
+- `OPENAI_API_KEY` → `agents.defaults.memorySearch.embedding` (enables vector embeddings for hybrid memory search; falls back to keyword search without it)
 
 ---
 
@@ -385,10 +430,42 @@ sg docker -c "docker compose exec openclaw-gateway openclaw cron list"
 sg docker -c "docker compose exec openclaw-gateway openclaw cron run <job-id>"
 ```
 
+### 4.5 Add Atlas Monitoring Adapter
+
+After client channel is working, add the Atlas Slack adapter so the agent can report to the Atlas team.
+
+1. Create a Slack app for this agent in the **Atlas workspace** (api.slack.com/apps)
+   - App name: `{Agent Name} - {Company}` (e.g., "Max - Acme Corp")
+   - Same scopes and events as client Slack app (see Phase 2.3)
+   - Socket mode enabled
+2. Create `#client-{agent-name}` channel in Atlas workspace
+3. Install app to Atlas workspace → save Bot Token and App Token
+4. Add as second channel adapter:
+   ```bash
+   sg docker -c "docker compose run --rm openclaw-cli channels add --channel slack"
+   # Enter Atlas workspace bot token + app token
+   ```
+5. Restart gateway:
+   ```bash
+   sg docker -c "docker compose restart openclaw-gateway"
+   ```
+
+> After adding the adapter, update `ATLAS_SLACK_CHANNEL_ID` in the intake file and re-run
+> `generate-config.sh` + `register-crons.sh` to enable the Atlas Health Check and Security Audit
+> cron jobs. Without this channel ID, both ops skills are skipped during cron registration.
+
+**Two ops skills route to this channel automatically:**
+- **Atlas Health Check** (6am) — cron status, DB health, memory usage, workspace integrity
+- **Security Audit** (5am) — secrets permissions, credential scan, gateway auth, injection detection
+
+**SLA:** Business hours only. All client issues acknowledged within 24 hours. Clients submit bugs/requests via the ticketing system (not Atlas Slack). Atlas Slack is for internal ops monitoring only.
+
 ### Verification Checklist
 - [ ] Agent responds to DM with correct persona
-- [ ] Channel adapter connected (`openclaw status` equivalent)
+- [ ] Client channel adapter connected
+- [ ] Atlas Slack adapter connected (agent can post to `#client-{name}`)
 - [ ] Cron jobs registered (`openclaw cron list` — check job count matches enabled skills)
+- [ ] Atlas ops skills enabled (health check + security audit in cron list, targeting atlas channel)
 
 ---
 
@@ -429,34 +506,54 @@ sg docker -c "docker compose exec openclaw-gateway openclaw cron run <job-id>"
 
 ## Phase 6: Dashboard Access
 
-**Goal:** Executive Dashboard live, authenticated, and accessible.
+**Goal:** Executive Dashboard live, authenticated, and accessible at a clean URL.
 
 **Owner:** Paolo
 
-**Duration:** 10 minutes
+**Duration:** 10-15 minutes
+
+> **Architecture:** Dashboard runs on the host (not in container) and reads the bind-mounted
+> workspace. Caddy reverse proxy provides subdomain routing with auto-SSL via Let's Encrypt.
+> Each client gets: `{agent-name}.vps1.dashboard.atlasassistants.com`
+
+### 6.1 Run `setup-dashboard.sh`
 
 ```bash
-# Run from the deployment VPS (not inside container — needs host-level systemd + Tailscale)
-OPENCLAW_WORKSPACE=~/clients/<agent-name>/openclaw-home/.openclaw/workspace \
-  bash ~/atlas-ea-agent/deploy/setup-dashboard.sh \
+# Run from the deployment VPS (not inside container)
+bash ~/atlas-ea-agent/deploy/setup-dashboard.sh \
   ~/clients/<agent-name>/openclaw-home/.openclaw/workspace \
-  <dashboard-port>
+  <dashboard-port> \
+  <agent-name>
 ```
 
 > Dashboard port is printed by `deploy-client.sh` (e.g., 19102 for first agent).
 
 **What this does:**
-1. Configures Auth.js (generates `NEXTAUTH_SECRET`, prompts for Google OAuth creds + allowed emails)
-2. Sets up Tailscale Funnel for public HTTPS access
-3. Rebuilds dashboard with auth config
-4. Creates systemd service (auto-start, restart on failure)
+1. Rebuilds native bindings on host (`npm rebuild better-sqlite3`)
+2. Configures Auth.js (generates `NEXTAUTH_SECRET`, prompts for Google OAuth creds + allowed emails)
+3. Sets `NEXTAUTH_URL=https://{agent-name}.vps1.dashboard.atlasassistants.com`
+4. Sets `WORKSPACE_PATH` to bind-mounted workspace on host
+5. Creates systemd service (auto-start, restart on failure, binds to `127.0.0.1:<port>`)
+6. Generates Caddy config snippet and reloads Caddy
 
-**Post-setup:**
-- Add redirect URI to Google OAuth client: `https://<funnel-url>/api/auth/callback/google`
-- Test login from a non-VPS device
-- Verify only allowlisted emails can sign in
+### 6.2 Caddy Config (auto-generated)
 
-> **⚠️ Dashboard setup for Docker-deployed agents pending** — `setup-dashboard.sh` tested for bare-metal only. May need adjustments for containerized workspace paths.
+Written to `/etc/caddy/clients/{agent-name}.caddy`:
+```
+{agent-name}.vps1.dashboard.atlasassistants.com {
+    reverse_proxy localhost:{dashboard-port}
+}
+```
+
+Caddy auto-provisions a Let's Encrypt cert for the subdomain on first request.
+
+### 6.3 Post-Setup
+
+1. Add redirect URI to Google OAuth client:
+   `https://{agent-name}.vps1.dashboard.atlasassistants.com/api/auth/callback/google`
+2. Test login from a non-VPS device
+3. Verify only allowlisted emails can sign in
+4. Verify dashboard shows client branding (company name, agent name)
 
 ### Verification Checklist
 - [ ] Dashboard loads at Funnel URL
@@ -658,7 +755,7 @@ Hi [Name],
 - "Add a task: [description]" to create tasks
 
 📊 Executive Dashboard:
-- [Funnel URL]
+- [Dashboard URL]
 
 📞 Support:
 - Day 3 check-in: [date/time]
@@ -691,12 +788,16 @@ Hi [Name],
 | 2 | `CLIENT_` prefixed env vars | Avoids conflicts with host OpenClaw environment variables. |
 | 3 | Model config stays manual | Requires API key input — can't be automated safely. |
 | 4 | Channel app creation stays manual | Each client needs their own Slack app / Telegram bot. |
-| 5 | Tailscale Funnel for dashboard | Auto-SSL, no open ports, no extra software. |
+| 5 | Caddy reverse proxy for dashboard | Subdomain routing (`{name}.vps1.dashboard.atlasassistants.com`), auto-SSL via Let's Encrypt, scales to dozens of clients per VPS. Replaces Tailscale Funnel (port limits, odd URLs). |
 | 6 | Auth.js for dashboard auth | Google OAuth + email allowlist. Simple, secure. |
 | 7 | Official OpenClaw Docker image | No custom Dockerfiles — pin version tags for stability. |
 | 8 | Host bind mounts for persistence | Data survives container restart + image upgrade. |
 | 9 | Automated cron via `register-crons.sh` | `openclaw cron add` CLI with IANA `--tz` flag. No manual step, DST handled automatically. Replaces `cron-config.json`. |
 | 10 | Per-skill `skill.json` metadata | Schedule defaults, delivery, session type alongside each SKILL.md. Adding a skill = adding a folder. |
+| 11 | Split config defaults (security + features) | Security config rarely changes (deny list, sandbox). Features config evolves with OpenClaw releases (memory, compaction, heartbeat). Separate files for clean auditing. |
+| 12 | Haiku for heartbeat | Lightweight background work — optimizes cost for clients. |
+| 13 | Atlas monitoring via existing workspace | Per-client Slack app (isolated) in Atlas workspace. Dedicated health check cron → `#client-{name}`. No routing framework — simple. |
+| 14 | Business hours SLA, 24hr response | Client bugs/requests via separate ticketing system. Atlas Slack is internal ops only. |
 
 ---
 
@@ -713,4 +814,4 @@ Hi [Name],
 
 ---
 
-*This playbook is our deployment standard. Cron registration is fully automated (v3.1). Items marked ⚠️ pending will be updated after channel/dashboard validation.*
+*This playbook is our deployment standard (v3.2). Cron registration fully automated. Dashboard via Caddy reverse proxy. Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*

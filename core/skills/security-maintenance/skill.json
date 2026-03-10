@@ -1,0 +1,22 @@
+{
+  "id": "security-maintenance",
+  "name": "Security Audit",
+  "description": "Daily security checks — system updates, failed logins, open ports, secrets permissions, credential exposure scan. Reports to Atlas team.",
+  "category": "ops",
+  "session": "isolated",
+  "payload_kind": "agentTurn",
+  "default_schedule": {
+    "cron": "0 5 * * 1-5",
+    "note": "5am local, weekdays — runs before health check"
+  },
+  "delivery": {
+    "target": "atlas",
+    "mode": "announce"
+  },
+  "model_tier": "standard",
+  "timeout_seconds": 180,
+  "integrations": [],
+  "client_facing": false,
+  "enabled_by_default": true,
+  "intake_flag": "SKILL_SECURITY"
+}

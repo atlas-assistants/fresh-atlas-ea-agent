@@ -25,6 +25,7 @@
 
   "ATLAS_SUPPORT_NAME": "Colin Pal",
   "ATLAS_SUPPORT_CHANNEL_ID": "U0ZZZZZZZZZZ",
+  "ATLAS_SLACK_CHANNEL_ID": "",
 
   "EXECUTIVE_PERMISSION_TIER": "T1",
   "EA_PERMISSION_TIER": "T2",
@@ -47,6 +48,8 @@
   "GOOGLE_OAUTH_ENABLED": true,
   "FATHOM_ENABLED": false,
   "ZAPIER_MCP_ENABLED": false,
+  "OPENAI_API_KEY": "",
+  "BRAVE_API_KEY": "",
 
   "PREMIUM_MODEL": "anthropic/claude-sonnet-4-6",
   "STANDARD_MODEL": "anthropic/claude-sonnet-4-6",
@@ -57,6 +60,8 @@
   "SKILL_MEETING_PREP": true,
   "SKILL_MEETING_DEBRIEF": false,
   "SKILL_WEEKLY_REVIEW": true,
+  "SKILL_ATLAS_HEALTH": true,
+  "SKILL_SECURITY": true,
 
   "SOD_LOCAL_TIME": "07:00",
   "EOD_LOCAL_TIME": "16:00",

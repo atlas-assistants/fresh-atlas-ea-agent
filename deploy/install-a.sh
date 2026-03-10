@@ -166,7 +166,7 @@ echo "  ✓ Second brain ready"
 # ──────────────────────────────────────
 echo "▸ Phase 7: Installing Executive Dashboard..."
 
-DASHBOARD_SRC="$PACKAGE_DIR/mission-control/local"
+DASHBOARD_SRC="$PACKAGE_DIR/executive-dashboard/local"
 DASHBOARD_DEST="$WORKSPACE/executive-dashboard"
 
 if [ -d "$DASHBOARD_DEST/src" ] && [ "$FORCE" = false ]; then

@@ -8,7 +8,10 @@
 |------|------|-----------|-------|
 | [EXECUTIVE_NAME] | [EXECUTIVE_ROLE] | — | Executive / primary user |
 | [EA_NAME] | Executive Assistant | [EXECUTIVE_FIRST_NAME] | Day-to-day operations partner |
-| [TEAM_MEMBER_1] | [ROLE] | [REPORTS_TO] | [NOTES] |
+
+## Team Context
+
+[TEAM_CONTEXT]
 
 ---
 

@@ -6,6 +6,7 @@
 - **Role:** [EXECUTIVE_ROLE], [COMPANY_NAME]
 - **Location:** [EXECUTIVE_LOCATION]
 - **Timezone:** [EXECUTIVE_TIMEZONE]
+- **Working hours:** [WORKING_HOURS_START] – [WORKING_HOURS_END] local time
 
 ---
 

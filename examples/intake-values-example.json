@@ -9,12 +9,16 @@
   "EXECUTIVE_DECISION_STYLE": "Likes options with clear trade-offs",
   "EXECUTIVE_CHANNEL_ID": "U0XXXXXXXXXX",
   "EXECUTIVE_CONTACT": "@john",
+  "HANDS_ON_PREFERENCE": "occasional",
+  "WORKING_HOURS_START": "08:00",
+  "WORKING_HOURS_END": "17:00",
 
   "COMPANY_NAME": "Acme Corp",
   "COMPANY_DESCRIPTION": "B2B SaaS platform for supply chain management",
   "COMPANY_BRIEF_DESCRIPTION": "B2B SaaS → supply chain optimization",
   "COMPANY_WEBSITE": "acmecorp.com",
   "COMPANY_MISSION": "Make supply chains invisible",
+  "TEAM_CONTEXT": "Maria Lopez (VP Engineering, reports to John) — leads product dev team of 8. Tom Chen (VP Sales, reports to John) — manages enterprise pipeline. Sarah Kim (Head of Marketing, reports to John) — brand and demand gen.",
 
   "AGENT_NAME": "Max",
 
@@ -44,10 +48,12 @@
 
   "PRIMARY_CHANNEL": "slack",
   "GROUP_DM_CHANNEL_ID": "C0XXXXXXXXXX",
+  "INTEGRATIONS_USED": ["google-workspace", "fathom", "slack"],
 
   "GOOGLE_OAUTH_ENABLED": true,
-  "FATHOM_ENABLED": false,
+  "FATHOM_ENABLED": true,
   "ZAPIER_MCP_ENABLED": false,
+  "ANTHROPIC_API_KEY": "",
   "OPENAI_API_KEY": "",
   "BRAVE_API_KEY": "",
 

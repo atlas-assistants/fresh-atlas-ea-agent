@@ -73,6 +73,20 @@ echo ""
 echo "  Replaced: $REPLACED tokens"
 echo "  Skipped (no matches): $SKIPPED"
 
+# ── Special handling: TEAM_CONTEXT (multi-line safe) ──
+# The Phase 1 sed loop can't handle multi-line values safely.
+# TEAM_CONTEXT is free text from the client describing their team.
+TEAM_CONTEXT=$(jq -r '.TEAM_CONTEXT // ""' "$INTAKE_FILE")
+if [ -n "$TEAM_CONTEXT" ]; then
+    for tf in "$WORKSPACE"/second-brain/TEAM.md "$WORKSPACE"/TEAM.md; do
+        [ -f "$tf" ] || continue
+        if grep -q '\[TEAM_CONTEXT\]' "$tf"; then
+            awk -v replacement="$TEAM_CONTEXT" '{gsub(/\[TEAM_CONTEXT\]/, replacement); print}' "$tf" > "${tf}.tmp" && mv "${tf}.tmp" "$tf"
+            echo "  ✓ [TEAM_CONTEXT] → (team context injected) in $(basename "$tf")"
+        fi
+    done
+fi
+
 # ──────────────────────────────────────
 # Phase 1b: Dashboard & Schema Token Replacement
 # ──────────────────────────────────────

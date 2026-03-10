@@ -3,7 +3,7 @@
 > Internal Atlas team playbook for deploying an AI Executive Assistant to a client.
 > Docker-based pipeline: Intake Form → `deploy-client.sh` → Manual Config → Go-Live.
 
-*Version: 3.2.0 | Updated: 2026-03-09*
+*Version: 3.3.0 | Updated: 2026-03-10*
 
 ---
 
@@ -11,7 +11,7 @@
 
 | Phase | Owner | Duration | Automated? |
 |-------|-------|----------|------------|
-| 0. Intake & Context Extraction | Colin + Client | 30-45 min | Manual (guided call) |
+| 0. Intake & Context Extraction | Colin + Client | Async (client self-serve) | Intake web app |
 | 1. Internal Prep | Russ (validate) | 15 min | Checklist |
 | 2. Infrastructure | Paolo | 15-20 min | Mostly manual |
 | 3. Deploy Agent | Paolo | 10-15 min | **`deploy-client.sh`** |
@@ -45,20 +45,97 @@
 
 **Goal:** Collect everything needed to deploy the agent. No follow-up data-chasing.
 
-**Who:** Colin (sales) + Client (executive) + Client's EA (if assigned)
+**Duration:** Async — client fills out intake form on their own time.
 
-**Duration:** 30-45 minutes
+### Current Process (Existing Clients)
 
-### Discovery Call Question Script
+1. Client applies via waitlist
+2. Colin cherry-picks clients to onboard
+3. Colin sends client the intake app URL with instructions
+4. Client fills out the 8-section form at their own pace
+5. Client clicks "Submit to Atlas" when done
+6. Colin reviews in admin dashboard, fills admin-only fields, exports `intake-values.json`
 
-Use as a guided conversation, not an interrogation. Fill the intake form as you go.
+> **No discovery call needed for existing clients.** The intake form is self-serve.
+> When we go external, Phase 0 will include a sales call before sending the intake form.
+
+### Intake Web App
+
+**URL:** https://agent-deployment-intake.vercel.app
+
+**Two-step flow:**
+1. **Client fills out** the 8-section form (Executive Profile, Company Context, Goals & Context, Name Your EA Agent, Human EA, Communication & Tools, AI Model & Billing, Skills & Schedule). The app auto-saves progress and validates required fields. Client clicks "Submit to Atlas" when done.
+2. **Atlas admin reviews** at `/admin` — sees client data read-only, fills admin-only fields (Atlas Support, Permission Tiers, Group DM Channel ID), then clicks "Export" to generate `intake-values.json` for `deploy-client.sh`.
+
+The client can also pre-fill fields from uploaded documents (PDF/DOCX/MD/TXT) via Claude extraction.
+
+**What's client-facing vs admin-only:**
+- Client provides: executive profile, company context, goals, agent name, EA info, communication platform + tools, AI model choice, API keys (Anthropic, OpenAI, Brave), skill preferences + schedule
+- Admin fills: Atlas Support details, Permission Tiers (informed by client's hands-on preference), Group DM Channel ID (after Slack app install), deployment notes
+
+### Permission Tiers
+
+The intake form asks the client: "How would you like to manage your EA agent?" Their answer informs the permission tier, which Colin finalizes in the admin panel before export.
+
+| Client's Answer | Maps To | Tier Name | Meaning |
+|----------------|---------|-----------|---------|
+| "Set it and forget it" | **T1** | Operator | Atlas handles all updates and customizations |
+| "Occasional tweaks" | **T1** | Operator | Client requests changes through Atlas (default) |
+| "I'm AI-savvy" | **T2** | Manager | Client can customize and configure their agent directly |
+| *(Atlas only)* | **T3** | Admin | Full system access — Atlas team only |
+
+**Defaults:** Executive = `T1`, EA = `T2`, Atlas = always `T3`.
+**Rule of thumb:** When unsure, assign the lower tier. Upgrading is easy; breaking things is not.
+
+Common combinations:
+| Scenario | Client | EA | Use Case |
+|----------|--------|-----|----------|
+| Standard | T1 | T2 | Most common. Client focuses on outcomes, EA handles config. |
+| Hands-off | T1 | T1 | Both prefer Atlas to manage everything. |
+| Power user | T2 | T2 | Technical client wants to customize alongside EA. |
+| Founder/builder | T2 | T1 | Technical founder with less technical EA. |
+
+See `docs/permission-tier-system.md` for full tier definitions and upgrade process.
+
+### Post-Submission Deliverables
+
+| Item | Owner | Deadline |
+|------|-------|----------|
+| Admin review + export `intake-values.json` | Colin | Within 24 hours of submission |
+| Internal handoff to Russ for validation | Colin | Same day as export |
+| Client confirmation email with next steps | Colin | Same day |
+
+### Intake Form → `intake-values.json`
+
+See `examples/intake-values-example.json` for the full example. Field sources:
+
+| Intake Section | Source |
+|----------------|--------|
+| `EXECUTIVE_*`, `HANDS_ON_PREFERENCE`, `WORKING_HOURS_*` | Client: Executive Profile |
+| `COMPANY_*`, `TEAM_CONTEXT` | Client: Company Context |
+| `AGENT_NAME` | Client: Name Your EA Agent |
+| `GOAL_*`, `CHALLENGE_*`, `PROJECT_*` | Client: Goals & Context |
+| `EA_*` (name, timezone) | Client: Human EA |
+| `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID` | Admin: manual config (after group DM setup) |
+| `PRIMARY_CHANNEL`, `INTEGRATIONS_USED` | Client: Communication & Tools |
+| `PREMIUM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `BRAVE_API_KEY` | Client: AI Model & Billing |
+| `SKILL_*`, `*_LOCAL_TIME` | Client: Skills & Schedule |
+| `EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER` | Admin: set in admin panel (informed by client's hands-on preference) |
+| `ATLAS_SUPPORT_*`, `ATLAS_SLACK_CHANNEL_ID` | Admin: Atlas Support fields |
+
+### Discovery Call Script (Future — External Sales)
+
+> **Not used for existing clients.** Kept here for when Atlas goes to market externally.
+> In the external flow: sales call → send intake form → client fills out → admin review → deploy.
+
+<details>
+<summary>Click to expand discovery call question script</summary>
 
 **Executive Profile:**
 - "What's your full name and title?"
 - "Where are you based? What timezone?"
 - "How do you prefer updates — bullet points, detailed summaries, or something else?"
 - "How do you make decisions? Options with trade-offs, or a single recommendation?"
-- "What name would you like for your AI assistant?"
 
 **Company Context:**
 - "Give me the one-liner on what [company] does."
@@ -66,15 +143,17 @@ Use as a guided conversation, not an interrogation. Fill the intake form as you 
 - "Key people — direct reports, co-founders, board?"
 - "Website?"
 
-**Goals & Challenges:**
-- "Top 2-3 goals right now?"
+**Name Your EA Agent:**
+- "What name would you like for your EA agent?"
+
+**Goals & Context:**
+- "What do you want to achieve in the next 90 days?"
 - "Biggest time drain that shouldn't be?"
 - "Key projects underway?"
 
 **Human EA:**
-- "Who's your EA? Name and timezone?"
-- "How do they currently communicate with you?"
-- "What does the EA handle that the AI might help with?"
+- "Do you have a human EA who will also interact with the agent?"
+- "If so — name and timezone?"
 
 **Tools & Integrations:**
 - "Google Workspace (Calendar + Gmail)?" *(required for most skills)*
@@ -87,61 +166,7 @@ Use as a guided conversation, not an interrogation. Fill the intake form as you 
 - "End of day wrap at [4pm their time]?"
 - "Weekends or strictly weekdays?"
 
-**Permission Level** *(assessed by Colin, not asked directly)*
-Based on the conversation, determine each user's AI comfort level:
-
-| Tier | Name | Executive Signal | EA Signal |
-|------|------|-----------------|-----------|
-| **T1** | Operator | "Just make it work," focuses on outcomes, not interested in how the agent is configured | EA is task-focused, prefers Atlas to manage the agent |
-| **T2** | Manager | Asks about customization, wants to modify skills and automations, comfortable directing the agent to change its behavior | EA has used AI tools, wants to create/modify skills and manage crons |
-| **T3** | Admin | Rare — wants full system access. Requires sign-off from Colin. | N/A (Atlas only) |
-
-**Defaults:** Executive = `T1`, EA = `T2`, Atlas = always `T3`.
-**Rule of thumb:** When unsure, assign the lower tier. Upgrading is easy; breaking things is not.
-
-Set `EXECUTIVE_PERMISSION_TIER` and `EA_PERMISSION_TIER` in `intake-values.json`.
-
-Common combinations:
-| Scenario | Client | EA | Use Case |
-|----------|--------|-----|----------|
-| Standard | T1 | T2 | Most common. Client focuses on outcomes, EA handles config. |
-| Hands-off | T1 | T1 | Both prefer Atlas to manage everything. |
-| Power user | T2 | T2 | Technical client wants to customize alongside EA. |
-| Founder/builder | T2 | T1 | Technical founder with less technical EA. |
-
-See `docs/permission-tier-system.md` for full tier definitions and upgrade process.
-
-### Intake Web App
-
-**URL:** https://agent-deployment-intake.vercel.app
-
-Colin creates an account for the client during the discovery call. The client (or Colin on their behalf) fills out the 11-section form. The app auto-saves progress and validates required fields. When complete, export `intake-values.json` from the Review page — this file feeds directly into `deploy-client.sh`.
-
-The app can also pre-fill fields from uploaded documents (PDF/DOCX/MD/TXT) via Claude extraction.
-
-### Post-Call Deliverables
-
-| Item | Owner | Deadline |
-|------|-------|----------|
-| Completed intake form (or `intake-values.json` exported) | Colin | Same day |
-| Internal handoff to Russ for validation | Colin | Same day |
-| Client confirmation email with next steps | Colin | Same day |
-
-### Intake Form → `intake-values.json`
-
-See `examples/intake-values-example.json` for the full example. The discovery call maps to:
-
-| Intake Section | Discovery Call Section |
-|----------------|----------------------|
-| `EXECUTIVE_*` | Executive Profile |
-| `COMPANY_*` | Company Context |
-| `AGENT_NAME` | Executive Profile ("what name?") |
-| `EA_*` | Human EA |
-| `GOAL_*`, `CHALLENGE_*` | Goals & Challenges |
-| `PRIMARY_CHANNEL` | Tools & Integrations |
-| `*_ENABLED` | Tools & Integrations |
-| `*_LOCAL_TIME` | Schedule Preferences (local times, IANA timezone handles conversion) |
-| `EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER` | Permission Level (assessed by Colin) |
+</details>
 
 ---
 
@@ -158,14 +183,15 @@ See `examples/intake-values-example.json` for the full example. The discovery ca
 - [ ] `intake-values.json` exported from [intake app](https://agent-deployment-intake.vercel.app) — all required fields filled
 - [ ] Executive profile, company context, goals — no blanks
 - [ ] Schedule preferences use local times + IANA timezone (`EXECUTIVE_TIMEZONE_IANA`)
-- [ ] Permission tiers set (`EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`) — defaults: exec=T1, EA=T2
+- [ ] Permission tiers set in admin panel (`EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`) — defaults: exec=T1, EA=T2
 - [ ] Channel decision confirmed (Slack / Telegram / WhatsApp / Discord)
 - [ ] If Slack: client workspace admin available to approve bot installation
 - [ ] If Fathom: client has API key ready
+- [ ] Anthropic API key provided by client (check `intake-values.json`)
 
 ### Checklist (Paolo confirms)
 
-- [ ] Anthropic API key ready (Atlas-managed or client-provided)
+- [ ] If client flagged `API_KEY_HELP_REQUESTED`: Colin has followed up
 - [ ] Deployment VPS has capacity (~400MB RAM + ~800MB disk per agent)
 - [ ] Deployment time block available (2 hours)
 
@@ -347,9 +373,9 @@ Two JSON files are deep-merged into `openclaw.json` after `openclaw setup`:
 - `commands` — native commands and skills auto-enabled
 - `hooks.internal` — boot-md, bootstrap-extra-files, session-memory enabled
 
-**Optional keys from intake (conditional):**
-- `BRAVE_API_KEY` → `tools.web.search.apiKey` (Atlas-managed, enables Brave Search API)
-- `OPENAI_API_KEY` → `agents.defaults.memorySearch.embedding` (enables vector embeddings for hybrid memory search; falls back to keyword search without it)
+**Optional keys from intake (conditional, client-provided):**
+- `BRAVE_API_KEY` → `tools.web.search.apiKey` (client-provided, optional — enables Brave Search API for real-time web search)
+- `OPENAI_API_KEY` → `agents.defaults.memorySearch.embedding` (client-provided, recommended — enables vector embeddings for hybrid memory search; falls back to keyword search without it)
 
 ---
 
@@ -814,4 +840,4 @@ Hi [Name],
 
 ---
 
-*This playbook is our deployment standard (v3.2). Cron registration fully automated. Dashboard via Caddy reverse proxy. Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*
+*This playbook is our deployment standard (v3.3). Intake form v2: 8-section client form → admin review → export. Cron registration fully automated. Dashboard via Caddy reverse proxy. Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*

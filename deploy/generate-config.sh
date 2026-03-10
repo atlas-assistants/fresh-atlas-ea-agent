@@ -331,7 +331,7 @@ for SKILL_JSON in "${SKILL_JSONS[@]}"; do
                 CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
                 JOB_CRON="$OM $OH $CRON_TAIL"
                 ;;
-            eod-report)
+            end-of-day-report)
                 OH=$(parse_hour "$EOD_TIME"); OM=$(parse_min "$EOD_TIME")
                 CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
                 JOB_CRON="$OM $OH $CRON_TAIL"

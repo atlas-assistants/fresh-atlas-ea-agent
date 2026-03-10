@@ -435,7 +435,7 @@ if [ -f "$REGISTER_SCRIPT" ]; then
 
     # Verify
     JOB_COUNT=$(docker compose exec -T openclaw-gateway \
-        openclaw cron list --json 2>/dev/null | jq length 2>/dev/null || echo "?")
+        openclaw cron list --json 2>/dev/null | jq '.total // (.jobs | length)' 2>/dev/null || echo "?")
     echo "  ✓ Registered $JOB_COUNT cron jobs"
 else
     echo "  ⚠ No register-crons.sh found — skipping cron registration"

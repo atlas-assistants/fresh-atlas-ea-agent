@@ -3,8 +3,9 @@
   "theme": "mint",
   "name": "Atlas EA Agent",
   "colors": {
-    "primary": "#2563EB",
-    "dark": "#1E40AF"
+    "primary": "#B675F5",
+    "light": "#5C70FF",
+    "dark": "#B675F5"
   },
   "favicon": "/images/favicon.png",
   "navbar": {

@@ -7,33 +7,42 @@ description: What data your agent can access and how it's protected
 
 | Integration | Access Level | What It Does |
 |-------------|-------------|-------------|
-| Google Calendar | Read-only | Reads events for briefings and scheduling |
-| Gmail | Read-only | Reads emails for triage and context |
+| Google Calendar | Read-only | Reads events for briefings and meeting prep |
+| Gmail | Read-only | Reads and categorizes emails for triage |
 | Fathom | Read-only | Pulls meeting transcripts for debriefs |
-| Slack/Discord | Read + Write | Reads your messages, sends reports and responses |
+| Slack | Read + Write | Reads your messages, sends reports and responses |
+
+<Note>
+Your agent has **read-only** access to your calendar and email. It cannot send emails, create calendar events, or modify your inbox — it can only read and categorize.
+</Note>
 
 ## What's Stored
 
 - **Task and project data** — Stored in your private database
-- **Meeting summaries** — Processed and stored (not raw transcripts)
-- **People context** — Relationship notes, commitments, and preferences
+- **Meeting summaries** — Processed debriefs and action items (not raw transcripts)
+- **People context** — Relationship notes, commitments, and communication preferences
 - **Your preferences** — Communication style, report format, priorities
-- **Session memory** — Daily activity logs (auto-archived)
+- **Session memory** — Daily activity logs, automatically archived over time
+- **Email classifications** — Labels and summaries only, not full email content
 
 ## What's NOT Stored
 
-- Raw email content (only summaries)
-- Calendar event details beyond what's needed for briefings
+- Raw email bodies (only summaries and classifications are kept)
+- Full meeting transcripts (only structured debriefs)
 - Passwords, financial credentials, or sensitive PII
 - Data from other people's accounts
 
 ## Security Measures
 
-- All data is stored on private, isolated infrastructure
-- Each agent runs in its own Docker container with no access to other clients
-- External actions (sending messages, modifying data) require explicit confirmation
-- Security audits run daily to check for anomalies
-- Prompt injection defenses are built into the agent's core
+- Each agent runs on a **private, isolated VPS** — your data never shares infrastructure with other clients
+- External actions (sending messages, contacting people) require **explicit confirmation**
+- Automated security audits run daily to check for anomalies and unauthorized access
+- All communication happens over **encrypted channels** on a private network
+- The agent's access is scoped to specific integrations — it cannot browse the web on your behalf or access systems it hasn't been connected to
+
+## Your EA's Access
+
+If you have a human EA working alongside the agent, they have their own access level with appropriate permissions. Your EA can manage tasks, adjust the agent's schedule, and review reports — but cannot change security settings or authorize external actions on your behalf without your confirmation.
 
 <Note>
 Your agent will never share your data with other clients, use it for training, or expose it to third parties.

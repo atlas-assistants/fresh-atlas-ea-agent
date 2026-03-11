@@ -7,26 +7,40 @@ Your agent handles both sides of the meeting lifecycle — preparation beforehan
 
 ## Meeting Prep
 
-Before your meetings, the agent prepares a briefing that includes:
+Each afternoon, your agent scans **tomorrow's calendar** and prepares a briefing for each meeting. This means you start each day already prepped.
 
-- **Attendee profiles** — Who's in the meeting, their role, your relationship history
-- **Recent context** — Last meeting notes, open commitments, recent email threads
-- **Agenda items** — Suggested talking points based on context
-- **Your goals** — What you want to accomplish in this meeting
+Each brief includes:
 
-Meeting prep runs on a schedule (typically early morning) and delivers briefings for all of today's meetings.
+- **Attendee profiles** — Who's in the meeting, their role, and your relationship history
+- **Recent context** — Last meeting notes, open commitments, and relevant email threads
+- **Meeting classification** — Whether it's a client meeting, internal 1:1, team sync, or external call
+- **Suggested talking points** — Based on context from past interactions and open tasks
+
+### Meeting Types
+
+Your agent classifies meetings automatically:
+
+| Type | How It's Identified |
+|------|-------------------|
+| **Client meeting** | Attendee matches a client record, or `[Client]` prefix in title |
+| **Internal 1:1** | Only internal team members, 2 people |
+| **Team meeting** | Only internal team members, 3+ people |
+| **External** | Attendees don't match internal or client records |
+
+Each type gets a tailored brief — client meetings include account context, 1:1s include recent discussion history, and external meetings surface relationship background.
 
 ## Meeting Debriefs
 
-After recorded meetings (via Fathom), the agent generates a debrief containing:
+After recorded meetings (via Fathom), your agent automatically generates a debrief containing:
 
 - **Summary** — What was discussed
 - **Key decisions** — What was agreed upon
-- **Action items** — Commitments made, with owners
-- **Follow-ups** — Tasks created automatically from the meeting
+- **Action items** — Commitments made, with owners and due dates
+- **People insights** — Notable context about attendees for future reference
+- **Auto-created tasks** — Action items assigned to you are added to your task board automatically
 
-Debriefs are stored in your database and searchable through chat or the dashboard.
+Debriefs are stored in your meetings database, searchable through chat, and referenced in future meeting prep for the same attendees.
 
 <Note>
-Meeting debriefs require a Fathom integration. If Fathom isn't configured, you can still ask your agent to capture meeting notes manually.
+Meeting debriefs require a Fathom integration for automatic processing. If Fathom isn't configured, you can still ask your agent to capture meeting notes manually.
 </Note>

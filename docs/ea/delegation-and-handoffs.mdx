@@ -1,17 +1,19 @@
 ---
 title: Delegation & Handoffs
-description: What the agent handles vs. what you handle
+description: What the agent handles vs. what you handle, and how to hand off between you
 ---
 
-You and the agent split the work based on strengths — the agent handles automated, repeatable workflows while you handle work that requires human judgment and relationships.
+You and the agent split the work based on strengths. The general rule: **if it's structured and repeatable, the agent handles it. If it requires judgment, relationships, or real-world coordination, you handle it.**
 
 ## Agent Handles
 
-- Scheduled reports (SOD, EOD, Weekly Review)
+- Scheduled reports (Start of Day, End of Day, Weekly Review)
 - Email categorization and triage
-- Meeting prep documents and post-meeting debriefs
-- Task status tracking and reminders
+- Meeting prep documents with attendee context and talking points
+- Post-meeting debriefs with decisions, action items, and people notes
+- Task status tracking, reminders, and deadline alerts
 - Information retrieval and synthesis from calendar, email, and meeting history
+- Memory — tracking commitments, preferences, and follow-ups across conversations
 
 ## You Handle
 
@@ -21,21 +23,58 @@ You and the agent split the work based on strengths — the agent handles automa
 - Vendor negotiations and relationship management
 - Physical or in-person coordination
 - Reviewing and quality-checking agent outputs
+- Adding context from offline conversations, phone calls, and things the agent can't see
+- Escalation decisions — what needs the executive's attention vs. what you can handle
 
-## Handoff Patterns
+## How Handoffs Work
 
-When the agent identifies something it can't handle, it flags it for you:
+### Agent → You
+
+The agent flags items it can't handle:
 
 - "This email requires a personal response — flagging for you"
-- "Scheduling conflict detected — needs human coordination"
-- "Sensitive topic — deferring to you"
+- "Scheduling conflict detected between two external meetings — needs human coordination"
+- "Sensitive topic mentioned — deferring to you"
+- Emails categorized as "Delegated" or "Follow Up" are handoffs to you
 
-Similarly, you can delegate back to the agent:
+**Your response:** Take ownership explicitly. "I'm on it" or "Assign that task to me" keeps the task board accurate and prevents the agent from following up on something you're handling.
 
-- "Track the follow-up from today's board meeting"
+### You → Agent
+
+Delegate tracking and follow-up back to the agent:
+
+- "Track the follow-up from today's board meeting — Sarah owes us the revised contract by Friday"
 - "Add this to the task list and remind the executive on Thursday"
-- "Create a task for me to book the venue by Friday"
+- "Create a task for me to book the venue by next Tuesday"
+- "Note that I spoke with the vendor — they agreed to extend the contract 90 days"
 
-## Escalation
+**The agent's response:** Creates tasks, stores context in memory, and surfaces it in future reports. You handle the action; the agent makes sure it doesn't get forgotten.
 
-When something needs the executive's decision, the agent flags it clearly and can notify them directly. See [Communication Norms](/ea/communication-norms) for how coordination works in the group chat.
+### Executive → Either of You
+
+When the executive gives an instruction in the group chat:
+- If it's a task: the agent creates it and assigns an owner based on context (or asks who should own it)
+- If it's a delegation to you specifically: take ownership and confirm
+- If it's ambiguous: clarify before acting — "I'll handle the scheduling part, and the agent will track the follow-up items"
+
+## Avoiding Duplicate Work
+
+The most common issue in the first week: both you and the agent acting on the same item.
+
+**Prevention:**
+- When you take something, say so: "I've got this one"
+- When you complete something, tell the agent: "Mark the travel task as done — I booked everything"
+- Check task ownership before acting: "What tasks are assigned to me?"
+- If the agent already handled something: "I see you created a task for the vendor follow-up — I'll take ownership of it"
+
+## Escalation to the Executive
+
+When something needs the executive's decision, the agent flags it clearly and can notify them directly. Your role is to:
+
+1. Assess whether it truly needs the executive or if you can handle it
+2. Add context that helps the executive decide quickly
+3. Suggest a recommended action when possible
+
+<Tip>
+The cleanest handoffs happen when you state three things: what you're taking ownership of, what you've already done, and what still needs to happen. "I'm handling the venue booking. Already called three options. Need [executive] to confirm budget by Thursday."
+</Tip>

@@ -1,0 +1,73 @@
+---
+title: Quality Checking the Agent
+description: How to review and improve the agent's outputs
+---
+
+One of your most important roles is quality control. The agent is reliable and consistent, but it's not perfect — your human judgment catches what the AI misses.
+
+## What to Review
+
+### Daily Reports (SOD & EOD)
+- **Calendar accuracy** — Are meetings correct? Right times, right people?
+- **Email triage** — Are flagged emails actually important? Are important ones being missed?
+- **Task priorities** — Does the Top 3 focus make sense given what you know about the executive's day?
+- **Tone and length** — Is it matching the executive's preferences? Too long? Too brief?
+
+### Meeting Prep
+- **Attendee accuracy** — Right people? Correct roles and companies?
+- **Relationship context** — Is the "last discussed" section accurate? Missing anything important?
+- **Talking points** — Are they relevant? Missing obvious topics?
+- **Missing context** — Anything you know from offline conversations that should be included?
+
+### Meeting Debriefs
+- **Decision accuracy** — Did the agent correctly capture what was decided?
+- **Action items** — Are they complete? Right owners? Realistic due dates?
+- **Missing items** — Anything discussed that didn't make the summary?
+- **People insights** — Are the notes about attendees fair and accurate?
+
+### Inbox Triage
+- **Classification accuracy** — Are emails in the right categories?
+- **False positives** — Things marked "Needs Attention" that don't actually need it
+- **False negatives** — Important emails buried in "Read Only" or "Delegated"
+- **Patterns** — Recurring misclassifications that need a rule correction
+
+## How to Give Corrections
+
+Be specific. The more detail you give, the better the agent learns:
+
+<AccordionGroup>
+  <Accordion title="Good: Specific and actionable">
+    "The meeting prep for the Acme call didn't mention that they're in a contract renewal window — always include renewal dates for client meetings."
+  </Accordion>
+  <Accordion title="Less useful: Vague">
+    "The meeting prep wasn't great." (The agent doesn't know what to fix.)
+  </Accordion>
+  <Accordion title="Good: Pattern-based">
+    "You keep categorizing newsletters from TechCrunch as Read Only, but [executive] actually reads those — move them to a 'Worth Reading' label."
+  </Accordion>
+  <Accordion title="Less useful: One-off without context">
+    "Fix that email." (Which email? What's wrong?)
+  </Accordion>
+</AccordionGroup>
+
+## Building Quality Over Time
+
+The agent improves with every correction. Here's how to maximize that:
+
+1. **Correct early** — Don't wait for the executive to notice an error. If you catch it first, fix it before they see it.
+2. **Give reasons** — "This is wrong because..." helps the agent understand the pattern, not just the fix.
+3. **Establish rules** — "Always include X when Y" is more powerful than one-time corrections.
+4. **Spot patterns** — If the same mistake happens twice, create a rule. Three times, escalate to Atlas support.
+5. **Track your corrections** — Note what you've fixed so you can check if it sticks. If a correction doesn't hold, that's worth flagging.
+
+## When to Escalate
+
+Contact Atlas support when:
+- The same error keeps repeating despite corrections
+- The agent's behavior seems fundamentally wrong (not just a preference issue)
+- You notice something that seems like a security or privacy concern
+- A skill consistently produces low-quality output that corrections aren't fixing
+
+<Tip>
+Your quality checks are most valuable during the first two weeks. That's when the agent is still learning the executive's patterns and your corrections have the highest impact. After that, spot-check rather than review everything — the agent should be getting most things right.
+</Tip>

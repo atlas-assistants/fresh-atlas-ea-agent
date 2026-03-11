@@ -3,6 +3,8 @@ title: Privacy & Security
 description: What data your agent can access and how it's protected
 ---
 
+Your data security is non-negotiable. Here's exactly what your agent can access, what it stores, and how it's protected.
+
 ## Data Access
 
 | Integration | Access Level | What It Does |
@@ -18,8 +20,8 @@ Your agent has **read-only** access to your calendar and email. It cannot send e
 
 ## What's Stored
 
-- **Task and project data** — Stored in your private database
-- **Meeting summaries** — Processed debriefs and action items (not raw transcripts)
+- **Task and project data** — Your task database with full history and activity log
+- **Meeting summaries** — Processed debriefs with decisions and action items (not raw transcripts)
 - **People context** — Relationship notes, commitments, and communication preferences
 - **Your preferences** — Communication style, report format, priorities
 - **Session memory** — Daily activity logs, automatically archived over time
@@ -31,19 +33,33 @@ Your agent has **read-only** access to your calendar and email. It cannot send e
 - Full meeting transcripts (only structured debriefs)
 - Passwords, financial credentials, or sensitive PII
 - Data from other people's accounts
+- Browsing history or web activity
 
 ## Security Measures
 
-- Each agent runs on a **private, isolated VPS** — your data never shares infrastructure with other clients
-- External actions (sending messages, contacting people) require **explicit confirmation**
-- Automated security audits run daily to check for anomalies and unauthorized access
-- All communication happens over **encrypted channels** on a private network
-- The agent's access is scoped to specific integrations — it cannot browse the web on your behalf or access systems it hasn't been connected to
+- **Isolated infrastructure** — Each agent runs on a private, isolated server. Your data never shares infrastructure with other clients.
+- **Confirmation required** — The agent communicates with you and your EA via Slack. It does not send emails, make calls, or contact anyone outside your Slack workspace.
+- **Daily security audits** — Automated security checks run daily to detect anomalies and unauthorized access attempts.
+- **Encrypted communication** — All communication happens over encrypted channels on a private network.
+- **Scoped access** — The agent can only access systems it's been explicitly connected to. It cannot browse the web on your behalf or access tools that haven't been configured.
+- **Prompt injection defense** — Built-in protections against attempts to manipulate the agent through crafted messages.
 
 ## Your EA's Access
 
-If you have a human EA working alongside the agent, they have their own access level with appropriate permissions. Your EA can manage tasks, adjust the agent's schedule, and review reports — but cannot change security settings or authorize external actions on your behalf without your confirmation.
+If you have a human EA working alongside the agent, they have their own access level with appropriate permissions:
+
+- Your EA **can**: manage tasks, adjust schedules, review reports, customize skill settings, and create workflows
+- Your EA **cannot**: change security settings, modify the agent's core identity, authorize external actions on your behalf, or access other clients' data
+
+Permission tiers ensure the right level of access for each person. See [Permission Tiers](/ea/permission-tiers) for details.
+
+## Your Rights
+
+- Your data belongs to you — it is never shared with other clients or used for training
+- You can request a full export of your data at any time
+- You can request deletion of any or all stored data
+- Atlas will never access your data without your knowledge (except for technical support you've requested)
 
 <Note>
-Your agent will never share your data with other clients, use it for training, or expose it to third parties.
+Questions about data handling? Ask your agent or contact Atlas support. We take this seriously.
 </Note>

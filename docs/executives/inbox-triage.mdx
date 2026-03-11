@@ -3,45 +3,58 @@ title: Inbox Triage
 description: How your agent categorizes and prioritizes your email
 ---
 
-Your agent reads your Gmail inbox and categorizes every message into a structured label system so you see what matters first.
+Your agent reads your Gmail inbox and categorizes every message into a structured label system — so you see what matters first without wading through noise.
 
 ## How It Works
 
-Inbox triage runs **twice daily** (morning and afternoon) and:
+Inbox triage runs **twice daily** (morning and afternoon):
 
 1. Scans new messages from your inbox
-2. Classifies each email using pattern matching and judgment
+2. Classifies each email using pattern matching and contextual judgment
 3. Applies the appropriate Gmail label automatically
 4. Writes a log that your morning briefing and end-of-day report reference
 
-You don't receive a separate triage notification — the results flow into your daily reports. Emails labeled "Needs Attention" appear in your Start of Day briefing.
+You don't receive a separate triage notification — the results flow into your daily reports. Emails labeled "Needs Attention" appear prominently in your Start of Day briefing.
 
 ## Your Label System
 
-During onboarding, a label system is configured in your Gmail to match how you work. A typical setup includes categories like:
+During onboarding, a label system is configured in your Gmail to match how you work. A typical setup includes:
 
-- **Needs Attention** — Requires your personal response or decision
-- **Follow Up** — Needs a response, but your EA can handle it
-- **Delegated** — Routed to your EA to handle directly
-- **Read Only** — FYI items, newsletters, no action needed
-- **Waiting For** — You're waiting on someone else's response
-- **Receipts & Finances** — Invoices, receipts, financial notifications
+| Label | What It Means |
+|-------|-------------|
+| **Needs Attention** | Requires your personal response or decision — can't be delegated |
+| **Follow Up** | Needs a response, but your EA can draft or handle it |
+| **Delegated** | Routed to your EA to handle directly |
+| **Read Only** | FYI items, newsletters, updates — no action needed |
+| **Waiting For** | You're waiting on someone else's response |
+| **Receipts & Finances** | Invoices, receipts, financial notifications |
 
 Additional labels can be added for tools you use (task management notifications, calendar invites, specific business platforms). The system is customized to your workflow during setup.
 
-Labels are applied directly in Gmail, so you see them whether you check email in your inbox or through the agent's reports.
+Labels are applied directly in Gmail, so you see them whether you check email in your inbox app or through the agent's reports.
 
 ## How Classification Works
 
 The agent uses a two-step process:
 
-1. **Pattern matching** — Known senders and subject patterns are classified automatically with high confidence (e.g., calendar invites, receipts from known vendors)
-2. **Judgment-based** — Ambiguous emails are evaluated based on content, sender relationship, and urgency
+1. **Pattern matching** — Known senders and subject patterns are classified automatically with high confidence (e.g., calendar invites always go to Read Only, receipts from known vendors go to Receipts & Finances)
+2. **Contextual judgment** — Ambiguous emails are evaluated based on content, sender relationship, urgency, and relevance to your active projects
 
-When the agent isn't confident, emails default to "Delegated" so your EA can review them.
+When the agent isn't confident, emails default to "Delegated" so your EA can review and reclassify them. Over time, your corrections teach the agent to get it right.
+
+## Giving Feedback
+
+If an email is miscategorized, tell your agent:
+
+- "That email from Mike isn't a receipt — it's a partnership inquiry. Should be Needs Attention."
+- "Anything from the board should always be Needs Attention."
+- "Vendor invoices under $500 can go to Receipts & Finances without flagging me."
+
+The agent stores these rules and applies them going forward.
 
 ## Privacy
 
 - Your agent has **read-only** access to Gmail — it never sends emails
 - Only summaries and labels are stored, not full email content
 - Labels are applied via a secure integration, not by accessing your account directly
+- Your email data stays on your private, isolated server — never shared with other clients

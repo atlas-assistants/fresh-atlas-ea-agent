@@ -1,0 +1,81 @@
+---
+title: Report Inject System
+description: How to contribute items to the executive's daily reports
+---
+
+The **report inject** system lets you add items to the executive's Start of Day or End of Day reports — things the agent wouldn't know about because they happened outside its visibility.
+
+## Why It Exists
+
+Your agent pulls from calendar, email, meetings, and tasks. But you often have context it doesn't:
+
+- Travel confirmations you booked
+- Schedule changes you coordinated via phone or text
+- Updates from external vendors or partners
+- Items you handled offline that the executive should know about
+- Notes from your own meetings or calls
+
+The inject system lets you get this information into the executive's daily reports without disrupting the group chat.
+
+## How It Works
+
+1. **Create an inject file** before the scheduled report runs
+2. The report skill picks it up automatically and includes it as a **"From the Team"** section
+3. The inject file is deleted after the report posts — it's a one-time contribution
+
+### File Locations
+
+| Report | Inject File Path |
+|--------|-----------------|
+| Start of Day | `reports/sod-inject-YYYY-MM-DD.md` |
+| End of Day | `reports/eod-inject-YYYY-MM-DD.md` |
+
+Use today's date in the filename. The file is simple markdown — write whatever you want included.
+
+### Example Inject File
+
+```markdown
+## Travel Update
+- Flight to NYC confirmed for March 15: AC 402, departs 7:15 AM, arrives 1:30 PM
+- Hotel: The Standard, checking in March 15, out March 17
+- Ground transport: car service booked for airport pickup
+
+## Schedule Note
+- The Thursday client call moved to 3 PM (was 2 PM) — confirmed with their office
+- Friday afternoon is now clear — the vendor meeting was cancelled
+
+## Items Handled
+- Processed the expense reports from last week's conference
+- Confirmed catering for the board dinner (March 20, 12 attendees)
+```
+
+### How to Create an Inject
+
+Ask the agent directly:
+
+- "Add a SOD inject for tomorrow: the Thursday client call moved to 3 PM and the vendor meeting on Friday was cancelled"
+- "Create an EOD inject: I booked the NYC flights and hotel, details are..."
+
+Or create the file yourself if you have workspace access.
+
+## Timing
+
+Inject files need to exist **before** the scheduled report runs:
+
+| Report | Default Time | Create Inject By |
+|--------|-------------|-----------------|
+| Start of Day | 7:00 AM | Before 7:00 AM |
+| End of Day | 4:00 PM | Before 4:00 PM |
+
+If the report has already run for the day, the inject won't be picked up. In that case, just share the information directly in the group chat.
+
+## Best Practices
+
+- Keep inject items concise — bullet points work best
+- Include enough context that the executive understands without asking follow-up questions
+- Use injects for **information**, not requests — if you need the executive to make a decision, message them directly in the group chat
+- Don't duplicate information the agent already has (calendar events, email triage results, task updates)
+
+<Tip>
+The inject system is especially powerful for Monday mornings — add anything relevant from weekend coordination, travel confirmations, or week-ahead notes so the executive starts the week with full context.
+</Tip>

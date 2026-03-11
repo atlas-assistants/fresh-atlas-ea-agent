@@ -5,42 +5,62 @@ description: Frequently asked questions about your AI Executive Assistant
 
 <AccordionGroup>
   <Accordion title="Can my agent send emails on my behalf?">
-    Not by default. Your agent has read-only access to Gmail. If you want it to draft emails, it will present drafts for your approval before anything is sent.
+    Not by default. Your agent has read-only access to Gmail. If you want it to draft emails, it will write the draft for you — then you or your EA send it manually. This is a deliberate security choice.
   </Accordion>
 
   <Accordion title="What happens if I don't respond to the morning briefing?">
-    Nothing breaks. Your agent continues running its schedule. The briefing is informational — it doesn't require a response. But replying with feedback or priority adjustments makes the system more useful over time.
+    Nothing breaks. Your agent continues running its schedule — inbox triage, meeting prep, and the evening summary all happen regardless. But replying with even a quick "looks good" or "swap these priorities" makes everything downstream more useful.
   </Accordion>
 
   <Accordion title="Can I message my agent anytime?">
-    Yes. While scheduled skills run at set times, you can message your agent anytime for on-demand help — adding tasks, asking questions, requesting information.
+    Yes. While scheduled workflows run at set times, you can message your agent anytime for on-demand help — adding tasks, asking questions, requesting information, or thinking through a problem. It's always available.
   </Accordion>
 
   <Accordion title="How does my agent learn my preferences?">
-    Through interaction. When you give feedback ("make reports shorter", "I prefer bullet points"), the agent stores these as preferences and applies them to future outputs. It also learns from patterns in your behavior over time.
+    Through interaction. When you give feedback ("make reports shorter," "I prefer bullet points," "always include revenue numbers"), the agent stores it and applies it going forward. It also learns from patterns — what you respond to, what you ignore, what you adjust.
   </Accordion>
 
   <Accordion title="Can my EA also use the agent?">
-    Yes. Your EA is a key part of the workflow. They share the group chat with you and the agent, review daily reports, manage tasks, adjust the agent's schedule, and handle delegated items. The agent and your EA work as a team — the agent handles automated, recurring work while your EA handles nuanced, relationship-driven tasks. See the [EA documentation](/ea/welcome) for details.
+    Yes — your EA is a key part of the workflow. They share the group chat with you and the agent, review daily reports, manage tasks, adjust the agent's schedule, and handle delegated items. The agent and your EA work as a team. See the [EA documentation](/ea/welcome) for details.
   </Accordion>
 
   <Accordion title="What if I'm on vacation?">
-    Let your agent know: "I'm out of office from March 15-22." It will adjust its schedule and hold non-urgent items until you're back.
+    Tell your agent: "I'm out of office from March 15-22." It will adjust its behavior — holding non-urgent items and reducing notifications until you're back. Your EA continues to receive reports and can manage things while you're away.
   </Accordion>
 
-  <Accordion title="Can I customize the schedule?">
-    Yes. The timing of morning briefings, email triage, meeting prep, and other skills can be adjusted. Your EA can update the schedule directly, or ask Atlas support for help.
+  <Accordion title="Can I customize when reports come?">
+    Yes. The timing of morning briefings, email triage, meeting prep, and other skills can all be adjusted. If you have a T2 permission tier, you can ask for changes directly. Otherwise, your EA or Atlas support can update the schedule.
   </Accordion>
 
   <Accordion title="How does the group chat work?">
-    Your primary workspace is a group chat with you, your EA, and the agent. Daily reports, task updates, and meeting debriefs all flow through this shared space. This means your EA has full visibility into what's happening and can act on items without you needing to relay information.
+    Your primary workspace is a group chat in Slack with you, your EA, and the agent. All daily reports, task updates, and meeting debriefs flow through this shared space. This means your EA has full visibility into what's happening and can act on items without you needing to relay information. It's the operational hub.
   </Accordion>
 
   <Accordion title="Is my data shared with other clients?">
-    Absolutely not. Each agent runs in an isolated environment. Your data is never shared, mixed, or used for any purpose other than serving you.
+    Absolutely not. Each agent runs in an isolated environment on a private server. Your data is never shared, mixed, or used for any purpose other than serving you. See [Privacy & Security](/executives/privacy-and-security) for details.
   </Accordion>
 
   <Accordion title="What AI model powers my agent?">
-    Your agent runs on Anthropic's Claude — the same AI that powers this documentation. The specific model can be configured based on your needs.
+    Your agent runs on Anthropic's Claude — one of the most capable AI models available. The specific model can be configured based on your needs and preferences.
+  </Accordion>
+
+  <Accordion title="What if my agent gets something wrong?">
+    Tell it. "That email was miscategorized," "The meeting debrief missed the pricing discussion," or "That task should be high priority, not medium." Every correction is stored and applied going forward. The agent genuinely improves with feedback.
+  </Accordion>
+
+  <Accordion title="Can my agent access my CRM / Notion / Asana / etc.?">
+    Only if those integrations are set up. By default, your agent connects to Google Calendar, Gmail, Fathom, and Slack. Additional integrations can be added — ask your EA or Atlas support. In the meantime, you can always tell your agent about important information from other systems and it'll track it in memory.
+  </Accordion>
+
+  <Accordion title="How is this different from ChatGPT or other AI chatbots?">
+    Three key differences: (1) Your agent is **proactive** — it runs scheduled workflows without being prompted. (2) It has **persistent memory** — it remembers your preferences, relationships, and commitments across every conversation. (3) It's **integrated** — it reads your calendar, email, and meeting recordings to deliver contextual intelligence, not generic responses.
+  </Accordion>
+
+  <Accordion title="What happens if the agent goes down?">
+    If your agent experiences an issue, Atlas support is notified automatically through health monitoring. Your EA and Atlas team can restart the agent or troubleshoot. Typical downtime (if any) is minutes, not hours. Your data is always preserved — the agent picks up right where it left off.
+  </Accordion>
+
+  <Accordion title="Can I have more than one agent?">
+    Currently, each executive gets one dedicated AI assistant. If you need specialized agents for different functions (e.g., a sales-focused agent), talk to Atlas about what's possible.
   </Accordion>
 </AccordionGroup>

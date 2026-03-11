@@ -1,0 +1,97 @@
+---
+title: Common Scenarios
+description: Playbook for situations you'll encounter regularly
+---
+
+Real situations you'll face and how to handle them with the agent.
+
+## The Agent Miscategorized an Email
+
+**What happened:** An important email was labeled "Read Only" instead of "Needs Attention."
+
+**What to do:**
+1. Tell the agent: "The email from Mike about the partnership isn't Read Only — it's Needs Attention. Recategorize it."
+2. If it's a pattern: "Anything from Mike Chen should always be Needs Attention — he's a key partner."
+3. The agent stores the correction and applies it going forward.
+
+## A Meeting Debrief Missed Something Important
+
+**What happened:** The debrief summary didn't capture a key decision or action item.
+
+**What to do:**
+1. Reply in the group chat: "The debrief missed that Sarah agreed to send the revised contract by Friday. Add that as an action item."
+2. The agent creates the task and updates the meeting record.
+3. For future meetings with this person, the agent will know about this commitment.
+
+## The Executive Is Traveling or OOO
+
+**What happened:** The executive is unavailable for a few days.
+
+**What to do:**
+1. Tell the agent: "[Executive] is traveling March 15-18. Hold non-urgent items."
+2. Continue monitoring reports — you can handle delegated items while they're away.
+3. Use injects to batch updates for their return: "SOD inject for Monday: here's what happened while you were out."
+4. The agent adjusts its behavior — fewer notifications, batched updates on return.
+
+## You Need to Add Context the Agent Can't Access
+
+**What happened:** You had a phone call with a vendor, booked travel, or handled something offline.
+
+**What to do:**
+1. Use the [report inject system](/ea/report-inject-system): "Create a SOD inject: booked the NYC flights and hotel for March 15-17."
+2. Or tell the agent directly: "Note that I spoke with the vendor — they agreed to the revised terms. Create a task to send the signed contract by Friday."
+3. The agent stores this in its memory and references it in future reports.
+
+## A Task Is Stale or No Longer Relevant
+
+**What happened:** Something has been sitting in backlog for weeks and nobody's touched it.
+
+**What to do:**
+1. "Move the old website redesign task to archive — we're not doing that anymore."
+2. Or during the Weekly Review: "That backlog item about vendor evaluation — drop it, we've already decided."
+3. Keep the task board clean — stale items create noise in reports.
+
+## The Executive Didn't Respond to a Report
+
+**What happened:** The morning briefing posted but no response came.
+
+**What to do:**
+1. Nothing is broken — the agent continues its schedule regardless.
+2. If there were time-sensitive items, DM the executive directly: "Hey, the morning briefing had a flagged email from the board — worth a quick look."
+3. If this becomes a pattern, consider adjusting the report timing or format.
+
+## You Spot an Error Before the Executive Sees It
+
+**What happened:** You notice the morning briefing has wrong information.
+
+**What to do:**
+1. Correct it immediately in the group chat: "Correction: the 2pm meeting is with Acme, not Beta Corp. The agent pulled the wrong event."
+2. The agent will acknowledge and correct.
+3. Getting ahead of errors builds trust — this is one of your most valuable contributions.
+
+## Someone Needs to Be Escalated to the Executive
+
+**What happened:** A client, vendor, or team member needs the executive's attention on something you can't handle.
+
+**What to do:**
+1. Create a task: "Add a high-priority task for [executive] to call the Acme CEO about the contract issue."
+2. Add context: "Note: they're frustrated about the delayed shipment. I've acknowledged the issue but they want to speak with [executive] directly."
+3. The agent will surface it in the next report and can notify the executive directly if urgent.
+
+## You Want to Change How a Skill Works
+
+**What happened:** The morning briefing is too long, or the meeting prep doesn't include something important.
+
+**What to do (T2 permissions):**
+1. "Make the morning briefing more concise — just calendar, top 3 tasks, and flagged emails."
+2. "Add contract renewal dates to all client meeting prep briefs."
+3. "Run inbox triage three times a day instead of two."
+4. The agent makes the adjustment and confirms.
+
+**What to do (T1 permissions):**
+1. Ask the agent to log the request: "I'd like the morning briefing to be shorter — can you flag this for Atlas support?"
+2. Atlas support makes the change and confirms.
+
+<Tip>
+When in doubt, tell the agent what happened. Even if you're not sure whether it's a task, a memory item, or a report correction — the agent will figure out the right way to handle it. Your job is to share the information.
+</Tip>

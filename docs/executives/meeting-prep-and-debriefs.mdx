@@ -3,44 +3,56 @@ title: Meeting Prep & Debriefs
 description: How your agent prepares you for meetings and captures outcomes
 ---
 
-Your agent handles both sides of the meeting lifecycle — preparation beforehand and capture afterward.
+Your agent handles both sides of the meeting lifecycle — preparation before and capture after. The goal: you never walk into a meeting cold, and nothing decided in a meeting gets forgotten.
 
 ## Meeting Prep
 
-Each afternoon, your agent scans **tomorrow's calendar** and prepares a briefing for each meeting. This means you start each day already prepped.
+Each afternoon, your agent scans **tomorrow's calendar** and prepares a briefing for each meeting. This means you start each day already prepped — not scrambling for context five minutes before a call.
 
 Each brief includes:
 
-- **Attendee profiles** — Who's in the meeting, their role, and your relationship history
-- **Recent context** — Last meeting notes, open commitments, and relevant email threads
-- **Meeting classification** — Whether it's a client meeting, internal 1:1, team sync, or external call
-- **Suggested talking points** — Based on context from past interactions and open tasks
+- **Attendee profiles** — Who's in the meeting, their role, company, and your relationship history
+- **Recent context** — What you last discussed, open commitments, and relevant email threads
+- **Meeting classification** — Client meeting, internal 1:1, team sync, or external call
+- **Suggested talking points** — Based on past interactions, open tasks, and current priorities
 
 ### Meeting Types
 
-Your agent classifies meetings automatically:
+Your agent classifies meetings automatically and tailors the brief accordingly:
 
-| Type | How It's Identified |
-|------|-------------------|
-| **Client meeting** | Attendee matches a client record, or `[Client]` prefix in title |
-| **Internal 1:1** | Only internal team members, 2 people |
-| **Team meeting** | Only internal team members, 3+ people |
-| **External** | Attendees don't match internal or client records |
+| Type | How It's Identified | What's Included |
+|------|-------------------|----------------|
+| **Client meeting** | Attendee matches a client record | Account context, last meeting notes, open commitments |
+| **Internal 1:1** | Two internal team members | Recent discussion history, shared task status |
+| **Team meeting** | 3+ internal team members | Team updates, relevant project status |
+| **External** | Attendees not in internal/client records | Relationship background, any previous interactions |
 
-Each type gets a tailored brief — client meetings include account context, 1:1s include recent discussion history, and external meetings surface relationship background.
+### Why It Runs the Afternoon Before
+
+Meeting prep runs in the **afternoon** (not the morning of) so your briefs are ready when you review your Start of Day report the next morning. No rush, no last-minute prep — you're already prepared before the day begins.
 
 ## Meeting Debriefs
 
-After recorded meetings (via Fathom), your agent automatically generates a debrief containing:
+After recorded meetings (via Fathom), your agent automatically generates a debrief:
 
-- **Summary** — What was discussed
-- **Key decisions** — What was agreed upon
+- **Summary** — What was discussed, in structured format
+- **Key decisions** — What was agreed upon and by whom
 - **Action items** — Commitments made, with owners and due dates
-- **People insights** — Notable context about attendees for future reference
+- **People insights** — Notable context about attendees for future reference (communication style, priorities, concerns raised)
 - **Auto-created tasks** — Action items assigned to you are added to your task board automatically
 
-Debriefs are stored in your meetings database, searchable through chat, and referenced in future meeting prep for the same attendees.
+### How Debriefs Build Over Time
+
+Every debrief is stored in your meetings database and linked to attendee profiles. This means:
+
+- **Future meeting prep** for the same attendees automatically includes history from past meetings
+- **Relationship context** deepens over time — your agent remembers what was promised, what was delivered, and what's still outstanding
+- **Commitment tracking** is automatic — if John said he'd deliver the spec by March 15, your agent tracks it
 
 <Note>
-Meeting debriefs require a Fathom integration for automatic processing. If Fathom isn't configured, you can still ask your agent to capture meeting notes manually.
+Meeting debriefs require a Fathom integration for automatic processing. If Fathom isn't configured, you can still capture meeting notes manually: "Here are the key decisions from today's board meeting..." and your agent will store and track them.
 </Note>
+
+<Tip>
+After a meeting that wasn't recorded, spend 60 seconds telling your agent the key points: "Met with Sarah — agreed to move forward with Option B, she'll send the contract by Friday, and we need to loop in legal." That's enough for the agent to create tasks and update the relationship context.
+</Tip>

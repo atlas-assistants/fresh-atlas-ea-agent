@@ -3,7 +3,7 @@ title: Task Management
 description: Adding, tracking, and managing tasks through your agent
 ---
 
-Your agent maintains a full task and project database. You can manage everything through natural language chat.
+Your agent maintains a full task and project database. You can manage everything through natural language — no special syntax, no forms to fill out.
 
 ## Adding Tasks
 
@@ -12,8 +12,9 @@ Just tell your agent what needs to happen:
 - "Add a task to review the contract from legal"
 - "Create a high-priority task to finalize the board deck by Friday"
 - "Add a task for my EA to schedule the team offsite"
+- "Track a follow-up with Sarah about the partnership — she said she'd get back to us by next Wednesday"
 
-Tasks are created with sensible defaults (medium priority, backlog status) and you can specify priority, owner, due dates, and tags.
+Tasks are created with sensible defaults (medium priority, backlog status) and you can specify priority, owner, due dates, and tags in the same message.
 
 ## Task Status Workflow
 
@@ -25,25 +26,52 @@ backlog → today → in_progress → blocked → needs_review → done → arch
 
 | Status | Meaning |
 |--------|---------|
-| `backlog` | Captured but not yet scheduled |
-| `today` | Flagged for today's work |
+| `backlog` | Captured but not yet scheduled — it's on the list |
+| `today` | Flagged for today's work — appears in your morning briefing |
 | `in_progress` | Actively being worked on |
-| `blocked` | Waiting on something or someone |
-| `needs_review` | Work done, awaiting your confirmation |
+| `blocked` | Waiting on something or someone — your agent tracks the blocker |
+| `needs_review` | Work is done, awaiting your confirmation |
 | `done` | Completed and confirmed |
 | `archive` | Historical record |
 
-At the end of each day, any tasks still in "today" that weren't completed automatically move to "in progress" so nothing gets lost.
+At the end of each day, any tasks still in "today" that weren't completed automatically move to "in progress" — nothing gets quietly dropped.
+
+## Managing Tasks Through Chat
+
+| You say | What happens |
+|---------|-------------|
+| "What's on my plate today?" | Shows tasks flagged for today with priorities |
+| "Move the budget review to in progress" | Updates status |
+| "Mark the proposal task as done" | Closes it out |
+| "Block the vendor call — waiting on their proposal" | Sets status to blocked with a reason |
+| "What's blocked?" | Lists blocked tasks and what's needed to unblock |
+| "What's assigned to [EA name]?" | Shows tasks owned by your EA |
+| "Reassign the travel task to me" | Changes ownership |
 
 ## Sacred Six
 
 Each **Friday** during the [Weekly Review](/executives/weekly-review), you and your agent select your **Sacred Six** — six high-impact tasks for the coming week, aligned with your Big Three strategic goals.
 
 Your Sacred Six are tracked throughout the week:
-- **Start of Day** — Shows current Sacred Six status
+- **Start of Day** — Shows current Sacred Six status so you know where you stand
 - **End of Day** — Reports progress against them
 - **Next Friday** — Scores how many you completed before setting the next batch
 
+The Sacred Six framework keeps your daily work connected to your quarterly goals. It's not a to-do list — it's a commitment to the six things that will move the needle this week.
+
+See [Big Three & Sacred Six](/executives/big-three-and-sacred-six) for more detail on the framework.
+
+## Automatic Task Creation
+
+Tasks are created automatically from:
+
+- **Meeting debriefs** — Action items assigned to you from Fathom transcripts
+- **Inbox triage** — Follow-up items flagged during email classification
+- **Your EA** — Tasks your EA creates on your behalf
+- **Weekly Review** — Sacred Six selections for the coming week
+
+All auto-created tasks are confirmed in the group chat so you always know what was added.
+
 ## Using the Dashboard
 
-Your [executive dashboard](/executives/dashboard-overview) provides a visual task board where you can see all tasks by status, filter by project, and track progress over time.
+Your [executive dashboard](/executives/dashboard-overview) provides a visual task board where you can see all tasks by status, filter by project or owner, and track progress over time. It's a quick way to get the full picture without asking your agent.

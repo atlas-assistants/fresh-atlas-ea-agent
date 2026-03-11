@@ -1,6 +1,6 @@
 ---
 title: Communication Norms
-description: How to coordinate with the AI agent effectively
+description: How to coordinate with the AI agent and the executive effectively
 ---
 
 ## The Group Chat
@@ -12,20 +12,40 @@ This means:
 - You can review reports and flag issues before the executive responds
 - The executive's confirmations and priority adjustments happen where you can see them
 - No information gets lost in separate DMs
+- One message from the executive updates both you and the agent
 
 ## Channel Etiquette
 
-- In the **group chat**, the agent participates in all conversations
-- In **shared channels** with other people, the agent only responds when @mentioned
-- You can **DM the agent directly** for private coordination that doesn't need to be in the group chat
+| Channel | Agent Behavior | Your Role |
+|---------|---------------|-----------|
+| **Group chat** | Active participant — posts reports, responds to all messages | Primary workspace — review, correct, contribute |
+| **Shared channels** (with other team members) | Only responds when @mentioned | Manage as needed |
+| **Your DM with the agent** | Responds to everything | Private coordination — questions, inject prep, task management |
+
+## When to Use the Group Chat vs. DM
+
+**Group chat** — for anything the executive should see:
+- Report corrections ("The 2pm meeting is with Acme, not Beta Corp")
+- Task ownership changes ("I'm handling the venue booking")
+- Context additions ("FYI, the vendor confirmed the revised terms")
+- Quality corrections ("That email was miscategorized")
+
+**DM with the agent** — for private coordination:
+- Questions about how things work ("How do I create an inject file?")
+- Preparing items before sharing in the group chat
+- Administrative tasks that don't need executive visibility
+- Testing or experimenting with the agent's features
 
 ## Giving the Agent Feedback
 
-The agent learns from your corrections:
+The agent learns from your corrections. Be specific:
 
 - "The meeting prep for the Smith call was missing the revenue context — always include financials for investor meetings"
 - "Don't send the EOD report on days when the executive is traveling"
 - "The inbox triage is miscategorizing vendor invoices — those should be Receipts & Finances"
+- "When prepping client meetings, always include the contract renewal date"
+
+Every correction is stored and applied going forward. See [Quality Checking](/ea/quality-checking) for a full guide on reviewing and improving the agent's outputs.
 
 ## Coordinating on Tasks
 
@@ -34,3 +54,22 @@ When you and the agent both manage tasks, communicate clearly about ownership:
 - "I'm handling the offsite logistics — don't include it in automated updates"
 - "I've booked the flight — update the travel task to done"
 - "I'll take ownership of the client follow-up from the debrief"
+- "Assign the expense report task to me"
+
+Clear ownership prevents duplicate work and keeps the task board accurate.
+
+## Timing Awareness
+
+Reports run on a schedule. Being aware of timing helps you contribute effectively:
+
+| Time | What's Happening | Your Opportunity |
+|------|-----------------|-----------------|
+| Before SOD | Inbox triage has run | Add a [SOD inject](/ea/report-inject-system) with context |
+| After SOD | Executive reviewing priorities | Flag errors, add context in group chat |
+| Afternoon | Meeting prep runs for tomorrow | Review and add missing context |
+| Before EOD | Agent gathering day's data | Add an [EOD inject](/ea/report-inject-system) with updates |
+| Friday PM | Weekly Review runs | Have Sacred Six suggestions ready |
+
+<Tip>
+The best EA-agent partnerships develop a rhythm where the EA catches what the agent misses and the agent handles what the EA shouldn't spend time on. It takes about two weeks to find that groove — be patient with the process and generous with your feedback.
+</Tip>

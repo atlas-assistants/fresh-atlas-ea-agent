@@ -1,0 +1,61 @@
+---
+title: Skill System
+description: How skills work — session types, delivery, and metadata
+---
+
+# Skill System
+
+Skills are automated workflows defined by a `SKILL.md` file and a `skill.json` metadata file.
+
+## Skill Anatomy
+
+Each skill directory contains:
+
+```
+skills/{skill-name}/
+├── SKILL.md      # Workflow definition (what the skill does)
+└── skill.json    # Metadata (schedule, session type, delivery)
+```
+
+## Session Types
+
+| Type | Behavior |
+|------|----------|
+| `main` | Loads full workspace context (identity files, memory, DBs) |
+| `isolated` | Stateless — only the skill definition is loaded |
+
+**Main session** skills can reference memory, tasks, and relationships. Use for reports that need full context (SOD, EOD, weekly review).
+
+**Isolated session** skills are lightweight and fast. Use for focused tasks (inbox triage, meeting prep, security checks).
+
+## Delivery Modes
+
+Configured in `skill.json`:
+
+```json
+{
+  "delivery": {
+    "target": "team",
+    "mode": "relay"
+  }
+}
+```
+
+| Target | Where output goes |
+|--------|------------------|
+| `team` | Group DM (executive + EA + agent) |
+| `executive` | Direct to executive only |
+| `atlas` | Atlas internal channel |
+
+## Core Skills
+
+| Skill | Session | Schedule | Integrations |
+|-------|---------|----------|-------------|
+| Start of Day | main | Weekday 7am | Calendar, Gmail |
+| End of Day | main | Mon-Thu 4pm | Calendar |
+| Weekly Review | main | Friday 4pm | All |
+| Inbox Triage | isolated | 6am + 3pm | Gmail, Zapier |
+| Meeting Prep | isolated | Weekday 6am | Calendar |
+| Meeting Debrief | isolated | Every 15min | Fathom |
+| Health Check | isolated | 6am | Internal |
+| Security Audit | isolated | 5am | Internal |

@@ -1,0 +1,41 @@
+---
+title: deploy-client.sh
+description: Full Docker orchestration script for client deployment
+---
+
+# deploy-client.sh
+
+The primary deployment script that automates client agent setup.
+
+## Usage
+
+```bash
+cd atlas-ea-agent/deploy
+bash deploy-client.sh ../examples/intake-values-example.json
+```
+
+## 10 Automated Phases
+
+1. **Parse intake values** — Extract configuration from JSON
+2. **Create client directory** — Set up `clients/{agent-name}/`
+3. **Generate docker-compose.yml** — Two services (gateway + CLI)
+4. **Bootstrap OpenClaw** — Initialize runtime directories
+5. **Install templates** — Copy workspace templates via `install-a.sh`
+6. **Replace tokens** — Run `generate-config.sh` for 32+ placeholders
+7. **Initialize databases** — Create SQLite databases from schemas
+8. **Start containers** — Docker compose up with health checks
+9. **Register crons** — Schedule all configured skills
+10. **Dashboard setup** — Initialize dashboard state
+
+## Prerequisites
+
+- Docker and Docker Compose installed
+- OpenClaw Docker image pulled
+- Intake values JSON file completed
+- VPS with sufficient resources (~350MB RAM per client)
+
+## Related Scripts
+
+- [install-a.sh](/admin/generate-config) — Template installer (can run standalone)
+- [generate-config.sh](/admin/generate-config) — Token replacement (can run standalone)
+- [setup-dashboard.sh](/admin/post-deploy-checklist) — Dashboard configuration

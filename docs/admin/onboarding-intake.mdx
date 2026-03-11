@@ -1,0 +1,47 @@
+---
+title: Onboarding Intake
+description: Intake form field reference and onboarding process
+---
+
+# Onboarding Intake
+
+## Intake Form Structure
+
+The intake form collects configuration data across 9 sections (127+ fields):
+
+### Section 1: Executive Profile
+Name, role, timezone, work schedule, communication style, decision-making preferences, hands-on level.
+
+### Section 2: Company Context
+Company name, mission, website, industry, team size, key challenges.
+
+### Section 3: Agent Identity
+Agent name (the name the AI assistant will use).
+
+### Section 4: Human EA (Optional)
+EA name, timezone, Slack/chat user ID, working hours.
+
+### Section 5: Atlas Support
+Atlas support contact name, internal Slack channel ID.
+
+### Section 6: Permission Tiers
+Executive tier (default T1), EA tier (default T2).
+
+### Section 7: Goals & Context
+Big Three goals (title + description), current challenges, active projects, company values.
+
+### Section 8: Communication Channel
+Platform (Slack/Discord/Telegram), channel IDs, group DM configuration.
+
+### Section 9: Integrations & API Keys
+Google OAuth credentials, Fathom API key, Zapier webhook URL, AI provider API keys (Anthropic/OpenAI), Brave search API key.
+
+## Example
+
+See `atlas-ea-agent/examples/intake-values-example.json` for a fully annotated example with 79 fields.
+
+## Intake to Deployment Flow
+
+```
+Intake Form → intake-values.json → generate-config.sh → Personalized Workspace
+```

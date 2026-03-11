@@ -1,0 +1,37 @@
+---
+title: Integration Management
+description: Managing Google, Fathom, and other integrations
+---
+
+# Integration Management
+
+Your agent connects to external services to power its workflows.
+
+## Active Integrations
+
+| Integration | Used By | Access Level |
+|-------------|---------|-------------|
+| Google Calendar | SOD, EOD, Meeting Prep | Read-only |
+| Gmail | Inbox Triage, SOD | Read-only |
+| Fathom | Meeting Debrief | Read-only |
+| Zapier (optional) | Inbox Triage | Email labeling |
+
+## Google OAuth
+
+Calendar and Gmail access is managed through Google OAuth2. The token auto-refreshes, but occasionally may need reauthorization.
+
+**Signs of a token issue:**
+- Morning briefing missing calendar data
+- Inbox triage reports "no new emails" unexpectedly
+
+**To fix:** Contact Atlas support to reauthorize the Google connection.
+
+## Fathom
+
+Meeting debriefs require a Fathom subscription. The agent polls for new transcripts every 15 minutes during business hours.
+
+**To enable:** Provide your Fathom API credentials during onboarding or contact Atlas support.
+
+## Zapier (Optional)
+
+Zapier can automatically apply Gmail labels based on the agent's triage categories. This is optional — the agent works without it.

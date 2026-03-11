@@ -1,0 +1,49 @@
+---
+title: Database Schemas
+description: Tasks, meetings, people, and learnings database reference
+---
+
+# Database Schemas
+
+Four SQLite databases with FTS5 full-text search.
+
+## tasks.db
+
+| Table | Purpose |
+|-------|---------|
+| `projects` | Project containers for tasks |
+| `tasks` | Individual tasks with status, priority, owner, dates |
+| `tags` | Tag associations for tasks |
+| `activity_log` | Audit trail of all task changes |
+| `sacred_six_history` | Daily Sacred Six selections |
+| `alerts` | Task-related notifications |
+
+**Task status values:** `backlog`, `today`, `in_progress`, `blocked`, `needs_review`, `done`, `archive`
+
+**Priority values:** `high`, `med`, `low`
+
+## meetings.db
+
+| Table | Purpose |
+|-------|---------|
+| `meetings` | Meeting records from Fathom |
+| FTS fields | title, summary, decisions, debrief_md |
+
+## people.db
+
+| Table | Purpose |
+|-------|---------|
+| `people` | Person profiles (name, role, company, background) |
+| `people_notes` | Associated notes with 6 types |
+
+**Note types:** `dynamic`, `commitment`, `learned_fact`, `issue`, `decision`, `context`
+
+## learnings.db
+
+| Table | Purpose |
+|-------|---------|
+| `learnings` | Categorized insights with FTS5 search |
+
+**Categories:** `preference`, `decision`, `pattern`, `technical`, `relationship`, `context`
+
+All schemas are defined in `atlas-ea-agent/db/sqlite/schemas/`.

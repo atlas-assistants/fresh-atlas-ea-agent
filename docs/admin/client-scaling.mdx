@@ -1,0 +1,44 @@
+---
+title: Client Scaling
+description: VPS sizing, port allocation, and resource planning
+---
+
+# Client Scaling
+
+## Resource Requirements Per Client
+
+| Resource | Amount |
+|----------|--------|
+| RAM | ~350MB |
+| Disk | ~800MB |
+| Ports | 3 (gateway, bridge, dashboard) |
+
+## Port Allocation
+
+Client N gets:
+- **Gateway:** 19100 + (N-1) × 10
+- **Bridge:** Gateway + 1
+- **Dashboard:** Gateway + 2
+
+Example:
+| Client | Gateway | Bridge | Dashboard |
+|--------|---------|--------|-----------|
+| Client 1 (Max) | 19100 | 19101 | 19102 |
+| Client 2 (Luna) | 19110 | 19111 | 19112 |
+| Client 3 | 19120 | 19121 | 19122 |
+
+## VPS Sizing
+
+| VPS Spec | Max Clients |
+|----------|------------|
+| 4GB RAM | ~7 agents |
+| 8GB RAM | ~15 agents |
+| 16GB RAM | ~30 agents |
+
+## Scaling Strategy
+
+- Start with a single 8GB VPS
+- Monitor RAM and CPU usage per client
+- Add VPS nodes when approaching 80% capacity
+- Each VPS gets its own Caddy instance and DNS records
+- Dashboard URLs: `{agent}.{vps}.dashboard.atlasassistants.com`

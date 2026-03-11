@@ -1,0 +1,66 @@
+---
+title: Configuration & Tokens
+description: Token replacement and configuration generation
+---
+
+# Configuration & Tokens
+
+## generate-config.sh
+
+Replaces 32+ placeholder tokens in workspace template files with values from the intake JSON.
+
+```bash
+cd atlas-ea-agent/deploy
+bash generate-config.sh /path/to/intake-values.json
+```
+
+## Token Reference
+
+### Executive Tokens
+| Token | Example Value |
+|-------|--------------|
+| `[EXECUTIVE_NAME]` | John Smith |
+| `[EXECUTIVE_FIRST_NAME]` | John |
+| `[EXECUTIVE_ROLE]` | CEO |
+| `[EXECUTIVE_TIMEZONE]` | America/New_York |
+| `[EXECUTIVE_CHANNEL_ID]` | U0ABC123 |
+
+### Company Tokens
+| Token | Example Value |
+|-------|--------------|
+| `[COMPANY_NAME]` | Acme Corp |
+| `[COMPANY_MISSION]` | Revolutionizing supply chain |
+| `[COMPANY_WEBSITE]` | https://acme.com |
+
+### Agent Tokens
+| Token | Example Value |
+|-------|--------------|
+| `[AGENT_NAME]` | Max |
+
+### EA Tokens
+| Token | Example Value |
+|-------|--------------|
+| `[EA_NAME]` | Jane Smith |
+| `[EA_FIRST_NAME]` | Jane |
+| `[EA_CHANNEL_ID]` | U0DEF456 |
+| `[EA_TIMEZONE]` | America/New_York |
+
+### Infrastructure Tokens
+| Token | Example Value |
+|-------|--------------|
+| `[PRIMARY_CHANNEL]` | C0MAIN123 |
+| `[GROUP_DM_CHANNEL_ID]` | G0DM789 |
+| `[ATLAS_SUPPORT_CHANNEL_ID]` | C0ATLAS |
+
+See `core/workspace/TOKENS.md` for the complete reference.
+
+## install-a.sh
+
+Installs template files into a workspace directory. Idempotent — safe to run multiple times.
+
+```bash
+cd atlas-ea-agent/deploy
+bash install-a.sh
+```
+
+Phases: scripts → skills → second-brain → identity templates → database schemas

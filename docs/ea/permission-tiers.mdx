@@ -1,0 +1,48 @@
+---
+title: Permission Tiers
+description: Understanding T1, T2, and T3 access levels
+---
+
+# Permission Tiers
+
+The agent uses a three-tier permission system to control who can do what.
+
+## Tier Overview
+
+| Tier | Role | Who |
+|------|------|-----|
+| **T1 — Operator** | Conversational interaction, task management | Executive (default) |
+| **T2 — Manager** | Skill management, integrations, report customization | EA (default) |
+| **T3 — Admin** | Full access including identity and security config | Atlas support |
+
+## T1 — Operator (Executive)
+
+- Chat with the agent
+- Add, update, and manage tasks
+- Give feedback on reports
+- Access the dashboard
+
+## T2 — Manager (EA)
+
+Everything in T1, plus:
+
+- Create and modify skills
+- Create and modify cron schedules
+- Manage integrations (Google, Fathom, Zapier)
+- Customize report formats and content
+- Manage people profiles and relationship notes
+
+**Cannot:**
+- Modify core identity files (SOUL.md, AGENTS.md)
+- Change the AI model or provider
+- Alter security configuration
+- Change permission tier assignments
+- Delete core skills
+
+## T3 — Admin (Atlas Support)
+
+Full access to all configuration, identity files, security settings, and permission management. Reserved for Atlas team members.
+
+## Requesting a Tier Change
+
+Tier changes are handled by Atlas support. Contact your Atlas support representative if permissions need adjustment.

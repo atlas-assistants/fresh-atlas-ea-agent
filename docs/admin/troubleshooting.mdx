@@ -1,0 +1,57 @@
+---
+title: Troubleshooting
+description: Common issues and debugging steps
+---
+
+# Troubleshooting
+
+## Container Issues
+
+### Agent not responding
+```bash
+# Check container status
+docker compose -f clients/{agent}/docker-compose.yml ps
+
+# Check logs
+docker compose -f clients/{agent}/docker-compose.yml logs --tail 50
+
+# Restart containers
+docker compose -f clients/{agent}/docker-compose.yml restart
+```
+
+### Gateway unreachable
+- Verify port is not in use: `lsof -i :{port}`
+- Check Caddy config: `caddy validate --config /etc/caddy/Caddyfile`
+- Check firewall rules
+
+## Integration Issues
+
+### Google OAuth token expired
+- Symptoms: SOD missing calendar data, inbox triage returning empty
+- Fix: Re-run OAuth flow via `scripts/google-api.sh`
+
+### Fathom not processing meetings
+- Check API key validity
+- Verify meeting debrief skill is enabled in cron
+- Check `meetings.db` for recent entries
+
+## Database Issues
+
+### FTS5 index corrupted
+```bash
+# Rebuild FTS index
+sqlite3 db/tasks.db "INSERT INTO tasks_fts(tasks_fts) VALUES('rebuild');"
+```
+
+### Database locked
+- Check for concurrent access
+- Ensure only one process writes at a time
+- Restart CLI container if needed
+
+## Skill Issues
+
+### Skill not firing
+- Verify cron registration: check cron manifest
+- Check timezone configuration
+- Test-fire manually through the admin API
+- Check skill.json for correct session type and payload_kind

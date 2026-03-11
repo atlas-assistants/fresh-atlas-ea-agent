@@ -1,0 +1,49 @@
+---
+title: Post-Deploy Checklist
+description: Verification steps after deploying a new agent
+---
+
+# Post-Deploy Checklist
+
+Run through these checks after deploying a new client agent.
+
+## Stage 1: OpenClaw Runtime
+- [ ] Gateway container is running and healthy
+- [ ] CLI container is running
+- [ ] Gateway responds on configured port
+- [ ] Logs show successful startup
+
+## Stage 2: Workspace
+- [ ] All identity files present (SOUL.md, AGENTS.md, USER.md, etc.)
+- [ ] No remaining `[PLACEHOLDER]` tokens in any file
+- [ ] MEMORY.md initialized
+- [ ] second-brain/ directory populated
+
+## Stage 3: Databases
+- [ ] All 4 SQLite databases created (tasks, meetings, people, learnings)
+- [ ] Tables and triggers present
+- [ ] FTS5 indexes working
+
+## Stage 4: Skills
+- [ ] All configured skills have SKILL.md files
+- [ ] skill.json metadata present for each skill
+
+## Stage 5: Cron
+- [ ] Cron jobs registered with correct timezone
+- [ ] Test-fire at least one skill manually
+
+## Stage 6: Integrations
+- [ ] Google OAuth token valid (Calendar + Gmail)
+- [ ] Fathom API key working (if configured)
+- [ ] Zapier webhook responding (if configured)
+
+## Stage 7: Dashboard
+- [ ] Dashboard service running on configured port
+- [ ] Auth.js login working with Google OAuth
+- [ ] Database reads showing correct data
+- [ ] Caddy reverse proxy routing correctly
+
+## Stage 8: First Run
+- [ ] Send a test message — agent responds appropriately
+- [ ] Trigger SOD manually — report generates correctly
+- [ ] Verify agent identifies users by role correctly

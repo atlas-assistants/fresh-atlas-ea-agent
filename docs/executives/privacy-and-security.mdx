@@ -1,0 +1,42 @@
+---
+title: Privacy & Security
+description: What data your agent can access and how it's protected
+---
+
+# Privacy & Security
+
+## Data Access
+
+| Integration | Access Level | What It Does |
+|-------------|-------------|-------------|
+| Google Calendar | Read-only | Reads events for briefings and scheduling |
+| Gmail | Read-only | Reads emails for triage and context |
+| Fathom | Read-only | Pulls meeting transcripts for debriefs |
+| Slack/Discord | Read + Write | Reads your messages, sends reports and responses |
+
+## What's Stored
+
+- **Task and project data** — Stored in your private database
+- **Meeting summaries** — Processed and stored (not raw transcripts)
+- **People context** — Relationship notes, commitments, and preferences
+- **Your preferences** — Communication style, report format, priorities
+- **Session memory** — Daily activity logs (auto-archived)
+
+## What's NOT Stored
+
+- Raw email content (only summaries)
+- Calendar event details beyond what's needed for briefings
+- Passwords, financial credentials, or sensitive PII
+- Data from other people's accounts
+
+## Security Measures
+
+- All data is stored on private, isolated infrastructure
+- Each agent runs in its own Docker container with no access to other clients
+- External actions (sending messages, modifying data) require explicit confirmation
+- Security audits run daily to check for anomalies
+- Prompt injection defenses are built into the agent's core
+
+<Note>
+Your agent will never share your data with other clients, use it for training, or expose it to third parties.
+</Note>

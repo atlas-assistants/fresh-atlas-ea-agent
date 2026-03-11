@@ -1,0 +1,38 @@
+---
+title: Monitoring & Health
+description: Atlas health check skill and monitoring
+---
+
+# Monitoring & Health
+
+## Atlas Health Check Skill
+
+Runs daily at 6 AM in an isolated session. Checks:
+
+- **Container health** — Both gateway and CLI containers running
+- **Cron status** — All scheduled jobs registered and firing
+- **Database integrity** — All 4 databases accessible, tables present
+- **Memory usage** — MEMORY.md within size limits
+- **Workspace integrity** — Required files present
+
+Results are delivered to the Atlas internal Slack channel (`#client-{name}`).
+
+## Manual Health Checks
+
+```bash
+# Container status
+docker compose -f clients/{agent}/docker-compose.yml ps
+
+# Gateway health
+curl -s localhost:{port}/health
+
+# Database check
+sqlite3 clients/{agent}/openclaw-home/.openclaw/workspace/db/tasks.db ".tables"
+
+# Cron status
+# Check via OpenClaw admin API
+```
+
+## Alerts
+
+The health check skill creates alerts in `tasks.db` when issues are detected. These appear in the Atlas dashboard and Slack channel.

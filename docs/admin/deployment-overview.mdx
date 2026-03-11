@@ -1,0 +1,41 @@
+---
+title: Deployment Overview
+description: Three-path deployment model for Atlas EA agents
+---
+
+# Deployment Overview
+
+Atlas EA agents are deployed as Docker containers on Atlas-managed VPS infrastructure.
+
+## Three Deployment Paths
+
+| Path | Model | Who Handles What |
+|------|-------|-----------------|
+| **Path 1: Full-Service** | Atlas handles everything | Discovery call → intake → deployment → handoff |
+| **Path 2: Hybrid** | Atlas deploys infra, client personalizes | Atlas sets up container, client fills intake form |
+| **Path 3: DIY** | Future self-serve | Client follows documented runbook |
+
+## Deployment Pipeline (9 Phases)
+
+| Phase | What | Who |
+|-------|------|-----|
+| 0 | Intake & context extraction | Client (self-serve form) |
+| 1 | Internal prep & validation | Atlas (Russ) |
+| 2 | Infrastructure setup | Atlas (Paolo) |
+| 3 | Deploy agent container | Atlas (Paolo, automated) |
+| 4 | Manual configuration | Atlas (model, channels, cron) |
+| 5 | Integration setup | Atlas + Client (Google OAuth, Fathom) |
+| 6 | Dashboard access | Atlas (Caddy, Auth.js) |
+| 7 | Smoke test | Atlas (end-to-end validation) |
+| 8 | Handoff & training | Atlas (Colin, video call) |
+
+## Architecture
+
+Each client agent consists of:
+
+- **OpenClaw Gateway** — Message gateway (Slack/Discord/Telegram) + runtime
+- **OpenClaw CLI** — Agent brain (Claude-powered, loads workspace context)
+- **Workspace** — Identity files, databases, skills, scripts, memory
+- **Dashboard** — Next.js app reading from SQLite databases
+
+All running in isolated Docker containers with host bind mounts for persistence.

@@ -1,0 +1,30 @@
+---
+title: Reports & Activity
+description: Reading activity logs and understanding agent reports
+---
+
+# Reports & Activity
+
+## Report Types
+
+| Report | Frequency | Content |
+|--------|-----------|---------|
+| Start of Day | Daily (weekdays) | Calendar, email, tasks, focus recommendation |
+| End of Day | Mon-Thu | Recap, task updates, tomorrow preview |
+| Weekly Review | Friday | Full week recap, Big Three progress, next week plan |
+| Meeting Debrief | Per meeting | Summary, decisions, action items |
+| Inbox Triage | 2x daily | Email categories and recommended actions |
+
+## Activity Log
+
+Every action is logged in the tasks database `activity_log` table:
+
+- Task creation, updates, and status changes
+- Who made the change (executive, EA, or agent)
+- Timestamp and description
+
+Access the activity log through the dashboard or ask the agent:
+
+- "Show me all task changes from today"
+- "What did the agent do while I was out?"
+- "Show the activity log for the investor deck project"

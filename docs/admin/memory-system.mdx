@@ -1,0 +1,56 @@
+---
+title: Memory System
+description: Three-tier memory architecture
+---
+
+# Memory System
+
+The agent uses a three-tier memory system with different lifespans and purposes.
+
+## Tier 1: Session Memory
+
+**File:** `memory/YYYY-MM-DD.md`
+
+Raw session notes and checkpoints. Written throughout the day, auto-archived periodically.
+
+Checkpoint format:
+```markdown
+## Checkpoint [HH:MM UTC] — Context: XX%
+**Active task:** ...
+**Key decisions:** ...
+**Open items:** ...
+**Resume from:** ...
+```
+
+## Tier 2: Long-Term Memory
+
+**File:** `MEMORY.md` (workspace root)
+
+Curated persistent facts, always loaded at session start. Limited to ~8KB to keep context efficient.
+
+Contains: key preferences, active projects, important relationships, recurring patterns.
+
+When MEMORY.md approaches capacity, overflow goes to Tier 3.
+
+## Tier 3: Learnings Database
+
+**File:** `db/learnings.db`
+
+SQLite with FTS5 full-text search. Stores categorized insights that don't fit in MEMORY.md.
+
+Categories: `preference`, `decision`, `pattern`, `technical`, `relationship`, `context`
+
+CLI access:
+```bash
+bash scripts/learnings.sh search "query"
+bash scripts/learnings.sh add category "title" "content"
+bash scripts/learnings.sh list [category]
+```
+
+## Context Thresholds
+
+| Threshold | Action |
+|-----------|--------|
+| 50% context used | Write checkpoint to session log |
+| 70% context used | Stop and compact — summarize, clear working memory |
+| 85% context used | Emergency compact — preserve essentials only |

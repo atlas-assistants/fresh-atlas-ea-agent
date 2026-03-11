@@ -1,0 +1,161 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Atlas EA Agent",
+  "colors": {
+    "primary": "#2563EB",
+    "dark": "#1E40AF"
+  },
+  "favicon": "/images/favicon.png",
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "Atlas Assistants",
+      "href": "https://atlasassistants.com"
+    }
+  },
+  "footer": {
+    "socials": {
+      "linkedin": "https://linkedin.com/company/atlas-assistants",
+      "website": "https://atlasassistants.com"
+    }
+  },
+  "navigation": {
+    "global": {
+      "tabs": [
+        {
+          "tab": "For Executives",
+          "icon": "user-tie",
+          "href": "/executives"
+        },
+        {
+          "tab": "For EAs",
+          "icon": "users",
+          "href": "/ea"
+        },
+        {
+          "tab": "Admin",
+          "icon": "gear",
+          "href": "/admin"
+        }
+      ]
+    },
+    "tabs": [
+      {
+        "tab": "For Executives",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "executives/welcome",
+              "executives/first-day",
+              "executives/how-to-talk-to-your-agent"
+            ]
+          },
+          {
+            "group": "Daily Workflows",
+            "pages": [
+              "executives/start-of-day",
+              "executives/end-of-day",
+              "executives/task-management",
+              "executives/meeting-prep-and-debriefs",
+              "executives/inbox-triage",
+              "executives/weekly-review"
+            ]
+          },
+          {
+            "group": "Dashboard",
+            "pages": [
+              "executives/dashboard-overview",
+              "executives/big-three-and-sacred-six",
+              "executives/kpis-and-metrics"
+            ]
+          },
+          {
+            "group": "Tips & Best Practices",
+            "pages": [
+              "executives/getting-the-most-out-of-your-agent",
+              "executives/privacy-and-security",
+              "executives/faq"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "For EAs",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "ea/welcome",
+              "ea/quick-start"
+            ]
+          },
+          {
+            "group": "Working Together",
+            "pages": [
+              "ea/task-collaboration",
+              "ea/delegation-and-handoffs",
+              "ea/communication-norms"
+            ]
+          },
+          {
+            "group": "Managing the Agent",
+            "pages": [
+              "ea/skill-management",
+              "ea/schedule-and-cron",
+              "ea/integration-management",
+              "ea/permission-tiers"
+            ]
+          },
+          {
+            "group": "Dashboard for EAs",
+            "pages": [
+              "ea/dashboard-guide",
+              "ea/reports-and-activity"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Admin",
+        "groups": [
+          {
+            "group": "Deployment",
+            "pages": [
+              "admin/deployment-overview",
+              "admin/deploy-client-script",
+              "admin/generate-config",
+              "admin/post-deploy-checklist"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "admin/system-architecture",
+              "admin/database-schemas",
+              "admin/skill-system",
+              "admin/memory-system"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "admin/monitoring-and-health",
+              "admin/security-maintenance",
+              "admin/troubleshooting",
+              "admin/permission-tier-system"
+            ]
+          },
+          {
+            "group": "Client Management",
+            "pages": [
+              "admin/onboarding-intake",
+              "admin/client-scaling"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

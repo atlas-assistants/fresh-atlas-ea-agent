@@ -1,0 +1,51 @@
+---
+title: System Architecture
+description: Three-layer architecture overview
+---
+
+# System Architecture
+
+## Three Layers
+
+```
+┌─────────────────────────────────────┐
+│  Layer 3: Live Workspace            │
+│  Identity files, DBs, skills,       │
+│  memory, reports                    │
+├─────────────────────────────────────┤
+│  Layer 2: Atlas EA Package          │
+│  Templates, deploy scripts,         │
+│  schemas, dashboard source          │
+├─────────────────────────────────────┤
+│  Layer 1: OpenClaw Runtime          │
+│  Message gateway, file ops,         │
+│  web tools, cron scheduling         │
+└─────────────────────────────────────┘
+```
+
+### Layer 1: OpenClaw Runtime
+The underlying agent framework. Handles message routing (Slack/Discord/Telegram), file operations, web browsing, and cron job execution. Runs as Docker containers.
+
+### Layer 2: Atlas EA Package
+The templatized operational layer (`atlas-ea-agent/`). Contains identity templates with placeholder tokens, skill definitions, database schemas, deployment scripts, and the dashboard source code.
+
+### Layer 3: Live Workspace
+A personalized deployment. Templates are filled in with real values, databases are populated, and the agent operates with its specific identity, tools, and schedule.
+
+## Container Architecture
+
+Each client gets two Docker containers:
+
+| Container | Role | Resources |
+|-----------|------|-----------|
+| `openclaw-gateway` | Message gateway + API | ~200MB RAM |
+| `openclaw-cli` | Agent brain (Claude) | ~150MB RAM |
+
+Data persists via host bind mounts at `clients/{agent-name}/openclaw-home/`.
+
+## Networking
+
+- **Gateway port**: 19100 + (client_index × 10)
+- **Bridge port**: Gateway port + 1
+- **Dashboard port**: Gateway port + 2
+- **Caddy reverse proxy**: `{agent}.atlas-dashboards.com` → localhost:dashboard_port

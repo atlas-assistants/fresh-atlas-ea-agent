@@ -3,44 +3,73 @@ title: Permission Tiers
 description: Understanding T1, T2, and T3 access levels
 ---
 
-The agent uses a three-tier permission system to control who can do what.
+The agent uses a three-tier permission system to control who can do what. Tiers are assigned during onboarding based on how hands-on each user wants to be.
 
 ## Tier Overview
 
-| Tier | Role | Who |
-|------|------|-----|
-| **T1 — Operator** | Conversational interaction, task management | Executive (default) |
-| **T2 — Manager** | Skill management, integrations, report customization | EA (default) |
-| **T3 — Admin** | Full access including identity and security config | Atlas support |
+| Tier | Role | Default Assignment |
+|------|------|--------------------|
+| **T1 — Operator** | Use the agent through conversation | Executive |
+| **T2 — Manager** | Customize skills, schedules, and workflows | EA |
+| **T3 — Admin** | Full system access | Atlas support |
 
-## T1 — Operator (Executive)
+<Note>
+These are defaults. Your executive might be T2 if they're technical, or you might be T1 if you prefer Atlas to handle configuration. Tiers are set during onboarding and can be adjusted by Atlas support.
+</Note>
 
-- Chat with the agent
-- Add, update, and manage tasks
-- Give feedback on reports
-- Access the dashboard
+## T1 — Operator
 
-## T2 — Manager (EA)
+**Philosophy:** The agent works for you. You direct it through conversation. You don't configure it.
 
-Everything in T1, plus:
+**Can do:**
+- Chat with the agent — ask questions, give instructions, request information
+- Create, update, and manage tasks
+- Receive and interact with all reports (SOD, EOD, Weekly Review, Meeting Prep)
+- Give feedback on report format and preferences ("make this shorter," "I prefer bullet points")
+- Access the executive dashboard
 
-- Create and modify skills
-- Create and modify cron schedules
-- Manage integrations (Google, Fathom, Zapier)
-- Customize report formats and content
-- Manage people profiles and relationship notes
+**Cannot do:**
+- Create, modify, or delete skills
+- Change cron schedules or automations
+- Modify workspace configuration files
+- Change integrations or API connections
 
-**Cannot:**
+**When you request something outside your tier**, the agent will route it to the right person — your EA (if T2) or Atlas support.
+
+## T2 — Manager
+
+**Philosophy:** You can reshape how the agent works. You can't break the foundation.
+
+**Everything in T1, plus:**
+- Create new skills and modify existing ones
+- Create, modify, and pause cron schedules
+- Adjust report templates and formats
+- Manage task database categories and structure
+- Manage dashboard preferences
+- Request integration changes (agent assists with in-agent config; Atlas handles infrastructure like API keys and OAuth)
+
+**Cannot do:**
 - Modify core identity files (SOUL.md, AGENTS.md)
 - Change the AI model or provider
-- Alter security configuration
 - Change permission tier assignments
-- Delete core skills
+- Delete core skills (SOD, EOD, Inbox Triage, Meeting Prep, Weekly Review) — these can be **paused** but not removed
+- Delete or overwrite agent databases (can modify records, not drop tables)
+- Modify channel adapter settings or tokens
 
-## T3 — Admin (Atlas Support)
+**When you hit a boundary**, the agent will suggest a safe alternative when possible:
 
-Full access to all configuration, identity files, security settings, and permission management. Reserved for Atlas team members.
+> "I can't modify the core Start of Day skill directly, but I can create a custom version that works alongside it. Want me to do that instead?"
 
-## Requesting a Tier Change
+## T3 — Admin
 
-Tier changes are handled by Atlas support. Contact your Atlas support representative if permissions need adjustment.
+**Philosophy:** Full access. Reserved for Atlas support.
+
+Full access to all configuration, identity files, security settings, and permission management. All destructive actions require explicit confirmation and are logged.
+
+## How Routing Works
+
+When someone requests an action outside their tier:
+
+1. **T1 user** → Agent checks if the EA (T2) can handle it → routes to EA or Atlas support
+2. **T2 user** → Agent routes to Atlas support
+3. The agent always offers to **log the request as a task** so nothing gets lost

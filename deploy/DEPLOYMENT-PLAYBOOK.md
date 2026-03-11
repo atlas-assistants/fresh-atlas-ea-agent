@@ -372,7 +372,7 @@ Two JSON files are deep-merged into `openclaw.json` after `openclaw setup`:
 **`config-defaults-features.json`** — Feature parity with Kai, evolves with OpenClaw releases:
 - `agents.defaults.memorySearch` — hybrid search with MMR (lambda 0.7) + temporal decay (30-day half-life)
 - `agents.defaults.compaction` — preserves 5 recent turns, memory flush on compaction
-- `agents.defaults.heartbeat` — every 30 minutes, uses Haiku (cost-optimized for background work)
+- `agents.defaults.heartbeat` — **disabled by default** (`every: "0m"`). All scheduled work is handled by crons. Enable only if a client has a specific use case that crons can't cover (rare).
 - `tools.web.search` + `tools.web.fetch` — enabled (web browsing for research)
 - `tools.sessions.visibility` — `all` (agent can see all session types)
 - `commands` — native commands and skills auto-enabled
@@ -833,7 +833,7 @@ Hi [Name],
 | 9 | Automated cron via `register-crons.sh` | `openclaw cron add` CLI with IANA `--tz` flag. No manual step, DST handled automatically. Replaces `cron-config.json`. |
 | 10 | Per-skill `skill.json` metadata | Schedule defaults, delivery, session type alongside each SKILL.md. Adding a skill = adding a folder. |
 | 11 | Split config defaults (security + features) | Security config rarely changes (deny list, sandbox). Features config evolves with OpenClaw releases (memory, compaction, heartbeat). Separate files for clean auditing. |
-| 12 | Haiku for heartbeat | Lightweight background work — optimizes cost for clients. |
+| 12 | Heartbeat disabled | All scheduled work is handled by crons (SOD, EOD, inbox triage, etc.). Heartbeat runs in the main session which no client uses — it just burns tokens with no value. Enable only on explicit client request with a clear use case. |
 | 13 | Atlas monitoring via existing workspace | Per-client Slack app (isolated) in Atlas workspace. Dedicated health check cron → `#client-{name}`. No routing framework — simple. |
 | 14 | Business hours SLA, 24hr response | Client bugs/requests via separate ticketing system. Atlas Slack is internal ops only. |
 

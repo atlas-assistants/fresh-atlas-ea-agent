@@ -85,8 +85,13 @@
               "ea/delegation-and-handoffs",
               "ea/communication-norms",
               "ea/common-scenarios",
-              "ea/quality-checking",
-              "ea/report-inject-system"
+              "ea/quality-checking"
+            ]
+          },
+          {
+            "group": "Customizing Your Workflow",
+            "pages": [
+              "ea/workflow-enhancements"
             ]
           },
           {

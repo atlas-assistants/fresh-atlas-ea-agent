@@ -11,49 +11,47 @@ Each skill directory contains:
 
 ```
 skills/{skill-name}/
-├── SKILL.md      # Workflow definition (what the skill does)
-└── skill.json    # Metadata (schedule, session type, delivery)
+├── SKILL.md           # Workflow definition (what the skill does)
+├── skill.json         # Metadata (schedule, session type, delivery)
+└── references/        # Supporting files (templates, rules, etc.)
 ```
 
 ## Session Types
 
 | Type | Behavior |
 |------|----------|
-| `main` | Loads full workspace context (identity files, memory, DBs) |
-| `isolated` | Stateless — only the skill definition is loaded |
+| `main` | Loads full workspace context (identity files, memory, DBs). Can access all workspace state. |
+| `isolated` | Stateless — only the skill definition is loaded. Lightweight and fast. |
 
-**Main session** skills can reference memory, tasks, and relationships. Use for reports that need full context (SOD, EOD, weekly review).
+**Main session** skills can reference memory, tasks, relationships, and identity. Use for reports that need full context (SOD, EOD, Weekly Review, Meeting Prep, Meeting Debrief).
 
-**Isolated session** skills are lightweight and fast. Use for focused tasks (inbox triage, meeting prep, security checks).
+**Isolated session** skills run without workspace context. Use for focused, self-contained tasks (Inbox Triage, Security Audit, Health Check).
 
 ## Delivery Modes
 
 Configured in `skill.json`:
 
-```json
-{
-  "delivery": {
-    "target": "team",
-    "mode": "relay"
-  }
-}
-```
-
 | Target | Where output goes |
 |--------|------------------|
 | `team` | Group DM (executive + EA + agent) |
-| `executive` | Direct to executive only |
-| `atlas` | Atlas internal channel |
+| `atlas` | Atlas internal Slack channel |
+| `none` | No direct delivery (writes to log files consumed by other skills) |
 
 ## Core Skills
 
-| Skill | Session | Schedule | Integrations |
-|-------|---------|----------|-------------|
-| Start of Day | main | Weekday 7am | Calendar, Gmail |
-| End of Day | main | Mon-Thu 4pm | Calendar |
-| Weekly Review | main | Friday 4pm | All |
-| Inbox Triage | isolated | 6am + 3pm | Gmail, Zapier |
-| Meeting Prep | isolated | Weekday 6am | Calendar |
-| Meeting Debrief | isolated | Every 15min | Fathom |
-| Health Check | isolated | 6am | Internal |
-| Security Audit | isolated | 5am | Internal |
+| Skill | Session | Default Schedule | Integrations |
+|-------|---------|-----------------|-------------|
+| Start of Day | main | Weekday 7:00 AM | Calendar, Gmail |
+| End of Day | main | Mon–Thu 4:00 PM | Calendar |
+| Weekly Review | main | Friday 4:00 PM | Calendar |
+| Inbox Triage | isolated | 6:00 AM + 3:30 PM | Gmail, Zapier |
+| Meeting Prep | main | Weekday 3:00 PM | Calendar |
+| Meeting Debrief | main | Every 15 min (7 AM–6 PM) | Fathom |
+| Atlas Health Check | isolated | Weekday 6:00 AM | Internal |
+| Security Audit | isolated | Weekday 5:00 AM | Internal |
+
+All times are in the client's configured timezone. Schedules are customizable via the intake form or post-deployment.
+
+<Note>
+Meeting Prep runs in the **afternoon** to prepare briefs for **tomorrow's** meetings — not the morning of. Inbox Triage runs before both SOD and EOD so results are available for those reports.
+</Note>

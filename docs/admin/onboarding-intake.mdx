@@ -3,43 +3,50 @@ title: Onboarding Intake
 description: Intake form field reference and onboarding process
 ---
 
-## Intake Form Structure
+## Intake Web App
 
-The intake form collects configuration data across 9 sections (127+ fields):
+**URL:** `https://agent-deployment-intake.vercel.app`
 
-### Section 1: Executive Profile
-Name, role, timezone, work schedule, communication style, decision-making preferences, hands-on level.
+Two-step flow:
+1. **Client fills out** the form (8 client-facing sections). Auto-saves progress, validates required fields. Client clicks "Submit to Atlas" when done.
+2. **Atlas admin reviews** at `/admin` — sees client data read-only, fills admin-only fields (Atlas Support, Permission Tiers, Group DM Channel ID), then exports `intake-values.json` for `deploy-client.sh`.
 
-### Section 2: Company Context
-Company name, mission, website, industry, team size, key challenges.
+## Intake Form Sections
 
-### Section 3: Agent Identity
-Agent name (the name the AI assistant will use).
+The intake JSON has **12 sections with 59 fields total**. The client-facing web app groups these into 8 sections for a simpler experience.
 
-### Section 4: Human EA (Optional)
-EA name, timezone, Slack/chat user ID, working hours.
+### Client-Facing Sections
 
-### Section 5: Atlas Support
-Atlas support contact name, internal Slack channel ID.
+| Section | Key Fields |
+|---------|-----------|
+| **Executive Profile** | Name, role, timezone, location, work style, decision style, contact |
+| **Company Context** | Name, mission, website, description |
+| **Name Your EA Agent** | Agent name |
+| **Human EA** | EA name, timezone, Slack ID |
+| **Goals & Context** | Big Three goals (title + description), challenges, active projects |
+| **Communication & Tools** | Platform (Slack), channel IDs, integrations used |
+| **AI Model & Billing** | Premium model, standard model, API keys |
+| **Skills & Schedule** | Which skills to enable, preferred times for SOD/EOD/triage/prep |
 
-### Section 6: Permission Tiers
-Executive tier (default T1), EA tier (default T2).
+### Admin-Only Fields
 
-### Section 7: Goals & Context
-Big Three goals (title + description), current challenges, active projects, company values.
-
-### Section 8: Communication Channel
-Platform (Slack/Discord/Telegram), channel IDs, group DM configuration.
-
-### Section 9: Integrations & API Keys
-Google OAuth credentials, Fathom API key, Zapier webhook URL, AI provider API keys (Anthropic/OpenAI), Brave search API key.
-
-## Example
-
-See `atlas-ea-agent/examples/intake-values-example.json` for a fully annotated example with 79 fields.
+| Field | Set By |
+|-------|--------|
+| `ATLAS_SUPPORT_NAME` | Atlas team |
+| `ATLAS_SUPPORT_CHANNEL_ID` | Atlas team |
+| `ATLAS_SLACK_CHANNEL_ID` | Atlas team |
+| `EXECUTIVE_PERMISSION_TIER` | Colin (informed by client's hands-on preference) |
+| `EA_PERMISSION_TIER` | Colin (default: T2) |
+| `GROUP_DM_CHANNEL_ID` | Atlas team (after Slack app install) |
 
 ## Intake to Deployment Flow
 
 ```
-Intake Form → intake-values.json → generate-config.sh → Personalized Workspace
+Client fills form → Atlas admin reviews + exports → intake-values.json → deploy-client.sh → Personalized Workspace
 ```
+
+## Token Replacement
+
+`generate-config.sh` reads the intake JSON and replaces placeholder tokens (`[EXECUTIVE_NAME]`, `[COMPANY_NAME]`, etc.) in all workspace template files. It also configures cron schedules, model selection, and skill enablement based on the intake values.
+
+See `core/workspace/TOKENS.md` for the placeholder reference and `examples/intake-values-example.json` for a fully annotated example.

@@ -13,25 +13,30 @@ Atlas EA agents are deployed as Docker containers on Atlas-managed VPS infrastru
 | **Path 2: Hybrid** | Atlas deploys infra, client personalizes | Atlas sets up container, client fills intake form |
 | **Path 3: DIY** | Future self-serve | Client follows documented runbook |
 
-## Deployment Pipeline (9 Phases)
+## Deployment Pipeline (10 Phases)
 
-| Phase | What | Who |
-|-------|------|-----|
-| 0 | Intake & context extraction | Client (self-serve form) |
-| 1 | Internal prep & validation | Atlas (Russ) |
-| 2 | Infrastructure setup | Atlas (Paolo) |
-| 3 | Deploy agent container | Atlas (Paolo, automated) |
-| 4 | Manual configuration | Atlas (model, channels, cron) |
-| 5 | Integration setup | Atlas + Client (Google OAuth, Fathom) |
-| 6 | Dashboard access | Atlas (Caddy, Auth.js) |
-| 7 | Smoke test | Atlas (end-to-end validation) |
-| 8 | Handoff & training | Atlas (Colin, video call) |
+| Phase | What | Who | Automated? |
+|-------|------|-----|------------|
+| 0 | Intake & context extraction | Client (self-serve form) | Intake web app |
+| 1 | Internal prep & validation | Atlas (validate) | Checklist |
+| 2 | Infrastructure setup | Atlas | Mostly manual |
+| 3 | Deploy agent container | Atlas | **`deploy-client.sh`** |
+| 4 | Manual configuration | Atlas | Interactive CLI |
+| 5 | Integration setup | Atlas + Client | Semi-manual |
+| 6 | Dashboard access | Atlas | **`setup-dashboard.sh`** |
+| 7 | Smoke test | Atlas | Manual |
+| 8 | Handoff & training | Atlas (Colin) | Manual |
+| 9 | Go-live & Week 1 | Atlas (Colin) | Monitoring |
+
+**Estimated total time:** ~2.5–3 hours spread across 1–2 days.
+
+See `deploy/DEPLOYMENT-PLAYBOOK.md` for the full internal playbook.
 
 ## Architecture
 
 Each client agent consists of:
 
-- **OpenClaw Gateway** — Message gateway (Slack/Discord/Telegram) + runtime
+- **OpenClaw Gateway** — Message gateway (Slack) + runtime
 - **OpenClaw CLI** — Agent brain (Claude-powered, loads workspace context)
 - **Workspace** — Identity files, databases, skills, scripts, memory
 - **Dashboard** — Next.js app reading from SQLite databases

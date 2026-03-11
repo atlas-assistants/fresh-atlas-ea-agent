@@ -27,12 +27,13 @@ Atlas support only. Full access.
 Tiers are enforced through `AGENTS.md` which maps chat platform user IDs to roles:
 
 ```markdown
-- **Colin** (`U0AHZ346ME1`) → EXECUTIVE (T1)
-- **Lamya** (`U0AJ7603068`) → EA (T2)
+- **[Executive Name]** (`[EXECUTIVE_CHANNEL_ID]`) → EXECUTIVE ([EXECUTIVE_PERMISSION_TIER])
+- **[EA Name]** (`[EA_CHANNEL_ID]`) → EA ([EA_PERMISSION_TIER])
+- **Atlas Support** (`[ATLAS_SUPPORT_CHANNEL_ID]`) → ATLAS SUPPORT (T3)
 - **Cron / system** → SYSTEM
 ```
 
-The agent reads `AGENTS.md` on every interaction — no restart needed for tier changes.
+These placeholders are replaced with real values during deployment via `generate-config.sh`. The agent reads `AGENTS.md` on every interaction — no restart needed for tier changes.
 
 ## Upgrading Tiers
 

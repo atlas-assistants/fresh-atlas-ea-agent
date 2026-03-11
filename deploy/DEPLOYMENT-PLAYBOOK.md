@@ -3,7 +3,7 @@
 > Internal Atlas team playbook for deploying an AI Executive Assistant to a client.
 > Docker-based pipeline: Intake Form → `deploy-client.sh` → Manual Config → Go-Live.
 
-*Version: 3.3.0 | Updated: 2026-03-10*
+*Version: 3.4.0 | Updated: 2026-03-11*
 
 ---
 
@@ -285,13 +285,27 @@ git clone https://github.com/colin-atlas/atlas-ea-agent.git ~/atlas-ea-agent
 
 > Do this BEFORE Phase 3 — you'll need the tokens for Phase 4.
 
-**Slack:**
+**Slack (using manifest — recommended):**
+1. Go to [api.slack.com/apps](https://api.slack.com/apps) → **Create New App** → **From a manifest**
+2. Select the client's workspace
+3. Switch to the **JSON** tab, paste the contents of `deploy/slack-app-manifest.json` — replace both `AGENT_NAME` values with the agent's name
+4. Review permissions and create the app
+5. **Generate App-Level Token:** Basic Information → App-Level Tokens → Generate Token → name it (e.g., "socket") → add `connections:write` scope → Generate (save the `xapp-...` token)
+6. Install to workspace → save Bot Token (`xoxb-...`) from OAuth & Permissions page
+
+> The manifest pre-configures: Socket Mode, all 13 bot scopes, all 4 event subscriptions, App Home messages tab, and always-online bot user. The only manual step is generating the app-level token (step 5) — Slack doesn't include these in manifests for security reasons.
+
+**Slack (manual setup — if manifest doesn't work):**
+<details>
+<summary>Click to expand manual Slack app setup</summary>
+
 1. Create app at [api.slack.com/apps](https://api.slack.com/apps) (one per client)
 2. Enable **Socket Mode** → create app-level token with `connections:write`
-3. Add bot scopes: `chat:write`, `channels:read`, `channels:history`, `groups:read`, `groups:write`, `mpim:read`, `mpim:history`, `mpim:write`, `im:read`, `im:history`, `im:write`, `users:read`
+3. Add bot scopes: `chat:write`, `channels:read`, `channels:history`, `groups:read`, `groups:write`, `groups:history`, `mpim:read`, `mpim:history`, `mpim:write`, `im:read`, `im:history`, `im:write`, `users:read`
 4. Subscribe to bot events: `message.im`, `message.mpim`, `message.channels`, `message.groups`
 5. **App Home** → enable "Allow users to send Slash commands and messages from the messages tab"
 6. Install to workspace → save Bot Token (`xoxb-...`) and App Token (`xapp-...`)
+</details>
 
 **Telegram:** Create bot via @BotFather → save token. See [OpenClaw Telegram docs](https://docs.openclaw.ai/channels/telegram).
 
@@ -487,10 +501,10 @@ sg docker -c "docker compose exec openclaw-gateway openclaw cron run <job-id>"
 The Atlas Slack adapter lets the agent report to the Atlas team. Atlas Slack tokens (`ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`) and `ATLAS_SLACK_CHANNEL_ID` should be filled in the admin panel **before deploy** so they're included in the exported `intake-values.json`.
 
 **Pre-deploy setup (admin panel):**
-1. Create a Slack app for this agent in the **Atlas workspace** (api.slack.com/apps)
-   - App name: `{Agent Name} - {Company}` (e.g., "Max - Acme Corp")
-   - Same scopes and events as client Slack app (see Phase 2.3)
-   - Socket mode enabled
+1. Create a Slack app for this agent in the **Atlas workspace** using the manifest:
+   - Go to [api.slack.com/apps](https://api.slack.com/apps) → **Create New App** → **From a manifest** → select **Atlas workspace**
+   - Paste `deploy/slack-app-manifest.json` — set `AGENT_NAME` to `{Agent Name} - {Company}` (e.g., "Max - Acme Corp")
+   - Generate App-Level Token: Basic Information → App-Level Tokens → add `connections:write` scope
 2. Create `#client-{agent-name}` channel in Atlas workspace
 3. Install app to Atlas workspace → save Bot Token (`xoxb-...`) and App Token (`xapp-...`)
 4. Enter these in the admin panel (Atlas Slack section):
@@ -843,7 +857,7 @@ Hi [Name],
 | 1 | Docker containers on Atlas VPS | Scalable, isolated, easy to upgrade. ~15 agents per 8GB VPS. |
 | 2 | `CLIENT_` prefixed env vars | Avoids conflicts with host OpenClaw environment variables. |
 | 3 | Model config stays manual | Requires API key input — can't be automated safely. |
-| 4 | Channel app creation stays manual | Each client needs their own Slack app / Telegram bot. |
+| 4 | Channel app creation semi-automated | Slack manifest (`deploy/slack-app-manifest.json`) pre-configures scopes, events, and Socket Mode. Only app-level token generation remains manual. Telegram/WhatsApp/Discord still manual. |
 | 5 | Caddy reverse proxy for dashboard | Subdomain routing (`{name}.vps1.dashboard.atlasassistants.com`), auto-SSL via Let's Encrypt, scales to dozens of clients per VPS. Replaces Tailscale Funnel (port limits, odd URLs). |
 | 6 | Auth.js for dashboard auth | Google OAuth + email allowlist. Simple, secure. |
 | 7 | Official OpenClaw Docker image | No custom Dockerfiles — pin version tags for stability. |
@@ -870,4 +884,4 @@ Hi [Name],
 
 ---
 
-*This playbook is our deployment standard (v3.3). Intake form v2: 8-section client form → admin review → export. Cron registration fully automated. Dashboard via Caddy reverse proxy. Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*
+*This playbook is our deployment standard (v3.4). Intake form v2: 8-section client form → admin review → export. Slack app creation via manifest. Cron registration fully automated. Dashboard via Caddy reverse proxy. Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*

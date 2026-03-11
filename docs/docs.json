@@ -32,6 +32,7 @@
             "pages": [
               "executives/welcome",
               "executives/first-day",
+              "executives/first-week",
               "executives/how-to-talk-to-your-agent"
             ]
           },
@@ -58,6 +59,7 @@
             "group": "Tips & Best Practices",
             "pages": [
               "executives/getting-the-most-out-of-your-agent",
+              "executives/what-your-agent-cant-do",
               "executives/privacy-and-security",
               "executives/faq"
             ]
@@ -72,7 +74,8 @@
             "group": "Getting Started",
             "pages": [
               "ea/welcome",
-              "ea/quick-start"
+              "ea/quick-start",
+              "ea/first-week"
             ]
           },
           {
@@ -80,7 +83,10 @@
             "pages": [
               "ea/task-collaboration",
               "ea/delegation-and-handoffs",
-              "ea/communication-norms"
+              "ea/communication-norms",
+              "ea/common-scenarios",
+              "ea/quality-checking",
+              "ea/report-inject-system"
             ]
           },
           {

@@ -12,7 +12,7 @@ Your data security is non-negotiable. Here's exactly what your agent can access,
 | Google Calendar | Read-only | Reads events for briefings and meeting prep |
 | Gmail | Read-only | Reads and categorizes emails for triage |
 | Fathom | Read-only | Pulls meeting transcripts for debriefs |
-| Slack | Read + Write | Reads your messages, sends reports and responses |
+| Slack | Read + Write | Communicates with you and your EA in your shared group chat and direct messages |
 
 <Note>
 Your agent has **read-only** access to your calendar and email. It cannot send emails, create calendar events, or modify your inbox — it can only read and categorize.
@@ -23,7 +23,7 @@ Your agent has **read-only** access to your calendar and email. It cannot send e
 - **Task and project data** — Your task database with full history and activity log
 - **Meeting summaries** — Processed debriefs with decisions and action items (not raw transcripts)
 - **People context** — Relationship notes, commitments, and communication preferences
-- **Your preferences** — Communication style, report format, priorities
+- **Your preferences** — Report format preferences and corrections you've provided
 - **Session memory** — Daily activity logs, automatically archived over time
 - **Email classifications** — Labels and summaries only, not full email content
 
@@ -41,8 +41,8 @@ Your agent has **read-only** access to your calendar and email. It cannot send e
 - **Confirmation required** — The agent communicates with you and your EA via Slack. It does not send emails, make calls, or contact anyone outside your Slack workspace.
 - **Daily security audits** — Automated security checks run daily to detect anomalies and unauthorized access attempts.
 - **Encrypted communication** — All communication happens over encrypted channels on a private network.
-- **Scoped access** — The agent can only access systems it's been explicitly connected to. It cannot browse the web on your behalf or access tools that haven't been configured.
-- **Prompt injection defense** — Built-in protections against attempts to manipulate the agent through crafted messages.
+- **Scoped access** — The agent can only access systems and tools that have been explicitly configured during setup.
+- **Input validation** — The agent is designed to distinguish between instructions and user data, with safeguards against manipulation attempts.
 
 ## Your EA's Access
 

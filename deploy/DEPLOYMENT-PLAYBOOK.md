@@ -32,11 +32,11 @@
 | `openclaw setup` + config patch | Model configuration (API key) |
 | Production config defaults (security + features) | Channel adapter (bot tokens) |
 | Atlas template overlay | Atlas Slack adapter (bot tokens) |
-| Token replacement (32+ tokens) | Google OAuth (client clicks Allow) |
-| `register-crons.sh` generation | Dashboard auth setup (`setup-dashboard.sh`) |
-| **Cron job registration** (via `docker compose exec`) | Smoke testing |
-| Dashboard state generation | Handoff & training |
-| Container startup + health check | |
+| Token replacement (32+ tokens) | Client channel IDs (config call with client) |
+| `register-crons.sh` generation | Google OAuth (client clicks Allow) |
+| **Cron job registration** (via `docker compose exec`) | Dashboard auth setup (`setup-dashboard.sh`) |
+| Dashboard state generation | Smoke testing |
+| Container startup + health check | Handoff & training |
 | Permission fixes | |
 
 ---
@@ -65,13 +65,14 @@
 
 **Two-step flow:**
 1. **Client fills out** the 8-section form (Executive Profile, Company Context, Goals & Context, Name Your EA Agent, Human EA, Communication & Tools, AI Model & Billing, Skills & Schedule). The app auto-saves progress and validates required fields. Client clicks "Submit to Atlas" when done.
-2. **Atlas admin reviews** at `/admin` — sees client data read-only, fills admin-only fields (Atlas Support, Permission Tiers, Group DM Channel ID), then clicks "Export" to generate `intake-values.json` for `deploy-client.sh`.
+2. **Atlas admin reviews** at `/admin` — sees client data read-only, fills admin-only fields (see below), then clicks "Export" to generate `intake-values.json` for `deploy-client.sh`.
 
 The client can also pre-fill fields from uploaded documents (PDF/DOCX/MD/TXT) via Claude extraction.
 
 **What's client-facing vs admin-only:**
-- Client provides: executive profile, company context, goals, agent name, EA info, communication platform + tools, AI model choice, API keys (Anthropic, OpenAI, Brave), skill preferences + schedule
-- Admin fills: Atlas Support details, Permission Tiers (informed by client's hands-on preference), Group DM Channel ID (after Slack app install), deployment notes
+- Client provides: executive profile, company context, goals, agent name, EA info, communication platform + tools, AI model choice, API keys (Anthropic, OpenAI), skill preferences + schedule
+- Admin fills (before deploy): Atlas Slack fields (`ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID`, `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`), Permission Tiers, `BRAVE_API_KEY`
+- Admin fills (during/after config call): Client Channel fields (`EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID`) — these require the client's Slack workspace to be set up first
 
 ### Permission Tiers
 
@@ -109,19 +110,21 @@ See `docs/permission-tier-system.md` for full tier definitions and upgrade proce
 
 See `examples/intake-values-example.json` for the full example. Field sources:
 
-| Intake Section | Source |
-|----------------|--------|
-| `EXECUTIVE_*`, `HANDS_ON_PREFERENCE`, `WORKING_HOURS_*` | Client: Executive Profile |
-| `COMPANY_*`, `TEAM_CONTEXT` | Client: Company Context |
-| `AGENT_NAME` | Client: Name Your EA Agent |
-| `GOAL_*`, `CHALLENGE_*`, `PROJECT_*` | Client: Goals & Context |
-| `EA_*` (name, timezone) | Client: Human EA |
-| `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID` | Admin: manual config (after group DM setup) |
-| `PRIMARY_CHANNEL`, `INTEGRATIONS_USED` | Client: Communication & Tools |
-| `PREMIUM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `BRAVE_API_KEY` | Client: AI Model & Billing |
-| `SKILL_*`, `*_LOCAL_TIME` | Client: Skills & Schedule |
-| `EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER` | Admin: set in admin panel (informed by client's hands-on preference) |
-| `ATLAS_SUPPORT_*`, `ATLAS_SLACK_CHANNEL_ID` | Admin: Atlas Support fields |
+| Intake Section | Source | When |
+|----------------|--------|------|
+| `EXECUTIVE_*`, `HANDS_ON_PREFERENCE`, `WORKING_HOURS_*` | Client: Executive Profile | Client fills |
+| `COMPANY_*`, `TEAM_CONTEXT` | Client: Company Context | Client fills |
+| `AGENT_NAME` | Client: Name Your EA Agent | Client fills |
+| `GOAL_*`, `CHALLENGE_*`, `PROJECT_*` | Client: Goals & Context | Client fills |
+| `EA_*` (name, timezone) | Client: Human EA | Client fills |
+| `PRIMARY_CHANNEL`, `INTEGRATIONS_USED` | Client: Communication & Tools | Client fills |
+| `PREMIUM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Client: AI Model & Billing | Client fills |
+| `SKILL_*`, `*_LOCAL_TIME` | Client: Skills & Schedule | Client fills |
+| `ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID` | Admin: Atlas Support | Before deploy |
+| `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN` | Admin: Atlas Slack adapter | Before deploy |
+| `EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`, `ATLAS_SUPPORT_PERMISSION_TIER` | Admin: Permission Tiers | Before deploy |
+| `BRAVE_API_KEY` | Admin: Atlas-managed keys | Before deploy |
+| `EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID` | Admin: Client Channel | During/after config call |
 
 ### Discovery Call Script (Future — External Sales)
 
@@ -184,10 +187,12 @@ See `examples/intake-values-example.json` for the full example. Field sources:
 - [ ] Executive profile, company context, goals — no blanks
 - [ ] Schedule preferences use local times + IANA timezone (`EXECUTIVE_TIMEZONE_IANA`)
 - [ ] Permission tiers set in admin panel (`EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`) — defaults: exec=T1, EA=T2
+- [ ] Atlas Slack fields set in admin panel (`ATLAS_SUPPORT_USER_ID`, `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`)
 - [ ] Channel decision confirmed (Slack / Telegram / WhatsApp / Discord)
 - [ ] If Slack: client workspace admin available to approve bot installation
 - [ ] If Fathom: client has API key ready
 - [ ] Anthropic API key provided by client (check `intake-values.json`)
+- [ ] Client channel IDs (`EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID`) are **not** needed yet — filled during Phase 4.3 config call
 
 ### Checklist (Paolo confirms)
 
@@ -419,18 +424,21 @@ sg docker -c "docker compose restart openclaw-gateway"
 
 > **⚠️ Channel adapter testing pending** — exact CLI flow and restart behavior to be validated.
 
-### 4.3 Set Up Group DM
+### 4.3 Set Up Client Channel IDs
 
-All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep) are delivered to a group conversation.
+During the manual config call with the client, collect the channel IDs needed for message routing.
 
 **Slack:**
-1. Open Slack → New Message → add: executive, EA, and bot
-2. Send a message to create the group DM
-3. Get channel ID from URL (`CXXXXXXX`)
-4. Set `GROUP_DM_CHANNEL_ID` in `intake-values.json` before running `generate-config.sh`
+1. Install the client Slack app in the client's workspace (client admin clicks "Allow")
+2. Get the executive's Slack member ID (`UXXXXXXX`) → `EXECUTIVE_CHANNEL_ID`
+3. Get the EA's Slack member ID (if applicable) → `EA_CHANNEL_ID`
+4. Create group DM: New Message → add executive, EA, and bot → send a message
+5. Get group DM channel ID from URL (`CXXXXXXX`) → `GROUP_DM_CHANNEL_ID`
+6. Update these fields in the admin panel at `/admin` (Client Channel section)
+7. Re-export `intake-values.json`, then re-run `generate-config.sh` and `register-crons.sh` inside the container
 
-> If group DM was created after initial deploy, re-run `generate-config.sh` and then
-> `register-crons.sh` inside the container to update the session routing.
+> All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep) are delivered to the group DM.
+> These IDs are **not** collected from the client intake form — they require the Slack app to be installed first.
 
 ### 4.4 Register Cron Jobs (Automated)
 
@@ -458,27 +466,31 @@ sg docker -c "docker compose exec openclaw-gateway openclaw cron run <job-id>"
 
 ### 4.5 Add Atlas Monitoring Adapter
 
-After client channel is working, add the Atlas Slack adapter so the agent can report to the Atlas team.
+The Atlas Slack adapter lets the agent report to the Atlas team. Atlas Slack tokens (`ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`) and `ATLAS_SLACK_CHANNEL_ID` should be filled in the admin panel **before deploy** so they're included in the exported `intake-values.json`.
 
+**Pre-deploy setup (admin panel):**
 1. Create a Slack app for this agent in the **Atlas workspace** (api.slack.com/apps)
    - App name: `{Agent Name} - {Company}` (e.g., "Max - Acme Corp")
    - Same scopes and events as client Slack app (see Phase 2.3)
    - Socket mode enabled
 2. Create `#client-{agent-name}` channel in Atlas workspace
-3. Install app to Atlas workspace → save Bot Token and App Token
-4. Add as second channel adapter:
-   ```bash
-   sg docker -c "docker compose run --rm openclaw-cli channels add --channel slack"
-   # Enter Atlas workspace bot token + app token
-   ```
-5. Restart gateway:
-   ```bash
-   sg docker -c "docker compose restart openclaw-gateway"
-   ```
+3. Install app to Atlas workspace → save Bot Token (`xoxb-...`) and App Token (`xapp-...`)
+4. Enter these in the admin panel (Atlas Slack section):
+   - `ATLAS_SUPPORT_NAME` — Atlas team member managing this client
+   - `ATLAS_SUPPORT_USER_ID` — that team member's Slack member ID (`U...`)
+   - `ATLAS_SLACK_CHANNEL_ID` — the `#client-{name}` channel ID (`C...`)
+   - `ATLAS_SLACK_APP_TOKEN` — `xapp-...`
+   - `ATLAS_SLACK_BOT_TOKEN` — `xoxb-...`
 
-> After adding the adapter, update `ATLAS_SLACK_CHANNEL_ID` in the intake file and re-run
-> `generate-config.sh` + `register-crons.sh` to enable the Atlas Health Check and Security Audit
-> cron jobs. Without this channel ID, both ops skills are skipped during cron registration.
+**Post-deploy:** Add the Atlas Slack adapter to the running container:
+```bash
+sg docker -c "docker compose run --rm openclaw-cli channels add --channel slack"
+# Enter Atlas workspace bot token + app token
+sg docker -c "docker compose restart openclaw-gateway"
+```
+
+> Without `ATLAS_SLACK_CHANNEL_ID` in the intake, the Atlas Health Check and Security Audit
+> cron jobs are silently skipped during cron registration.
 
 **Two ops skills route to this channel automatically:**
 - **Atlas Health Check** (6am) — cron status, DB health, memory usage, workspace integrity

@@ -112,10 +112,15 @@
       "id": "models",
       "label": "Model Configuration",
       "required": false,
-      "note": "Controls which AI models power the agent. Premium tier for high-stakes skills (SOD, EOD, Weekly Review), standard tier for routine tasks (inbox triage, meeting prep/debrief). Gateway model must support native tool-calling for cron delivery.",
+      "note": "Controls which AI models power the agent across 5 slots. Most clients use 'atlas-optimized' which sets sensible defaults based on provider choice. Custom allows full control over each slot. All models must support native tool-calling.",
       "fields": [
-        { "key": "PREMIUM_MODEL", "label": "Premium model (high-stakes skills)", "type": "text", "default": "anthropic/claude-sonnet-4-6", "note": "Used for SOD, EOD, Weekly Review. Must support native tool-calling." },
-        { "key": "STANDARD_MODEL", "label": "Standard model (routine tasks)", "type": "text", "default": "anthropic/claude-sonnet-4-6", "note": "Used for inbox triage, meeting prep, meeting debrief." }
+        { "key": "PROVIDER_CHOICE", "label": "AI provider", "type": "select", "options": ["anthropic", "openai", "both", "other"], "default": "anthropic", "note": "Which AI provider(s) will power this agent." },
+        { "key": "MODEL_ASSIGNMENT", "label": "Model assignment strategy", "type": "select", "options": ["atlas-optimized", "custom"], "default": "atlas-optimized", "note": "atlas-optimized: Atlas picks the best model for each slot based on provider. custom: client specifies each slot." },
+        { "key": "PRIMARY_MODEL", "label": "Primary model", "type": "text", "default": "anthropic/claude-sonnet-4-6", "note": "DM conversations and main session skills (SOD, EOD, Weekly Review). Only used when MODEL_ASSIGNMENT=custom." },
+        { "key": "BACKGROUND_MODEL", "label": "Background model", "type": "text", "default": "anthropic/claude-sonnet-4-6", "note": "Isolated cron jobs (inbox triage, meeting prep/debrief, health check, security). Only used when MODEL_ASSIGNMENT=custom." },
+        { "key": "HEARTBEAT_MODEL", "label": "Heartbeat model", "type": "text", "default": "anthropic/claude-haiku-4-5", "note": "Periodic context check-ins. Cost-optimized — runs frequently. Only used when MODEL_ASSIGNMENT=custom." },
+        { "key": "COMPACTION_MODEL", "label": "Compaction model", "type": "text", "default": "anthropic/claude-sonnet-4-6", "note": "Context window compression. Only used when MODEL_ASSIGNMENT=custom." },
+        { "key": "FALLBACK_MODELS", "label": "Fallback models", "type": "text", "default": "[]", "note": "JSON array of fallback model IDs, e.g. [\"anthropic/claude-opus-4-6\", \"anthropic/claude-haiku-4-5\"]. Only used when MODEL_ASSIGNMENT=custom." }
       ]
     },
     {

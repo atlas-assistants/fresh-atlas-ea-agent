@@ -188,9 +188,36 @@ PREP_TIME=$(jq -r '.MEETING_PREP_LOCAL_TIME // "15:00"' "$INTAKE_FILE")
 DEBRIEF_START=$(jq -r '.MEETING_DEBRIEF_START // "07:00"' "$INTAKE_FILE")
 DEBRIEF_END=$(jq -r '.MEETING_DEBRIEF_END // "18:00"' "$INTAKE_FILE")
 
-# Read model tier configuration (skill.json uses model_tier: "premium" or "standard")
-PREMIUM_MODEL=$(jq -r '.PREMIUM_MODEL // "anthropic/claude-sonnet-4-6"' "$INTAKE_FILE")
-STANDARD_MODEL=$(jq -r '.STANDARD_MODEL // "anthropic/claude-sonnet-4-6"' "$INTAKE_FILE")
+# Read 5-slot model configuration
+# PRIMARY_MODEL: DM conversations, main session skills (SOD, EOD, Weekly)
+# BACKGROUND_MODEL: isolated cron jobs (triage, news, security, health check)
+# HEARTBEAT_MODEL: periodic context check-ins
+# COMPACTION_MODEL: context window compression
+# FALLBACK_MODELS: failover chain (comma-separated or JSON array)
+PRIMARY_MODEL=$(jq -r '.PRIMARY_MODEL // "anthropic/claude-sonnet-4-6"' "$INTAKE_FILE")
+BACKGROUND_MODEL=$(jq -r '.BACKGROUND_MODEL // "anthropic/claude-sonnet-4-6"' "$INTAKE_FILE")
+HEARTBEAT_MODEL=$(jq -r '.HEARTBEAT_MODEL // "anthropic/claude-haiku-4-5"' "$INTAKE_FILE")
+COMPACTION_MODEL=$(jq -r '.COMPACTION_MODEL // "anthropic/claude-sonnet-4-6"' "$INTAKE_FILE")
+# FALLBACK_MODELS can be a JSON array or comma-separated string
+FALLBACK_MODELS_RAW=$(jq -c '.FALLBACK_MODELS // empty' "$INTAKE_FILE" 2>/dev/null || echo "")
+if echo "$FALLBACK_MODELS_RAW" | jq -e 'type == "array"' &>/dev/null; then
+    FALLBACK_MODELS_JSON="$FALLBACK_MODELS_RAW"
+elif [ -n "$FALLBACK_MODELS_RAW" ]; then
+    # Convert comma-separated string to JSON array
+    FALLBACK_MODELS_JSON=$(echo "$FALLBACK_MODELS_RAW" | tr -d '"' | tr ',' '\n' | sed 's/^ *//;s/ *$//' | jq -R . | jq -s .)
+else
+    FALLBACK_MODELS_JSON="[]"
+fi
+
+# Backward compat: map legacy 2-tier fields if new 5-slot fields are missing
+if [ "$PRIMARY_MODEL" = "anthropic/claude-sonnet-4-6" ]; then
+    LEGACY_PREMIUM=$(jq -r '.PREMIUM_MODEL // ""' "$INTAKE_FILE")
+    [ -n "$LEGACY_PREMIUM" ] && PRIMARY_MODEL="$LEGACY_PREMIUM"
+fi
+if [ "$BACKGROUND_MODEL" = "anthropic/claude-sonnet-4-6" ]; then
+    LEGACY_STANDARD=$(jq -r '.STANDARD_MODEL // ""' "$INTAKE_FILE")
+    [ -n "$LEGACY_STANDARD" ] && BACKGROUND_MODEL="$LEGACY_STANDARD"
+fi
 
 # Helper: convert HH:MM to cron hour and minute
 parse_hour() { echo "${1%%:*}" | sed 's/^0\(.\)/\1/'; }
@@ -235,10 +262,13 @@ for SKILL_JSON in "${SKILL_JSONS[@]}"; do
     SKILL_SESSION=$(jq -r '.session' "$SKILL_JSON")
     SKILL_PAYLOAD=$(jq -r '.payload_kind' "$SKILL_JSON")
     SKILL_MODEL_TIER=$(jq -r '.model_tier // ""' "$SKILL_JSON")
-    # Resolve model tier to actual model ID (fall back to legacy .model field)
+    # Resolve model tier to actual model ID
+    # premium → PRIMARY_MODEL (main session, high-stakes skills)
+    # standard → BACKGROUND_MODEL (isolated cron jobs)
+    # fallback to legacy .model field in skill.json
     case "$SKILL_MODEL_TIER" in
-        premium)  SKILL_MODEL="$PREMIUM_MODEL" ;;
-        standard) SKILL_MODEL="$STANDARD_MODEL" ;;
+        premium)  SKILL_MODEL="$PRIMARY_MODEL" ;;
+        standard) SKILL_MODEL="$BACKGROUND_MODEL" ;;
         *)        SKILL_MODEL=$(jq -r '.model // ""' "$SKILL_JSON") ;;
     esac
     SKILL_DELIVERY_TARGET=$(jq -r '.delivery.target // "none"' "$SKILL_JSON")
@@ -411,7 +441,7 @@ openclaw cron add \\
   --tz "$CLIENT_TZ" \\
   --session main \\
   --system-event "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Context check: what is your current context usage %? If at or above 70%, run a checkpoint now (flush state to memory logs and task board) then reply with the result. If below 70%, reply NO_REPLY.' Then reply NO_REPLY yourself." \\
-  --model "anthropic/claude-sonnet-4-6"
+  --model "$BACKGROUND_MODEL"
 
 CTXEOF
     ENABLED_COUNT=$((ENABLED_COUNT + 1))
@@ -429,6 +459,36 @@ FOOTER
 chmod +x "$CRON_OUT"
 echo ""
 echo "  ✓ Generated register-crons.sh ($ENABLED_COUNT enabled, $DISABLED_COUNT disabled)"
+
+# ──────────────────────────────────────
+# Phase 2b: Write Model Config to openclaw.json
+# ──────────────────────────────────────
+# Sets primary model, fallbacks, heartbeat model, and compaction model
+# in the OpenClaw gateway config. These take effect on next gateway restart.
+echo ""
+echo "▸ Phase 2b: Writing model configuration to openclaw.json..."
+
+OPENCLAW_CONFIG="${WORKSPACE%/workspace}/openclaw.json"
+
+if [ -f "$OPENCLAW_CONFIG" ]; then
+    jq --arg primary "$PRIMARY_MODEL" \
+       --arg hb "$HEARTBEAT_MODEL" \
+       --arg comp "$COMPACTION_MODEL" \
+       --argjson fallback "$FALLBACK_MODELS_JSON" \
+       '.agents.defaults.model.primary = $primary |
+        .agents.defaults.model.fallbacks = $fallback |
+        .agents.defaults.heartbeat.model = $hb |
+        .agents.defaults.compaction.model = $comp' \
+        "$OPENCLAW_CONFIG" > "${OPENCLAW_CONFIG}.tmp" && mv "${OPENCLAW_CONFIG}.tmp" "$OPENCLAW_CONFIG"
+
+    echo "  ✓ PRIMARY_MODEL   → $PRIMARY_MODEL"
+    echo "  ✓ FALLBACK_MODELS → $(echo "$FALLBACK_MODELS_JSON" | jq -r 'join(", ")')"
+    echo "  ✓ HEARTBEAT_MODEL → $HEARTBEAT_MODEL"
+    echo "  ✓ COMPACTION_MODEL → $COMPACTION_MODEL"
+    echo "  (BACKGROUND_MODEL → $BACKGROUND_MODEL — applied per-cron via --model flag)"
+else
+    echo "  · openclaw.json not found at $OPENCLAW_CONFIG — model config will be set manually"
+fi
 
 # ──────────────────────────────────────
 # Phase 3: Dashboard State (Executive Dashboard)

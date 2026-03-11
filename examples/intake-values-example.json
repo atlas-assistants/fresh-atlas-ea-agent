@@ -57,8 +57,13 @@
   "OPENAI_API_KEY": "",
   "BRAVE_API_KEY": "",
 
-  "PREMIUM_MODEL": "anthropic/claude-sonnet-4-6",
-  "STANDARD_MODEL": "anthropic/claude-sonnet-4-6",
+  "PROVIDER_CHOICE": "anthropic",
+  "MODEL_ASSIGNMENT": "atlas-optimized",
+  "PRIMARY_MODEL": "anthropic/claude-sonnet-4-6",
+  "BACKGROUND_MODEL": "anthropic/claude-sonnet-4-6",
+  "HEARTBEAT_MODEL": "anthropic/claude-haiku-4-5",
+  "COMPACTION_MODEL": "anthropic/claude-sonnet-4-6",
+  "FALLBACK_MODELS": ["anthropic/claude-opus-4-6", "anthropic/claude-haiku-4-5"],
 
   "SKILL_SOD": true,
   "SKILL_EOD": true,

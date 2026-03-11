@@ -70,9 +70,9 @@
 The client can also pre-fill fields from uploaded documents (PDF/DOCX/MD/TXT) via Claude extraction.
 
 **What's client-facing vs admin-only:**
-- Client provides: executive profile, company context, goals, agent name, EA info, communication platform + tools, AI model choice, API keys (Anthropic, OpenAI), skill preferences + schedule
-- Admin fills (before deploy): Atlas Slack fields (`ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID`, `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`), Permission Tiers, `BRAVE_API_KEY`
-- Admin fills (during/after config call): Client Channel fields (`EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID`) — these require the client's Slack workspace to be set up first
+- Client provides: executive profile, company context, goals, agent name, EA info, communication platform + tools, AI provider choice + auth method (OAuth/API key) + model assignment preference, skill preferences + schedule
+- Admin fills (before deploy): Atlas Slack fields (`ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID`, `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`), Permission Tiers, `BRAVE_API_KEY`, model slot overrides (if atlas-optimized)
+- Admin fills (during/after config call): Client Channel fields (`EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID`), API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) — these require the client's accounts to be set up first
 
 ### Permission Tiers
 
@@ -118,7 +118,9 @@ See `examples/intake-values-example.json` for the full example. Field sources:
 | `GOAL_*`, `CHALLENGE_*`, `PROJECT_*` | Client: Goals & Context | Client fills |
 | `EA_*` (name, timezone) | Client: Human EA | Client fills |
 | `PRIMARY_CHANNEL`, `INTEGRATIONS_USED` | Client: Communication & Tools | Client fills |
-| `PREMIUM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Client: AI Model & Billing | Client fills |
+| `PROVIDER_CHOICE`, `AUTH_METHOD_*`, `MODEL_ASSIGNMENT` | Client: AI Model & Provider | Client fills |
+| `PRIMARY_MODEL`, `BACKGROUND_MODEL`, `HEARTBEAT_MODEL`, `COMPACTION_MODEL`, `FALLBACK_MODELS` | Client: AI Model & Provider (custom only) | Client fills (or atlas-optimized defaults applied at export) |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Admin: Client API Keys | During config call |
 | `SKILL_*`, `*_LOCAL_TIME` | Client: Skills & Schedule | Client fills |
 | `ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID` | Admin: Atlas Support | Before deploy |
 | `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN` | Admin: Atlas Slack adapter | Before deploy |
@@ -191,12 +193,12 @@ See `examples/intake-values-example.json` for the full example. Field sources:
 - [ ] Channel decision confirmed (Slack / Telegram / WhatsApp / Discord)
 - [ ] If Slack: client workspace admin available to approve bot installation
 - [ ] If Fathom: client has API key ready
-- [ ] Anthropic API key provided by client (check `intake-values.json`)
+- [ ] Provider choice + auth method confirmed (check `intake-values.json` for `PROVIDER_CHOICE`, `AUTH_METHOD_*`)
+- [ ] API keys **not** needed yet — collected during Phase 4.3 config call with client
 - [ ] Client channel IDs (`EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID`) are **not** needed yet — filled during Phase 4.3 config call
 
 ### Checklist (Paolo confirms)
 
-- [ ] If client flagged `API_KEY_HELP_REQUESTED`: Colin has followed up
 - [ ] Deployment VPS has capacity (~400MB RAM + ~800MB disk per agent)
 - [ ] Deployment time block available (2 hours)
 
@@ -394,6 +396,10 @@ Two JSON files are deep-merged into `openclaw.json` after `openclaw setup`:
 
 ### 4.1 Configure Model
 
+The intake form collects the client's provider choice (`PROVIDER_CHOICE`), auth method (`AUTH_METHOD_*`), and model assignment (`MODEL_ASSIGNMENT`). The exported `intake-values.json` contains 5 model slots (`PRIMARY_MODEL`, `BACKGROUND_MODEL`, `HEARTBEAT_MODEL`, `COMPACTION_MODEL`, `FALLBACK_MODELS`) — either client-customized or atlas-optimized defaults.
+
+`generate-config.sh` writes these into `openclaw.json` during deploy. After deploy, configure the auth credentials:
+
 ```bash
 cd ~/clients/<agent-name>
 sg docker -c "docker compose run --rm openclaw-cli configure"
@@ -401,14 +407,26 @@ sg docker -c "docker compose run --rm openclaw-cli configure"
 
 In the wizard:
 - **Gateway port:** accept default `18789` (internal port; Docker maps to external)
-- **Provider:** Anthropic (recommended)
-- **API key:** enter key
-- **Model:** `claude-sonnet-4-20250514` (default) or `claude-opus-4-6` (premium)
+- **Provider:** match what the client chose (Anthropic, OpenAI, or both)
+- **Auth:** OAuth (if client chose subscription) or API key (if client chose pay-per-use)
+- **API key:** enter the key collected during config call (only if API key auth)
+
+If the client uses **both** providers, run `configure` twice — once for each provider.
 
 Then restart:
 ```bash
 sg docker -c "docker compose restart openclaw-gateway"
 ```
+
+**Model slots reference (from intake):**
+
+| Slot | openclaw.json path | Used for |
+|------|--------------------|----------|
+| `PRIMARY_MODEL` | `agents.defaults.model.primary` | DM conversations, main session skills |
+| `BACKGROUND_MODEL` | cron job `--model` flag | Isolated cron jobs (triage, news, security) |
+| `HEARTBEAT_MODEL` | `agents.defaults.heartbeat.model` | Periodic check-ins |
+| `COMPACTION_MODEL` | `agents.defaults.compaction.model` | Context compression |
+| `FALLBACK_MODELS` | `agents.defaults.model.fallbacks` | Failover chain |
 
 ### 4.2 Add Channel Adapter
 

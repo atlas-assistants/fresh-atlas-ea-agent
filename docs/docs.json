@@ -21,28 +21,10 @@
     }
   },
   "navigation": {
-    "global": {
-      "tabs": [
-        {
-          "tab": "For Executives",
-          "icon": "user-tie",
-          "href": "/executives"
-        },
-        {
-          "tab": "For EAs",
-          "icon": "users",
-          "href": "/ea"
-        },
-        {
-          "tab": "Admin",
-          "icon": "gear",
-          "href": "/admin"
-        }
-      ]
-    },
     "tabs": [
       {
         "tab": "For Executives",
+        "icon": "user-tie",
         "groups": [
           {
             "group": "Getting Started",
@@ -83,6 +65,7 @@
       },
       {
         "tab": "For EAs",
+        "icon": "users",
         "groups": [
           {
             "group": "Getting Started",
@@ -119,6 +102,7 @@
       },
       {
         "tab": "Admin",
+        "icon": "gear",
         "groups": [
           {
             "group": "Deployment",

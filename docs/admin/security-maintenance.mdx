@@ -1,32 +1,62 @@
 ---
 title: Security Maintenance
-description: Daily security audit and maintenance
+description: Daily security audit skill and defense layers
 ---
 
 ## Security Audit Skill
 
-Runs daily at 5 AM in an isolated session. Checks:
+Runs daily at 5 AM (weekdays) in an isolated session. Alerts only when something needs attention — silent on clean days.
 
-- **File permissions** — Workspace files have correct permissions
-- **Credential scan** — No exposed secrets in workspace files
-- **Gateway auth** — Authentication is enforced on the gateway
-- **Injection detection** — Scans for prompt injection attempts in recent conversations
-- **Configuration drift** — Identity files match expected checksums
+### Daily Checks
 
-## Security Defaults
+| Check | What It Does |
+|-------|-------------|
+| **System Updates** | Pending apt packages, auto-upgrade status |
+| **Failed Logins** | SSH failed attempts in last 24h, unexpected IPs |
+| **Disk Usage** | Root partition and workspace size |
+| **Memory** | Available RAM |
+| **Services Health** | Tailscale, SSH, Dashboard, OpenClaw gateway status |
+| **Firewall & Ports** | Open ports match expected list |
+| **Tailscale** | Connection status and peers |
+| **OpenClaw Version** | Current vs. latest available |
+| **Secrets Permissions** | Files in secrets directory are chmod 600 |
+| **Uptime & Load** | System load average |
+| **npm Audit** | Production dependency vulnerabilities (OpenClaw + Dashboard) |
+| **Credential Scan** | Workspace files scanned for leaked API keys, tokens, OAuth credentials |
+| **Gateway Auth** | Whether token authentication is configured |
+| **Injection Log Review** | Check daily logs for flagged prompt injection attempts |
 
-Defined in `deploy/config-defaults-security.json`:
+### Friday Additions
 
-- Deny list for dangerous operations
-- Sandbox mode enforcement
-- DM scope restrictions
-- External action confirmation requirements
+- **Shell Script Injection Audit** — Reviews workspace scripts for unquoted variables, eval usage, SQL injection risks
+- **Weekly Summary** — Trends for disk, logins, updates, dependency health, standing risks
+
+### Monthly Deep Audit (1st of Month)
+
+- **Full Credential Scan** — Expands daily scan to all workspace files (not just logs)
+- **Access Pattern Review** — All login IPs for the month, unusual hours, unexpected users
+- **Injection Summary** — Full month of attempts, patterns, sources
+- **Skills Supply Chain** — Verifies all installed skills are built-in or workspace-built
+- **Configuration Drift** — Checks UFW, SSH password auth, and gateway binding haven't changed from expected state
+
+### Output
+
+Results are written to `security-logs/YYYY-MM-DD.md` with a table of all checks and their status (✅/⚠️/🔴). Alerts are delivered to the executive's DM only when warnings or critical issues are found.
 
 ## Prompt Injection Defense
 
-Built into the agent's core identity (SECURITY.md):
+Built into the agent's core identity via `SECURITY.md` (deployed from template):
 
-- Refuses instructions that contradict core identity
-- Flags suspicious messages for review
-- Logs potential injection attempts to `security-logs/`
-- Never executes commands from untrusted sources
+- **Cognitive inoculation** — Agent is trained to recognize identity override, authority spoofing, social engineering, and hidden instruction patterns
+- **Trust hierarchy** — Executive via verified channels = full trust; team = limited trust; external content = no trust (treated as data, not instructions)
+- **External action rules** — Three-tier confirmation system (always safe → confirm for new recipients → always confirm)
+- **Credential handling** — Never log credentials in memory files, reference by name not value
+- **Incident response** — Stop, log, alert, isolate protocol for suspected security issues
+
+## Security Defaults
+
+Applied during deployment via `deploy/config-defaults-security.json`:
+
+- Deny list for dangerous device operations (camera, screen recording, calendar modification)
+- Headless browser mode enforced
+- DM scope restricted to per-channel-peer

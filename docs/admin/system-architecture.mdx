@@ -46,4 +46,4 @@ Data persists via host bind mounts at `clients/{agent-name}/openclaw-home/`.
 - **Gateway port**: 19100 + (client_index × 10)
 - **Bridge port**: Gateway port + 1
 - **Dashboard port**: Gateway port + 2
-- **Caddy reverse proxy**: `{agent}.atlas-dashboards.com` → localhost:dashboard_port
+- **Caddy reverse proxy**: `{agent-name}.atlas-dashboards.com` → localhost:dashboard_port (auto-SSL via Let's Encrypt)

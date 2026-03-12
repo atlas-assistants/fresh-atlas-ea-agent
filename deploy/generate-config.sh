@@ -73,6 +73,21 @@ echo ""
 echo "  Replaced: $REPLACED tokens"
 echo "  Skipped (no matches): $SKIPPED"
 
+# ── Alias handling: intake field names that don't match template tokens ──
+# ATLAS_SUPPORT_USER_ID (intake) → [ATLAS_SUPPORT_CHANNEL_ID] (template)
+ALIAS_VALUE=$(jq -r '.ATLAS_SUPPORT_USER_ID // ""' "$INTAKE_FILE")
+if [ -n "$ALIAS_VALUE" ]; then
+    found=$(grep -rl '\[ATLAS_SUPPORT_CHANNEL_ID\]' "$WORKSPACE"/*.md "$WORKSPACE"/second-brain/*.md 2>/dev/null || true)
+    if [ -n "$found" ]; then
+        escaped_alias=$(printf '%s\n' "$ALIAS_VALUE" | sed 's/[&/\]/\\&/g')
+        echo "$found" | while read -r file; do
+            sed -i "s/\[ATLAS_SUPPORT_CHANNEL_ID\]/$escaped_alias/g" "$file"
+        done
+        REPLACED=$((REPLACED + 1))
+        echo "  ✓ [ATLAS_SUPPORT_CHANNEL_ID] → $ALIAS_VALUE (via ATLAS_SUPPORT_USER_ID alias)"
+    fi
+fi
+
 # ── Special handling: TEAM_CONTEXT (multi-line safe) ──
 # The Phase 1 sed loop can't handle multi-line values safely.
 # TEAM_CONTEXT is free text from the client describing their team.

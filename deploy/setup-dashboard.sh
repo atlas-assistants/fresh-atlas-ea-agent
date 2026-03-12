@@ -194,6 +194,7 @@ ExecStart=$(which npx) next start -p $PORT -H 127.0.0.1
 Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=production
+Environment=AUTH_TRUST_HOST=true
 Environment=WORKSPACE_PATH=$WORKSPACE
 ${CLIENT_COMPOSE_DIR:+Environment=DOCKER_COMPOSE_DIR=$CLIENT_COMPOSE_DIR}
 

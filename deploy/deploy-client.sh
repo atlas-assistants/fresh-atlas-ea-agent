@@ -91,9 +91,13 @@ fi
 # ══════════════════════════════════════
 # Read intake values
 # ══════════════════════════════════════
-CLIENT_NAME=$(jq -r '.AGENT_NAME // "agent"' "$INTAKE_FILE" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
+AGENT_NAME_RAW=$(jq -r '.AGENT_NAME // "agent"' "$INTAKE_FILE" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
 EXEC_NAME=$(jq -r '.EXECUTIVE_FIRST_NAME // "Executive"' "$INTAKE_FILE")
+EXEC_LAST=$(jq -r '.EXECUTIVE_NAME // ""' "$INTAKE_FILE" | awk '{print $NF}' | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
+EXEC_FIRST=$(echo "$EXEC_NAME" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
 COMPANY=$(jq -r '.COMPANY_NAME // "Company"' "$INTAKE_FILE")
+# Directory name: <client-first>-<client-last>-<agent-name> (e.g., silas-kim-zen)
+CLIENT_NAME="${EXEC_FIRST}-${EXEC_LAST}-${AGENT_NAME_RAW}"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"

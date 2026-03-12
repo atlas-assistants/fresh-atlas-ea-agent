@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Atlas EA Agent** is an AI Executive Assistant package built on the [OpenClaw](https://docs.openclaw.ai) platform. It deploys as a Docker container on an Atlas-managed VPS, serving a single executive via Slack/Telegram/WhatsApp/Discord.
 
-This repo is the **package** (templates, skills, deploy scripts, dashboard source). Each client gets a personalized deployment at `~/clients/<agent-name>/` on the deployment VPS.
+This repo is the **package** (templates, skills, deploy scripts, dashboard source). Each client gets a personalized deployment at `~/clients/<client-first>-<client-last>-<agent-name>/` on the deployment VPS.
 
 ---
 
@@ -19,7 +19,7 @@ This repo is the **package** (templates, skills, deploy scripts, dashboard sourc
 ```bash
 cd ~/atlas-ea-agent
 
-# Deploy a client agent (auto-assigns ports, creates ~/clients/<agent-name>/)
+# Deploy a client agent (auto-assigns ports, creates ~/clients/<client-first>-<client-last>-<agent-name>/)
 sg docker -c "bash deploy/deploy-client.sh path/to/intake-values.json"
 
 # Options:
@@ -62,7 +62,7 @@ sg docker -c "docker compose restart openclaw-gateway"
 
 # 3. Set up dashboard
 bash ~/atlas-ea-agent/deploy/setup-dashboard.sh <agent-name> \
-  ~/clients/<agent-name>/openclaw-home/.openclaw/workspace \
+  ~/clients/<client-first>-<client-last>-<agent-name>/openclaw-home/.openclaw/workspace \
   <dashboard-port>
 ```
 
@@ -126,7 +126,7 @@ rm -rf ~/clients/<agent-name>
 ### Client Directory Structure
 
 ```
-~/clients/<agent-name>/
+~/clients/<client-first>-<client-last>-<agent-name>/
 ├── .env                          # Docker env (ports, tokens, image)
 ├── docker-compose.yml            # Two services: openclaw-gateway + openclaw-cli
 └── openclaw-home/.openclaw/
@@ -396,3 +396,12 @@ For Docker clients, `DOCKER_COMPOSE_DIR` env var routes CLI calls through `docke
 **Modifying DB schemas:** Edit `db/sqlite/schemas/<name>.sql`. Delete existing `.db` and re-run `db/sqlite/init-databases.sh` (no migration system).
 
 **Full playbook:** See `deploy/DEPLOYMENT-PLAYBOOK.md` for the complete 9-phase deployment guide with checklists.
+
+### Post-Deploy Logging (Required)
+
+After every deployment, create two log entries:
+
+1. **Deploy log:** `deploy/logs/deploys/YYYY-MM-DD-<client-name>.md` — client info, ports, issues hit, fixes applied, pairing status, post-deploy state.
+2. **Changelog** (if applicable): Append to `deploy/logs/CHANGELOG.md` — any changes made to shared templates or deploy scripts during this deployment.
+
+Use client name (not agent name) in the filename to avoid collisions.

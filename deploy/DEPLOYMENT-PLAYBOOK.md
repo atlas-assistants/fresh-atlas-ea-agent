@@ -3,7 +3,7 @@
 > Internal Atlas team playbook for deploying an AI Executive Assistant to a client.
 > Docker-based pipeline: Intake Form → `deploy-client.sh` → Manual Config → Go-Live.
 
-*Version: 3.4.0 | Updated: 2026-03-11*
+*Version: 3.5.0 | Updated: 2026-03-12*
 
 ---
 
@@ -72,7 +72,7 @@ The client can also pre-fill fields from uploaded documents (PDF/DOCX/MD/TXT) vi
 **What's client-facing vs admin-only:**
 - Client provides: executive profile, company context, goals, agent name, EA info, communication platform + tools, AI provider choice + auth method (OAuth/API key) + model assignment preference, skill preferences + schedule
 - Admin fills (before deploy): Atlas Slack fields (`ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID`, `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`), Permission Tiers, `BRAVE_API_KEY`, model slot overrides (if atlas-optimized)
-- Admin fills (during/after config call): Client Channel fields (`EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID`), API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) — these require the client's accounts to be set up first
+- Admin fills (during/after config call): `EXECUTIVE_CHANNEL_ID` (required — exec's platform user ID for DM delivery), `EA_CHANNEL_ID` (if applicable), API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) — these require the client's accounts to be set up first
 
 ### Permission Tiers
 
@@ -126,7 +126,7 @@ See `examples/intake-values-example.json` for the full example. Field sources:
 | `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN` | Admin: Atlas Slack adapter | Before deploy |
 | `EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`, `ATLAS_SUPPORT_PERMISSION_TIER` | Admin: Permission Tiers | Before deploy |
 | `BRAVE_API_KEY` | Admin: Atlas-managed keys | Before deploy |
-| `EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID` | Admin: Client Channel | During/after config call |
+| `EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID` | Admin: Client Channel | During/after config call |
 
 ### Discovery Call Script (Future — External Sales)
 
@@ -195,7 +195,7 @@ See `examples/intake-values-example.json` for the full example. Field sources:
 - [ ] If Fathom: client has API key ready
 - [ ] Provider choice + auth method confirmed (check `intake-values.json` for `PROVIDER_CHOICE`, `AUTH_METHOD_*`)
 - [ ] API keys **not** needed yet — collected during Phase 4.3 config call with client
-- [ ] Client channel IDs (`EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID`, `GROUP_DM_CHANNEL_ID`) are **not** needed yet — filled during Phase 4.3 config call
+- [ ] `EXECUTIVE_CHANNEL_ID` is **not** needed yet — filled during Phase 4.3 config call (required for cron delivery)
 
 ### Checklist (Paolo confirms)
 
@@ -456,20 +456,21 @@ sg docker -c "docker compose restart openclaw-gateway"
 
 > **⚠️ Channel adapter testing pending** — exact CLI flow and restart behavior to be validated.
 
-### 4.3 Set Up Client Channel IDs
+### 4.3 Set Up Client Channel ID
 
-During the manual config call with the client, collect the channel IDs needed for message routing.
+During the manual config call with the client, collect the executive's platform user ID for message routing.
 
 **Slack:**
 1. Install the client Slack app in the client's workspace (client admin clicks "Allow")
 2. Get the executive's Slack member ID (`UXXXXXXX`) → `EXECUTIVE_CHANNEL_ID`
 3. Get the EA's Slack member ID (if applicable) → `EA_CHANNEL_ID`
-4. Create group DM: New Message → add executive, EA, and bot → send a message
-5. Get group DM channel ID from URL (`CXXXXXXX`) → `GROUP_DM_CHANNEL_ID`
-6. Update these fields in the admin panel at `/admin` (Client Channel section)
-7. Re-export `intake-values.json`, then re-run `generate-config.sh` and `register-crons.sh` inside the container
+4. Update these fields in the admin panel at `/admin` (Client Channel section)
+5. Re-export `intake-values.json`, then re-run `generate-config.sh` and `register-crons.sh` inside the container
 
-> All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep) are delivered to the group DM.
+> **Default: executive's 1:1 DM.** All interactive workflows (SOD, EOD, Weekly Review, Meeting Prep) are delivered to the executive's DM with the agent. This requires only `EXECUTIVE_CHANNEL_ID` — no group DM setup needed at deploy time.
+>
+> **Optional: group DM upgrade.** If the client has an EA and wants a shared channel (exec + EA + agent), create the group DM post-deploy, update the session keys and targets in `register-crons.sh`, and re-register. This is a manual post-deploy step — not automated by `generate-config.sh`.
+>
 > These IDs are **not** collected from the client intake form — they require the Slack app to be installed first.
 
 ### 4.4 Register Cron Jobs (Automated)
@@ -650,7 +651,7 @@ Caddy auto-provisions a Let's Encrypt cert for the subdomain on first request.
 | Task creation | "Add a task: Test deployment" | Task created in DB |
 | Dashboard loads | Visit Funnel URL | Renders with client branding |
 | Cron schedule | Check cron list | All jobs scheduled correctly |
-| Group DM | Send message in group DM | Agent responds |
+| DM delivery | Trigger a cron manually | Report appears in exec's DM |
 
 **If something fails:** fix before proceeding. Never hand off a broken agent.
 
@@ -868,6 +869,7 @@ Hi [Name],
 | 12 | Heartbeat disabled | All scheduled work is handled by crons (SOD, EOD, inbox triage, etc.). Heartbeat runs in the main session which no client uses — it just burns tokens with no value. Enable only on explicit client request with a clear use case. |
 | 13 | Atlas monitoring via existing workspace | Per-client Slack app (isolated) in Atlas workspace. Dedicated health check cron → `#client-{name}`. No routing framework — simple. |
 | 14 | Business hours SLA, 24hr response | Client bugs/requests via separate ticketing system. Atlas Slack is internal ops only. |
+| 15 | DM-first delivery, group DM optional | Deploy routes all client-facing crons to the exec's 1:1 DM by default. Only requires `EXECUTIVE_CHANNEL_ID`. Group DM (exec + EA + agent) is configured manually post-deploy if wanted — reduces deploy failures from missing channel IDs. |
 
 ---
 
@@ -884,4 +886,4 @@ Hi [Name],
 
 ---
 
-*This playbook is our deployment standard (v3.4). Intake form v2: 8-section client form → admin review → export. Slack app creation via manifest. Cron registration fully automated. Dashboard via Caddy reverse proxy. Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*
+*This playbook is our deployment standard (v3.5). Intake form v2: 8-section client form → admin review → export. Slack app creation via manifest. Cron registration fully automated. DM-first delivery (group DM optional post-deploy). Skill file tokens auto-replaced. Dashboard via Caddy reverse proxy. Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*

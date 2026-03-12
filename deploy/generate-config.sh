@@ -159,6 +159,43 @@ elif [ ! -f "$TASKS_DB" ]; then
 fi
 
 # ──────────────────────────────────────
+# Phase 1c: Skill File Token Replacement
+# ──────────────────────────────────────
+# Phase 1 skips skills/ — skill SKILL.md files use their own set of tokens
+# that must be replaced with intake values and derived constants.
+echo ""
+echo "▸ Phase 1c: Replacing tokens in skill files..."
+
+SKILL_EXEC_FIRST=$(jq -r '.EXECUTIVE_FIRST_NAME // ""' "$INTAKE_FILE")
+SKILL_EA_FIRST=$(jq -r '.EA_FIRST_NAME // .EA_NAME // ""' "$INTAKE_FILE")
+SKILL_AGENT_NAME=$(jq -r '.AGENT_NAME // ""' "$INTAKE_FILE")
+SKILL_TZ_ABBREV=$(jq -r '.EXECUTIVE_TIMEZONE // ""' "$INTAKE_FILE")
+SKILL_TZ_IANA=$(jq -r '.EXECUTIVE_TIMEZONE_IANA // ""' "$INTAKE_FILE")
+SKILL_PRIMARY_CH=$(jq -r '.PRIMARY_CHANNEL // "slack"' "$INTAKE_FILE")
+SKILL_EXEC_CH=$(jq -r '.EXECUTIVE_CHANNEL_ID // ""' "$INTAKE_FILE")
+# Delivery target: executive's 1:1 DM (group DM configured manually post-deploy)
+SKILL_DELIVERY_ID="$SKILL_EXEC_CH"
+# Container workspace root (always the same inside the OpenClaw Docker image)
+CONTAINER_WORKSPACE_ROOT="/home/node/.openclaw/workspace"
+
+SKILL_FILE_COUNT=0
+for SKILL_FILE in "$WORKSPACE"/skills/*/SKILL.md; do
+    [ -f "$SKILL_FILE" ] || continue
+
+    [ -n "$SKILL_EXEC_FIRST" ] && sed -i "s/\[EXECUTIVE_FIRST_NAME\]/$SKILL_EXEC_FIRST/g" "$SKILL_FILE"
+    [ -n "$SKILL_EA_FIRST" ]   && sed -i "s/\[EA_FIRST_NAME\]/$SKILL_EA_FIRST/g" "$SKILL_FILE"
+    [ -n "$SKILL_AGENT_NAME" ] && sed -i "s/\[AGENT_NAME\]/$SKILL_AGENT_NAME/g" "$SKILL_FILE"
+    [ -n "$SKILL_TZ_ABBREV" ]  && sed -i "s/\[CLIENT_TZ_ABBREV\]/$SKILL_TZ_ABBREV/g" "$SKILL_FILE"
+    [ -n "$SKILL_TZ_IANA" ]    && sed -i "s|\[CLIENT_TIMEZONE\]|$SKILL_TZ_IANA|g" "$SKILL_FILE"
+    sed -i "s/\[PRIMARY_CHANNEL\]/$SKILL_PRIMARY_CH/g" "$SKILL_FILE"
+    sed -i "s|\[WORKSPACE_ROOT\]|$CONTAINER_WORKSPACE_ROOT|g" "$SKILL_FILE"
+    [ -n "$SKILL_DELIVERY_ID" ] && sed -i "s/\[GROUP_DM_CHANNEL_ID\]/$SKILL_DELIVERY_ID/g" "$SKILL_FILE"
+
+    SKILL_FILE_COUNT=$((SKILL_FILE_COUNT + 1))
+done
+echo "  ✓ Replaced tokens in $SKILL_FILE_COUNT skill files"
+
+# ──────────────────────────────────────
 # Phase 2: Generate register-crons.sh
 # ──────────────────────────────────────
 # Reads skill.json metadata from each skill directory + intake values,
@@ -178,20 +215,30 @@ if [ -z "$CLIENT_TZ" ]; then
     exit 1
 fi
 
-GROUP_DM_CH=$(jq -r '.GROUP_DM_CHANNEL_ID // ""' "$INTAKE_FILE")
+EXEC_CHANNEL_ID=$(jq -r '.EXECUTIVE_CHANNEL_ID // ""' "$INTAKE_FILE")
 PRIMARY_CHANNEL=$(jq -r '.PRIMARY_CHANNEL // "slack"' "$INTAKE_FILE")
 AGENT_NAME_VAL=$(jq -r '.AGENT_NAME // "Agent"' "$INTAKE_FILE")
 
 # Atlas monitoring channel (optional — for atlas-health-check and security-maintenance skills)
 ATLAS_SLACK_CH=$(jq -r '.ATLAS_SLACK_CHANNEL_ID // ""' "$INTAKE_FILE")
 
-# Compute session key based on channel adapter
+# Delivery target: always the executive's 1:1 DM by default.
+# Group DM delivery (exec + EA + agent) is configured manually post-deploy
+# if the client has an EA and wants a shared channel.
+DELIVERY_TARGET_ID="$EXEC_CHANNEL_ID"
+
+if [ -z "$DELIVERY_TARGET_ID" ]; then
+    echo "  ⚠ WARNING: No EXECUTIVE_CHANNEL_ID in intake — relay crons will have empty targets."
+    echo "    Fix: add EXECUTIVE_CHANNEL_ID to intake-values.json and re-run generate-config.sh"
+fi
+
+DELIVERY_TARGET_LC=$(echo "$DELIVERY_TARGET_ID" | tr '[:upper:]' '[:lower:]')
 case "$PRIMARY_CHANNEL" in
-    slack)      GROUP_DM_SESSION_KEY="agent:main:slack:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-    telegram)   GROUP_DM_SESSION_KEY="agent:main:telegram:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-    whatsapp)   GROUP_DM_SESSION_KEY="agent:main:whatsapp:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-    discord)    GROUP_DM_SESSION_KEY="agent:main:discord:channel:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
-    *)          GROUP_DM_SESSION_KEY="agent:main:${PRIMARY_CHANNEL}:group:$(echo "$GROUP_DM_CH" | tr '[:upper:]' '[:lower:]')" ;;
+    slack)      DM_SESSION_KEY="agent:main:slack:dm:${DELIVERY_TARGET_LC}" ;;
+    telegram)   DM_SESSION_KEY="agent:main:telegram:dm:${DELIVERY_TARGET_LC}" ;;
+    whatsapp)   DM_SESSION_KEY="agent:main:whatsapp:dm:${DELIVERY_TARGET_LC}" ;;
+    discord)    DM_SESSION_KEY="agent:main:discord:channel:${DELIVERY_TARGET_LC}" ;;
+    *)          DM_SESSION_KEY="agent:main:${PRIMARY_CHANNEL}:dm:${DELIVERY_TARGET_LC}" ;;
 esac
 
 # Read local time schedule overrides from intake (HH:MM format)
@@ -414,8 +461,8 @@ for SKILL_JSON in "${SKILL_JSONS[@]}"; do
                     printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
                 fi
             elif [ "$SKILL_PAYLOAD" = "systemEvent" ] && [ "$SKILL_DELIVERY_MODE" = "relay" ]; then
-                printf ' \\\n  --system-event "Use sessions_send to send the following message to the group DM session (session key: %s): '"'"'Time for %s. Read skills/%s/SKILL.md and follow it. Post the output using the message tool (action=send, channel=%s, target=%s). After posting, reply NO_REPLY.'"'"' Then reply NO_REPLY yourself."' \
-                    "$GROUP_DM_SESSION_KEY" "$JOB_NAME" "$SKILL_DIRNAME" "$PRIMARY_CHANNEL" "$GROUP_DM_CH"
+                printf ' \\\n  --system-event "Use sessions_send to send the following message to the DM session (session key: %s): '"'"'Time for %s. Read skills/%s/SKILL.md and follow it. Post the output using the message tool (action=send, channel=%s, target=%s). After posting, reply NO_REPLY.'"'"' Then reply NO_REPLY yourself."' \
+                    "$DM_SESSION_KEY" "$JOB_NAME" "$SKILL_DIRNAME" "$PRIMARY_CHANNEL" "$DELIVERY_TARGET_ID"
             elif [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
                 printf ' \\\n  --message "Read skills/%s/SKILL.md and execute."' "$SKILL_DIRNAME"
                 if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
@@ -441,8 +488,8 @@ fi
 
 # ── Infrastructure jobs (no skill.json) ──
 
-# Context Check — only if group DM is configured
-if [ -n "$GROUP_DM_CH" ]; then
+# Context Check — only if a delivery target (group DM or exec DM) is configured
+if [ -n "$DELIVERY_TARGET_ID" ]; then
     SOD_H=$(parse_hour "$SOD_TIME")
     CTX_H1=$(( SOD_H + 4 ))
     CTX_H2=$(( SOD_H + 7 ))
@@ -455,7 +502,7 @@ openclaw cron add \\
   --cron "0 $CTX_H1,$CTX_H2 * * 1-5" \\
   --tz "$CLIENT_TZ" \\
   --session main \\
-  --system-event "Use sessions_send to send the following message to the group DM session (session key: $GROUP_DM_SESSION_KEY): 'Context check: what is your current context usage %? If at or above 70%, run a checkpoint now (flush state to memory logs and task board) then reply with the result. If below 70%, reply NO_REPLY.' Then reply NO_REPLY yourself." \\
+  --system-event "Use sessions_send to send the following message to the DM session (session key: $DM_SESSION_KEY): 'Context check: what is your current context usage %? If at or above 70%, run a checkpoint now (flush state to memory logs and task board) then reply with the result. If below 70%, reply NO_REPLY.' Then reply NO_REPLY yourself." \\
   --model "$BACKGROUND_MODEL"
 
 CTXEOF

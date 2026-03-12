@@ -7,7 +7,15 @@ Changes to the shared EA agent template and deployment scripts that affect all f
 ## 2026-03-12
 
 ### `deploy/generate-config.sh`
+- **Added Phase 1c: Skill file token replacement.** Replaces 8 token types (`[EXECUTIVE_FIRST_NAME]`, `[WORKSPACE_ROOT]`, `[AGENT_NAME]`, `[CLIENT_TZ_ABBREV]`, `[EA_FIRST_NAME]`, `[GROUP_DM_CHANNEL_ID]`, `[PRIMARY_CHANNEL]`, `[CLIENT_TIMEZONE]`) in `skills/*/SKILL.md` files. Previously, Phase 1 explicitly skipped skill files with no alternate phase to handle them — all skill files deployed with raw placeholder tokens.
+- **DM-first cron delivery.** Cron session keys and targets now always use `EXECUTIVE_CHANNEL_ID` with `dm:` session type. Previously required `GROUP_DM_CHANNEL_ID` which was rarely set in the intake, resulting in empty targets. Group DM delivery is now a manual post-deploy upgrade.
+- **Warning on missing EXECUTIVE_CHANNEL_ID.** Prints a clear warning if the intake is missing this field, instead of silently generating broken cron commands.
 - **Added alias mapping:** `ATLAS_SUPPORT_USER_ID` (intake) now maps to `[ATLAS_SUPPORT_CHANNEL_ID]` (template token). Previously, intakes using the wrong key name would silently skip this token, leaving `[ATLAS_SUPPORT_CHANNEL_ID]` unreplaced in AGENTS.md and ATLAS.md.
+
+### `deploy/DEPLOYMENT-PLAYBOOK.md` (v3.4 → v3.5)
+- **Phase 4.3 simplified** to DM-first flow: only `EXECUTIVE_CHANNEL_ID` required at deploy time. Group DM documented as optional post-deploy upgrade.
+- **Removed `GROUP_DM_CHANNEL_ID`** from intake field tables, checklists, and admin-fills references.
+- **Added Decision Log #15:** DM-first delivery rationale.
 
 ### `deploy/setup-dashboard.sh`
 - **Added `AUTH_TRUST_HOST=true`** to systemd service Environment. Auth.js v5 behind a Caddy reverse proxy rejects requests as "UntrustedHost" without this. Previously required manual post-deploy fix.

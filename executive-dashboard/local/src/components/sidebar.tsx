@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
+import { useAuth } from "@/components/providers";
 import { theme, hexToRgba } from "@/lib/theme";
 
 const nav = [
@@ -19,7 +19,7 @@ const nav = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { user, signOut } = useAuth();
 
   return (
     <aside className="w-56 glass-strong flex flex-col border-r border-[rgba(182,117,245,0.1)]">
@@ -53,11 +53,11 @@ export function Sidebar() {
           <div className="w-1.5 h-1.5 rounded-full bg-[#07BEB8] glow-teal"></div>
           <p className="text-[11px] text-[rgba(240,238,255,0.3)] tracking-wide font-medium">Online</p>
         </div>
-        {session?.user && (
+        {user && (
           <div className="flex items-center justify-between">
-            <p className="text-[11px] text-[rgba(240,238,255,0.45)] truncate">{session.user.name || session.user.email}</p>
+            <p className="text-[11px] text-[rgba(240,238,255,0.45)] truncate">{user.name || user.email}</p>
             <button
-              onClick={() => signOut({ callbackUrl: "/login" })}
+              onClick={() => signOut()}
               className="text-[11px] text-[rgba(240,238,255,0.25)] hover:text-[#ff6680] transition-colors shrink-0 ml-2"
             >
               Sign out

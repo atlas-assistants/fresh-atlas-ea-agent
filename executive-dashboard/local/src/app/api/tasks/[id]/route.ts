@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 
 export function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   return params.then(({ id }) => {
@@ -20,9 +20,9 @@ export function GET(_req: NextRequest, { params }: { params: Promise<{ id: strin
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const [body, { id }, session] = await Promise.all([req.json(), params, auth()]);
+  const [body, { id }, sessionUser] = await Promise.all([req.json(), params, getSessionUser()]);
   const db = getDb();
-  const actor = session?.user?.name || session?.user?.email || "Agent";
+  const actor = sessionUser?.fullName || sessionUser?.email || "Agent";
   const fields = ["title", "description", "project_id", "priority", "status", "owner", "due_date", "blocked_by", "blocked_reason", "notes", "checklist", "completed_at"];
 
   // Fetch old values for field change logging

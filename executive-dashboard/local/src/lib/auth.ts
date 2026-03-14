@@ -1,30 +1,52 @@
-import NextAuth from "next-auth";
-import Google from "next-auth/providers/google";
+import crypto from "crypto";
+import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
+import { getSessionByToken } from "./auth-db";
 
-const ALLOWED_EMAILS = (process.env.ALLOWED_EMAILS || "")
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+const SALT_ROUNDS = 12;
+const DURATION_DAYS = parseInt(process.env.SESSION_DURATION_DAYS || "30");
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
-  providers: [
-    Google({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-  ],
-  callbacks: {
-    authorized({ auth, request }) {
-      const isLoginPage = request.nextUrl.pathname === "/login";
-      if (isLoginPage) return true; // allow access to login page
-      return !!auth?.user; // require session for everything else
-    },
-    signIn({ user }) {
-      if (ALLOWED_EMAILS.length === 0) return true; // no allowlist = allow all
-      return ALLOWED_EMAILS.includes(user.email?.toLowerCase() || "");
-    },
-  },
-  pages: {
-    signIn: "/login",
-  },
-});
+export const COOKIE_NAME = process.env.SESSION_COOKIE_NAME || "atlas-dashboard-session";
+
+export async function hashPassword(plain: string): Promise<string> {
+  return bcrypt.hash(plain, SALT_ROUNDS);
+}
+
+export async function verifyPassword(plain: string, hash: string): Promise<boolean> {
+  return bcrypt.compare(plain, hash);
+}
+
+export function generateToken(): string {
+  return crypto.randomBytes(32).toString("hex");
+}
+
+export function getExpiresAt(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + DURATION_DAYS);
+  return d.toISOString();
+}
+
+export interface SessionUser {
+  id: number;
+  email: string;
+  fullName: string | null;
+  role: string;
+}
+
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (!token) return null;
+
+  const session = getSessionByToken(token);
+  if (!session) return null;
+
+  if (new Date(session.expires_at) < new Date()) return null;
+
+  return {
+    id: session.user_id,
+    email: session.email,
+    fullName: session.full_name,
+    role: session.role,
+  };
+}

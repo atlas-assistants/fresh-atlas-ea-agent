@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/components/providers";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 
 interface BigThreeGoal {
@@ -114,7 +114,7 @@ function timeAgo(dateStr: string): string {
 }
 
 export default function DashboardPage() {
-  const { data: session } = useSession();
+  const { user } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [missionOpen, setMissionOpen] = useState(false);
@@ -130,14 +130,14 @@ export default function DashboardPage() {
 
   const fetchDashboard = () => {
     // Map session user's first name to owner filter
-    const firstName = session?.user?.name?.split(" ")[0];
+    const firstName = user?.name?.split(" ")[0];
     const ownerParam = firstName ? `?owner=${encodeURIComponent(firstName)}` : "";
     fetch(`/api/dashboard${ownerParam}`)
       .then((r) => r.json())
       .then(setData);
   };
 
-  useEffect(() => { fetchDashboard(); fetchProjects(); }, [session]);
+  useEffect(() => { fetchDashboard(); fetchProjects(); }, [user]);
 
   const completeTask = async (taskId: number) => {
     setCompleting(taskId);
@@ -668,7 +668,7 @@ export default function DashboardPage() {
         projects={projects}
         onCreated={() => { fetchDashboard(); setQuickAddOpen(false); }}
         defaultStatus="today"
-        defaultOwner={session?.user?.name?.split(" ")[0] || "Kai"}
+        defaultOwner={user?.name?.split(" ")[0] || "[AGENT_NAME]"}
       />
     </div>
   );

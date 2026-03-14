@@ -3,7 +3,7 @@
 > Internal Atlas team playbook for deploying an AI Executive Assistant to a client.
 > Docker-based pipeline: Intake Form → `deploy-client.sh` → Manual Config → Go-Live.
 
-*Version: 3.5.0 | Updated: 2026-03-12*
+*Version: 3.6.0 | Updated: 2026-03-14*
 
 ---
 
@@ -33,7 +33,7 @@
 | Production config defaults (security + features) | Channel adapter (bot tokens) |
 | Atlas template overlay | Atlas Slack adapter (bot tokens) |
 | Token replacement (32+ tokens) | Client channel IDs (config call with client) |
-| `register-crons.sh` generation | Google OAuth (client clicks Allow) |
+| `register-crons.sh` generation | Dashboard user setup (`setup-dashboard.sh`) |
 | **Cron job registration** (via `docker compose exec`) | Dashboard auth setup (`setup-dashboard.sh`) |
 | Dashboard state generation | Smoke testing |
 | Container startup + health check | Handoff & training |
@@ -600,12 +600,11 @@ bash ~/atlas-ea-agent/deploy/setup-dashboard.sh \
 > Dashboard port is printed by `deploy-client.sh` (e.g., 19102 for first agent).
 
 **What this does:**
-1. Rebuilds native bindings on host (`npm rebuild better-sqlite3`)
-2. Configures Auth.js (generates `NEXTAUTH_SECRET`, prompts for Google OAuth creds + allowed emails)
-3. Sets `NEXTAUTH_URL=https://{agent-name}.vps1.dashboard.atlasassistants.com`
-4. Sets `WORKSPACE_PATH` to bind-mounted workspace on host
+1. Sets `WORKSPACE_PATH` to bind-mounted workspace on host
+2. Generates `SESSION_SECRET`, initializes `auth.db`, prompts for dashboard user accounts (email + password), seeds users
+3. Creates Caddy config snippet and reloads Caddy
+4. Rebuilds dashboard (`npm run build`)
 5. Creates systemd service (auto-start, restart on failure, binds to `127.0.0.1:<port>`)
-6. Generates Caddy config snippet and reloads Caddy
 
 ### 6.2 Caddy Config (auto-generated)
 
@@ -620,16 +619,13 @@ Caddy auto-provisions a Let's Encrypt cert for the subdomain on first request.
 
 ### 6.3 Post-Setup
 
-1. Add redirect URI to Google OAuth client:
-   `https://{agent-name}.vps1.dashboard.atlasassistants.com/api/auth/callback/google`
-2. Test login from a non-VPS device
-3. Verify only allowlisted emails can sign in
-4. Verify dashboard shows client branding (company name, agent name)
+1. Test login from a non-VPS device with the seeded credentials
+2. Verify dashboard shows client branding (company name, agent name)
+3. Verify task data loads correctly
 
 ### Verification Checklist
-- [ ] Dashboard loads at Funnel URL
-- [ ] Google OAuth login works
-- [ ] Non-allowlisted emails are rejected
+- [ ] Dashboard loads at public URL
+- [ ] Email/password login works with seeded credentials
 - [ ] Dashboard shows client branding
 
 ---
@@ -775,7 +771,7 @@ rm -rf ~/clients/<agent-name>
 | `--no-deliver` error | Only valid with `--session isolated`. Main session jobs use `NO_REPLY` pattern instead. |
 | Duplicate cron jobs | Re-run `register-crons.sh` — it clears all existing jobs first. Check with `openclaw cron list`. |
 | Dashboard won't load | `systemctl status executive-dashboard` — service running? Port correct? |
-| Dashboard auth failing | `.env.local` has creds? Redirect URI added to Google OAuth? |
+| Dashboard auth failing | `.env.local` has SESSION_SECRET? Users seeded in auth.db? (`sqlite3 db/auth.db "SELECT email FROM users"`) |
 | Tailscale Funnel 404 | `tailscale funnel status` — running? Correct port? |
 
 ---
@@ -860,7 +856,7 @@ Hi [Name],
 | 3 | Model config stays manual | Requires API key input — can't be automated safely. |
 | 4 | Channel app creation semi-automated | Slack manifest (`deploy/slack-app-manifest.json`) pre-configures scopes, events, and Socket Mode. Only app-level token generation remains manual. Telegram/WhatsApp/Discord still manual. |
 | 5 | Caddy reverse proxy for dashboard | Subdomain routing (`{name}.vps1.dashboard.atlasassistants.com`), auto-SSL via Let's Encrypt, scales to dozens of clients per VPS. Replaces Tailscale Funnel (port limits, odd URLs). |
-| 6 | Auth.js for dashboard auth | Google OAuth + email allowlist. Simple, secure. |
+| 6 | Email/password for dashboard auth | Users seeded at deploy time via bcryptjs. No external OAuth dependency. Simple, self-contained. |
 | 7 | Official OpenClaw Docker image | No custom Dockerfiles — pin version tags for stability. |
 | 8 | Host bind mounts for persistence | Data survives container restart + image upgrade. |
 | 9 | Automated cron via `register-crons.sh` | `openclaw cron add` CLI with IANA `--tz` flag. No manual step, DST handled automatically. Replaces `cron-config.json`. |
@@ -886,4 +882,4 @@ Hi [Name],
 
 ---
 
-*This playbook is our deployment standard (v3.5). Intake form v2: 8-section client form → admin review → export. Slack app creation via manifest. Cron registration fully automated. DM-first delivery (group DM optional post-deploy). Skill file tokens auto-replaced. Dashboard via Caddy reverse proxy. Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*
+*This playbook is our deployment standard (v3.6). Intake form v2: 8-section client form → admin review → export. Slack app creation via manifest. Cron registration fully automated. DM-first delivery (group DM optional post-deploy). Skill file tokens auto-replaced. Dashboard via Caddy reverse proxy with email/password auth (users seeded at deploy). Production config defaults auto-applied. Atlas monitoring via dual Slack adapter.*

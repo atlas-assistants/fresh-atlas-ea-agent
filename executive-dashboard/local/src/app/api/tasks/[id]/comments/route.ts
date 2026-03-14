@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 
 export function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   return params.then(({ id }) => {
@@ -13,9 +13,9 @@ export function GET(_req: NextRequest, { params }: { params: Promise<{ id: strin
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const [body, { id }, session] = await Promise.all([req.json(), params, auth()]);
+  const [body, { id }, sessionUser] = await Promise.all([req.json(), params, getSessionUser()]);
   const db = getDb();
-  const author = body.author || session?.user?.name || session?.user?.email || "Agent";
+  const author = body.author || sessionUser?.fullName || sessionUser?.email || "Agent";
   const { content } = body;
 
   if (!content?.trim()) {

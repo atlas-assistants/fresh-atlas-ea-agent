@@ -7,7 +7,6 @@
 #   - generate-config.sh already ran (tokens replaced, .env.local created)
 #   - Caddy installed and running on host
 #   - Wildcard DNS: *.atlas-dashboards.com → VPS IP
-#   - Google OAuth client credentials ready
 #
 # Usage: setup-dashboard.sh <agent-name> [workspace-path] [port]
 #
@@ -50,7 +49,7 @@ if [ ! -f "$DASHBOARD_DEST/package.json" ]; then
 fi
 
 # ──────────────────────────────────────
-# Phase 1: Auth.js Environment Config
+# Phase 1: Authentication Setup
 # ──────────────────────────────────────
 echo "Phase 1: Configuring authentication..."
 
@@ -86,46 +85,63 @@ if [ -n "$CLIENT_COMPOSE_DIR" ]; then
     echo "  Set DOCKER_COMPOSE_DIR=$CLIENT_COMPOSE_DIR"
 fi
 
-# Generate NEXTAUTH_SECRET if not already set
-if ! grep -q "NEXTAUTH_SECRET" "$ENV_FILE" 2>/dev/null; then
-    NEXTAUTH_SECRET=$(openssl rand -base64 32)
+# Generate SESSION_SECRET if not already set
+if ! grep -q "SESSION_SECRET" "$ENV_FILE" 2>/dev/null; then
+    SESSION_SECRET=$(openssl rand -base64 32)
     cat >> "$ENV_FILE" << EOF
 
-# Auth.js (NextAuth) — Google OAuth
-NEXTAUTH_SECRET=$NEXTAUTH_SECRET
+# Session auth
+SESSION_SECRET=$SESSION_SECRET
+SESSION_COOKIE_NAME=atlas-dashboard-session
+SESSION_DURATION_DAYS=30
 EOF
-    echo "  Generated NEXTAUTH_SECRET"
+    echo "  Generated SESSION_SECRET"
 fi
 
-# Set NEXTAUTH_URL
-if grep -q "NEXTAUTH_URL" "$ENV_FILE" 2>/dev/null; then
-    # Update existing value
-    sed -i "s|^NEXTAUTH_URL=.*|NEXTAUTH_URL=$PUBLIC_URL|" "$ENV_FILE"
-    echo "  Updated NEXTAUTH_URL=$PUBLIC_URL"
-else
-    echo "NEXTAUTH_URL=$PUBLIC_URL" >> "$ENV_FILE"
-    echo "  Set NEXTAUTH_URL=$PUBLIC_URL"
+# Initialize auth.db if it doesn't exist
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"
+AUTH_DB="$WORKSPACE/db/auth.db"
+AUTH_SCHEMA="$PACKAGE_DIR/db/sqlite/schemas/auth.sql"
+
+if [ ! -f "$AUTH_DB" ] || [ ! -s "$AUTH_DB" ]; then
+    sqlite3 "$AUTH_DB" < "$AUTH_SCHEMA"
+    echo "  Created auth.db"
 fi
 
-# Prompt for Google OAuth if not set
-if ! grep -q "GOOGLE_CLIENT_ID" "$ENV_FILE" 2>/dev/null; then
+# Seed dashboard users if auth.db has no users
+USER_COUNT=$(sqlite3 "$AUTH_DB" "SELECT COUNT(*) FROM users;")
+if [ "$USER_COUNT" -eq 0 ]; then
     echo ""
-    echo "  Google OAuth credentials needed for dashboard login."
-    echo "  Create at: https://console.cloud.google.com/apis/credentials"
-    echo "  Authorized redirect URI: ${PUBLIC_URL}/api/auth/callback/google"
-    echo ""
-    read -rp "  Google Client ID: " GOOGLE_CLIENT_ID
-    read -rp "  Google Client Secret: " GOOGLE_CLIENT_SECRET
-    read -rp "  Allowed emails (comma-separated): " ALLOWED_EMAILS
+    echo "  Dashboard user accounts"
+    echo "  ───────────────────────"
 
-    cat >> "$ENV_FILE" << EOF
-GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
-GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET
-ALLOWED_EMAILS=$ALLOWED_EMAILS
-EOF
-    echo "  Google OAuth configured"
+    # Node.js is available since install-a.sh already ran npm install
+    NODE_BIN=$(which node)
+
+    # Executive user (required)
+    read -rp "  Executive email: " EXEC_EMAIL
+    read -rsp "  Executive password: " EXEC_PASSWORD
+    echo ""
+    read -rp "  Executive display name: " EXEC_NAME
+
+    EXEC_HASH=$("$NODE_BIN" -e "require('bcryptjs').hash(process.argv[1], 12).then(h => console.log(h))" "$EXEC_PASSWORD")
+    sqlite3 "$AUTH_DB" "INSERT INTO users (email, password_hash, full_name, role) VALUES ('$(echo "$EXEC_EMAIL" | sed "s/'/''/g")', '$EXEC_HASH', '$(echo "$EXEC_NAME" | sed "s/'/''/g")', 'admin');"
+    echo "  ✓ Created executive account: $EXEC_EMAIL"
+
+    # EA user (optional)
+    read -rp "  EA email (Enter to skip): " EA_EMAIL
+    if [ -n "$EA_EMAIL" ]; then
+        read -rsp "  EA password: " EA_PASSWORD
+        echo ""
+        read -rp "  EA display name: " EA_NAME
+
+        EA_HASH=$("$NODE_BIN" -e "require('bcryptjs').hash(process.argv[1], 12).then(h => console.log(h))" "$EA_PASSWORD")
+        sqlite3 "$AUTH_DB" "INSERT INTO users (email, password_hash, full_name, role) VALUES ('$(echo "$EA_EMAIL" | sed "s/'/''/g")', '$EA_HASH', '$(echo "$EA_NAME" | sed "s/'/''/g")', 'viewer');"
+        echo "  ✓ Created EA account: $EA_EMAIL"
+    fi
 else
-    echo "  Google OAuth already configured"
+    echo "  Dashboard users already configured ($USER_COUNT users)"
 fi
 
 # ──────────────────────────────────────
@@ -194,7 +210,6 @@ ExecStart=$(which npx) next start -p $PORT -H 127.0.0.1
 Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=production
-Environment=AUTH_TRUST_HOST=true
 Environment=WORKSPACE_PATH=$WORKSPACE
 ${CLIENT_COMPOSE_DIR:+Environment=DOCKER_COMPOSE_DIR=$CLIENT_COMPOSE_DIR}
 
@@ -224,11 +239,9 @@ echo "  Public URL:  $PUBLIC_URL"
 echo "  Local:       http://127.0.0.1:$PORT"
 echo "  Service:     $SERVICE_NAME"
 echo "  Caddy conf:  $CADDY_CONFIG"
-echo "  Auth:        Google OAuth (email allowlist)"
+echo "  Auth:        Email/password (users in auth.db)"
 echo ""
 echo "  Next steps:"
-echo "  1. Add redirect URI to Google OAuth client:"
-echo "     ${PUBLIC_URL}/api/auth/callback/google"
-echo "  2. Test login from a non-VPS device"
-echo "  3. Verify only allowlisted emails can sign in"
+echo "  1. Test login at $PUBLIC_URL from a non-VPS device"
+echo "  2. Verify dashboard loads and shows correct data"
 echo ""

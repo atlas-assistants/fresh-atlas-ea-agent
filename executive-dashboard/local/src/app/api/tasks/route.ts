@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, Task } from "@/lib/db";
-import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 
 export function GET(req: NextRequest) {
   const db = getDb();
@@ -40,10 +40,10 @@ export function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const [body, session] = await Promise.all([req.json(), auth()]);
+  const [body, sessionUser] = await Promise.all([req.json(), getSessionUser()]);
   const db = getDb();
   const { title, description, project_id, priority, status, owner, due_date, tags } = body;
-  const actor = session?.user?.name || session?.user?.email || "Agent";
+  const actor = sessionUser?.fullName || sessionUser?.email || "Agent";
 
   const result = db.prepare(`
     INSERT INTO tasks (title, description, project_id, priority, status, owner, due_date)

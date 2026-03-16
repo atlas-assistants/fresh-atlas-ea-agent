@@ -18,7 +18,12 @@ export function proxy(request: NextRequest) {
   }
 
   if (token && pathname === "/login") {
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(new URL("/home", request.url));
+  }
+
+  // Redirect root to home dashboard
+  if (token && pathname === "/") {
+    return NextResponse.redirect(new URL("/home", request.url));
   }
 
   return NextResponse.next();

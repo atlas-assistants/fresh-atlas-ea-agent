@@ -9,7 +9,7 @@ import { ChangePasswordDialog } from "@/components/change-password-dialog";
 
 const nav = [
   { href: "/home", label: "Home", icon: "🏠" },
-  { href: "/", label: "Tasks", icon: "📋" },
+  { href: "/tasks", label: "Tasks", icon: "📋" },
   { href: "/reports", label: "Reports", icon: "📰" },
   { href: "/calendar", label: "Calendar", icon: "📅" },
   { href: "/meetings", label: "Meetings", icon: "🎯" },

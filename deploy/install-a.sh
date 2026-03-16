@@ -207,6 +207,20 @@ if [ -f "$CRON_MANIFEST_SRC" ]; then
     fi
 fi
 
+# 6d: Copy config templates (mcporter.json for MCP servers)
+for config_template in "$PACKAGE_DIR"/core/config/*-template.json; do
+    [ -f "$config_template" ] || continue
+    filename=$(basename "$config_template" | sed 's/-template//')
+    target="$WORKSPACE/config/$filename"
+
+    if [ -f "$target" ] && [ "$FORCE" = false ]; then
+        echo "  · config/$filename already exists, skipping"
+    else
+        cp "$config_template" "$target"
+        echo "  ✓ config/$filename"
+    fi
+done
+
 # ──────────────────────────────────────
 # Phase 7: Executive Dashboard
 # ──────────────────────────────────────

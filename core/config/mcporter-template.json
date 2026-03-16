@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "atlas-knowledge-base": {
+      "baseUrl": "https://atlasassistants.mintlify.app/mcp"
+    }
+  },
+  "imports": []
+}

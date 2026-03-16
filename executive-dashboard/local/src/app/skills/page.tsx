@@ -33,14 +33,13 @@ const SKILL_ICONS: Record<string, string> = {
   "meeting-prep": "📝",
   "meeting-debrief": "🎯",
   "inbox-triage": "📬",
-  "second-brain-builder": "🧠",
+  "knowledge-audit": "🔍",
   "brand-voice-generator": "✍️",
   "energy-audit": "⚡",
   "ideal-week-design": "🗓️",
   "skills-research": "🔬",
   "workflow-mapping": "🗺️",
   "sop-creator": "📖",
-  "ai-persona-os": "🤖",
 };
 
 const MODEL_LABELS: Record<string, string> = {

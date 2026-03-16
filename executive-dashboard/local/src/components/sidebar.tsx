@@ -11,7 +11,7 @@ const nav = [
   { href: "/reports", label: "Reports", icon: "📰" },
   { href: "/calendar", label: "Calendar", icon: "📅" },
   { href: "/meetings", label: "Meetings", icon: "🎯" },
-  { href: "/brain", label: "Second Brain", icon: "🧠" },
+  { href: "/brain", label: "Brain", icon: "🧠" },
   { href: "/skills", label: "Skills", icon: "⚡" },
   { href: "/memory", label: "Memory", icon: "💾" },
   { href: "/status", label: "Status", icon: "📊" },

@@ -21,6 +21,9 @@
 ### 3-Year Vision
 [VISION_3_YEAR]
 
+### 5-Year Vision
+[VISION_5_YEAR]
+
 ---
 
 ## Annual Company Targets
@@ -41,6 +44,13 @@
 
 ### Goal 2: [GOAL_2_TITLE]
 **Why**: [GOAL_2_WHY]
+
+**Key Outcomes**:
+- [OUTCOME_1]
+- [OUTCOME_2]
+
+### Goal 3: [GOAL_3_TITLE]
+**Why**: [GOAL_3_WHY]
 
 **Key Outcomes**:
 - [OUTCOME_1]

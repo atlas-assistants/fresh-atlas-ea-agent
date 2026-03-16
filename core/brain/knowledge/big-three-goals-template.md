@@ -6,7 +6,7 @@
 
 ## Goal 1: [GOAL_1_TITLE]
 **Owner:** [EXECUTIVE_FIRST_NAME]
-**Status:** 🟡 In Progress
+**Status:** In Progress
 **Target Date:** [END_OF_QUARTER]
 
 ### What Success Looks Like
@@ -22,7 +22,7 @@
 
 ## Goal 2: [GOAL_2_TITLE]
 **Owner:** [EXECUTIVE_FIRST_NAME]
-**Status:** 🟡 In Progress
+**Status:** In Progress
 **Target Date:** [END_OF_QUARTER]
 
 ### What Success Looks Like
@@ -38,7 +38,7 @@
 
 ## Goal 3: [GOAL_3_TITLE]
 **Owner:** [EXECUTIVE_FIRST_NAME]
-**Status:** 🟡 In Progress
+**Status:** In Progress
 **Target Date:** [END_OF_QUARTER]
 
 ### What Success Looks Like

@@ -38,13 +38,13 @@ export function AddTaskDialog({ open, onOpenChange, projects, onCreated, default
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("med");
   const [projectId, setProjectId] = useState<string>("none");
-  const [owner, setOwner] = useState(defaultOwner || "Kai");
+  const [owner, setOwner] = useState(defaultOwner || "[AGENT_NAME]");
   const [dueDate, setDueDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setOwner(defaultOwner || "Kai");
+      setOwner(defaultOwner || "[AGENT_NAME]");
     }
   }, [open, defaultOwner]);
 
@@ -69,7 +69,7 @@ export function AddTaskDialog({ open, onOpenChange, projects, onCreated, default
     setDescription("");
     setPriority("med");
     setProjectId("none");
-    setOwner("Kai");
+    setOwner("[AGENT_NAME]");
     setDueDate("");
     setSubmitting(false);
     onCreated();
@@ -123,9 +123,9 @@ export function AddTaskDialog({ open, onOpenChange, projects, onCreated, default
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Colin">Colin</SelectItem>
-                  <SelectItem value="Lamya">Lamya</SelectItem>
-                  <SelectItem value="Kai">Kai</SelectItem>
+                  <SelectItem value="[EXECUTIVE_NAME]">[EXECUTIVE_NAME]</SelectItem>
+                  <SelectItem value="[EA_NAME]">[EA_NAME]</SelectItem>
+                  <SelectItem value="[AGENT_NAME]">[AGENT_NAME]</SelectItem>
                 </SelectContent>
               </Select>
             </div>

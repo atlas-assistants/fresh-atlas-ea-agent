@@ -1,55 +1,49 @@
 # Briefing Template
 
-Use this exact structure. Omit empty sections only if the data source is not connected (note why).
+Use this exact structure for the SOD draft. This is a **daily ops lock-in**, not a recap. Omit empty sections only if the source is unavailable, and explicitly note the gap.
 
 ---
 
 ```
-☀️ **Morning Briefing — {Day, Month Date, Year}**
+**Daily Ops Lock-In — {Day, Month Date, Year}**
 
----
+**Today's Shape**
+{Key meetings, prep-required meetings, deep-work windows, notable schedule collisions, or "Calendar unavailable"}
 
-**📅 Today's Schedule**
-{List events with times and attendees, or "Calendar not connected"}
+**Inbox / Attention Flags**
+{Only items that matter today, or "No inbox flags" / "Inbox source unavailable"}
 
----
+**Carryovers / Open Loops**
+{Only unresolved items that still matter today, or "No meaningful carryovers"}
 
-**📧 Emails Needing Attention**
-{List emails from "Needs Attention" label — sender, subject, action needed — or "Email not connected"}
+**Sacred Six Focus**
+{Concise status of the most relevant Sacred Six items for today, or "No Sacred Six items in play today"}
 
----
-
-**🔄 Yesterday's Recap**
-{Summary of yesterday's session: what was worked on, key decisions, open items}
-
----
-
-**🏆 Sacred Six** ({X}/6 done this week)
-{List all 6 — check ✅ if done, circle ⭕ if still open, flag 🚧 if blocked}
-1. ✅/⭕/🚧 {#id: task title}
-2. ...
-
-*Today's Sacred Six focus: {1–2 open Sacred Six tasks most relevant for today, or "All complete 🎉" if done}*
-
----
-
-**📋 Your Tasks** ([EXECUTIVE_FIRST_NAME]'s top 5 active)
-1. {#id: task title} — {status, context}
-2. ...
-
-**🎯 Recommended Top 3:**
-1. {#id: task title} — {why — Sacred Six tasks get priority}
+**[EXECUTIVE_FIRST_NAME] Top 3**
+1. {#id: task title} — {why it matters today}
 2. {#id: task title} — {why}
 3. {#id: task title} — {why}
 
----
+**[EA_FIRST_NAME] Top 3**
+1. {task / owner item} — {why it matters today}
+2. {task / owner item} — {why}
+3. {task / owner item} — {why}
 
-**🤖 [AGENT_NAME]'s Top 3 for Today**
-1. {#id: task title} — {why: how it supports [EXECUTIVE_FIRST_NAME]}
+**[AGENT_NAME] Top 3**
+1. {#id: task title} — {why it matters today}
 2. {#id: task title} — {why}
 3. {#id: task title} — {why}
 
----
+**Dependencies / Handoffs**
+- {Who needs what from whom}
+- {Decision / unblock / follow-up}
 
-Here's my recommended plan. Want to adjust anything before we lock it in?
+**Risks / Flags**
+- {Urgent issue, blocker, missing link, or timing risk}
+- {Or "No major flags"}
+
+**Proposed lock-in:**
+{One concise recommended operating plan for [EXECUTIVE_FIRST_NAME], [EA_FIRST_NAME], and [AGENT_NAME] today.}
+
+Want any changes before we lock it in?
 ```

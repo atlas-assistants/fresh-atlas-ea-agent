@@ -126,7 +126,7 @@ export function GET(req: NextRequest) {
     "inbox-triage": 10,
     "meeting-debrief": 10, // estimate ~10 meetings/week
     "kpi-update": 1,
-    "second-brain-update": 1,
+    "knowledge-audit": 1,
     "meeting-prep": 5,
   };
 

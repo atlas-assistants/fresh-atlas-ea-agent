@@ -1,8 +1,23 @@
+---
+name: atlas-health-check
+description: "Daily operational health report for the Atlas team. Checks container status, cron job health, database integrity, memory system, workspace integrity, and integration connectivity. Delivers to Atlas monitoring channel via announce delivery."
+---
+
 # Atlas Health Check
 
 **Purpose:** Daily operational health report for the Atlas team. Runs as an isolated cron job and delivers results to the Atlas monitoring Slack channel via announce delivery.
 
 **Audience:** Atlas team only (not the client). Always report — even on all-clear days.
+
+---
+
+## Write Contract
+
+| Output | Target | When |
+|--------|--------|------|
+| **Primary:** Health report | Announce delivery to Atlas Slack channel | Every run |
+
+**Skip write when:** Never — always deliver a report, even on all-clear days.
 
 ---
 
@@ -20,18 +35,15 @@ Run the following checks and collect results:
 - Flag any jobs with error status in their last run
 
 **1b. Database Health**
-- Check each database file exists and is readable:
+- Check database files exist and are readable:
   - `db/tasks.db`
-  - `db/meetings.db`
-  - `db/people.db`
-  - `db/learnings.db`
 - For `tasks.db`: count active tasks (status not in archive/done)
 - Report any missing or empty databases
 
 **1c. Memory System**
 - Read `MEMORY.md` — report file size (warn if >6KB, approaching 8KB limit)
 - Check `memory/` directory — count recent daily logs (last 7 days)
-- Flag if no daily logs exist for 3+ consecutive weekdays (suggests compaction/memory flush not working)
+- Flag if no daily logs exist for 3+ consecutive weekdays (suggests memory flush not working)
 
 **1d. Workspace Integrity**
 - Verify critical files exist: `SOUL.md`, `AGENTS.md`, `USER.md`, `MEMORY.md`, `HEARTBEAT.md`
@@ -57,12 +69,14 @@ Use this format:
 - {list any problematic jobs with details}
 
 ### Databases
-- tasks.db: {n} active tasks | meetings.db: OK | people.db: OK | learnings.db: OK
+- tasks.db: {n} active tasks
 - {flag any issues}
 
 ### Memory
 - MEMORY.md: {size} ({OK | WARNING: approaching limit})
 - Daily logs: {n} in last 7 days
+- People files: {n} in memory/people/
+- Debrief files: {n} in brain/meetings/debriefs/
 
 ### Workspace
 - Identity files: OK

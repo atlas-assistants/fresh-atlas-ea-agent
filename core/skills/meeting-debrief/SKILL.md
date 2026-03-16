@@ -1,30 +1,46 @@
 ---
 name: meeting-debrief
-description: "Poll Fathom for new meeting transcripts, generate structured debriefs, save to Meetings DB and People DB, create tasks for [EXECUTIVE_FIRST_NAME]'s action items, and deliver to the group DM."
+description: "Poll Fathom for new meeting transcripts, generate structured debrief markdown files, write people observations to memory/people/, create tasks for [EXECUTIVE_FIRST_NAME]'s action items, and deliver the debriefs to the group DM."
 ---
 
 # Meeting Debrief
 
-Polls Fathom for unprocessed meetings, analyzes transcripts, extracts decisions/actions/people insights, saves to databases, and delivers debriefs to the group DM.
+Polls Fathom for unprocessed meetings, analyzes transcripts, extracts decisions/actions/people insights, saves canonical markdown debriefs to `brain/meetings/debriefs/`, writes people insights to `memory/people/`, creates action-item tasks, and delivers debriefs to the group DM.
 
-Runs every 15 min during work hours (Mon–Fri, 7am–6pm [CLIENT_TZ_ABBREV]) via cron. Exits silently if nothing new.
+Runs every 15 min during work hours (Mon-Fri, 7am-6pm local) via cron. Exits silently if nothing new.
+
+---
+
+## Write Contract
+
+| Output | Target | When |
+|--------|--------|------|
+| **Primary:** Canonical debrief file | `brain/meetings/debriefs/YYYY-MM-DD-{slug}.md` | Every processed meeting |
+| **Primary:** Action item tasks | `db/tasks.db` (INSERT, status=backlog) | Each significant action item |
+| **Secondary:** People observations | `memory/people/{name}.md` (append or create) | Each attendee with insights |
+| **Secondary:** Decisions | `memory/decisions.md` (append) | Significant decisions only |
+| **Secondary:** Session log | `memory/YYYY-MM-DD.md` (append) | After all meetings processed |
+| **Delivery:** Debrief message | Group DM | One message per meeting |
+| **Archive:** Older debriefs | `brain/archive/meetings/debriefs/YYYY-MM/` | Moved after 30 days by archive workflow |
+
+**Naming:** Debrief files use `YYYY-MM-DD-{slug}.md`; people files use lowercase-hyphenated names (`first-last.md`). Task source: `meeting:{title}`.
+**Skip write when:** `total_new == 0` — exit silently, write nothing, no log entry.
 
 ---
 
 ## Setup
 
 - **Fathom API:** `scripts/fathom-api.sh` (API key at `~/.openclaw/secrets/fathom-api-key`)
-- **Meetings DB:** `db/meetings.db` — full debriefs, FTS5 searchable
-- **People DB:** `db/people.db` — context snippets per person, FTS5 searchable
+- **Canonical debrief store:** `brain/meetings/debriefs/` — one markdown file per meeting
+- **People files:** `memory/people/{name}.md` — per-person observations, indexed by QMD
 - **Debrief template:** `skills/meeting-debrief/references/debrief-template.md`
-- **Delivery:** Group DM (`[GROUP_DM_CHANNEL_ID]`) via message tool
+- **Archive target:** `brain/archive/meetings/debriefs/YYYY-MM/` for debriefs older than 30 days
 
 ---
 
 ## Step 0: Check for new meetings
 
 ```bash
-cd [WORKSPACE_ROOT]
 bash scripts/fathom-api.sh new-since 20
 ```
 
@@ -60,14 +76,15 @@ The summary is `{summary: {markdown_formatted}}`.
 
 ## Step 2: Load attendee context
 
-For each attendee, search the People DB:
+For each attendee, check if a person file exists in `memory/people/`:
 ```bash
-sqlite3 db/people.db "SELECT p.name, p.role, p.company, GROUP_CONCAT(pn.content, ' | ') as notes
-  FROM people p LEFT JOIN people_notes pn ON p.id = pn.person_id
-  WHERE p.name LIKE '%{first_name}%' GROUP BY p.id LIMIT 1;"
+ls memory/people/ | grep -i "{first_name}"
 ```
 
-Load `second-brain/team.md` for role context on Atlas team members.
+If found, read `memory/people/{name}.md` for context (role, company, communication style, past observations).
+If not found, the person is new — you'll create their file in Step 5.
+
+Load `brain/knowledge/team.md` for role context on team members.
 
 ---
 
@@ -77,19 +94,18 @@ Read the full transcript. Extract the following:
 
 ### 3a. Meeting metadata
 - **Type**: classify as `1on1`, `team`, `l10`, `advisory`, `external`, or `standup`
-  - Contains "1:1" or "1on1" in title → `1on1`
-  - Contains "Standup" → `standup`
-  - Contains "L10" → `l10`
-  - Contains "Advisory" or "Coaching" and attendee is Zion → `advisory`
-  - Contains "Waking Dragons" → `external` ([EXECUTIVE_FIRST_NAME]'s other business)
-  - Has external invitees (non-atlasassistants.com domains) → `external`
-  - Otherwise → `team`
-- **Tags**: `{type}` + attendee first names lowercase (e.g., `1on1, lamya`)
+  - Contains "1:1" or "1on1" in title -> `1on1`
+  - Contains "Standup" -> `standup`
+  - Contains "L10" -> `l10`
+  - Contains "Advisory" or "Coaching" -> `advisory`
+  - Has external invitees (non-company domains) -> `external`
+  - Otherwise -> `team`
+- **Tags**: `{type}` + attendee first names lowercase (e.g., `1on1, jane`)
 
-### 3b. Summary (2–3 sentences)
+### 3b. Summary (2-3 sentences)
 What happened and key outcomes.
 
-### 3c. Key discussion points (3–7 bullets)
+### 3c. Key discussion points (3-7 bullets)
 Main topics discussed.
 
 ### 3d. Decisions made
@@ -129,7 +145,7 @@ Note type for each insight:
 ### 3h. Leadership coaching ([EXECUTIVE_FIRST_NAME] only)
 Write as an executive coach providing direct, specific feedback:
 - How did [EXECUTIVE_FIRST_NAME] show up? What worked well?
-- Could he have handled something better? Cite a specific moment from the transcript.
+- Could they have handled something better? Cite a specific moment from the transcript.
 - Were there unspoken dynamics — tension, avoidance, someone disengaged, misalignment?
 - One concrete growth area for [EXECUTIVE_FIRST_NAME] as a leader
 - Tone: warm but honest, like a trusted coach. Not generic.
@@ -137,54 +153,79 @@ Write as an executive coach providing direct, specific feedback:
 
 ---
 
-## Step 4: Save to Meetings DB
+## Step 4: Save canonical debrief markdown
 
+Write one markdown file per meeting to:
 ```bash
-sqlite3 db/meetings.db "INSERT OR REPLACE INTO meetings
-  (fathom_id, title, date, attendees, type, tags, summary, decisions,
-   action_items, commitments, share_url, leadership_notes, debrief_md)
-  VALUES (
-    {recording_id},
-    '{title}',
-    '{YYYY-MM-DD}',
-    '{JSON array of attendee names}',
-    '{type}',
-    '{tags}',
-    '{summary}',
-    '{decisions text}',
-    '{action items JSON}',
-    '{commitments JSON}',
-    '{share_url}',
-    '{leadership_notes}',
-    '{full debrief markdown}'
-  );"
+brain/meetings/debriefs/YYYY-MM-DD-{slug}.md
 ```
 
-Use Python or careful escaping for text with quotes. Write to temp file and use `.read` for large content.
+Before writing, ensure the directory exists:
+```bash
+mkdir -p brain/meetings/debriefs
+```
 
-**IMPORTANT:** The `debrief_md` field must contain the FULL debrief markdown text, not a file path or reference. This content is rendered directly in Executive Dashboard's Meetings page.
+Use a stable slug derived from the meeting title: lowercase, hyphenated, strip punctuation, keep it human-readable. If a file for the same meeting already exists, update it in place instead of creating duplicates.
+
+Required frontmatter:
+```markdown
+---
+title: {Title}
+date: {YYYY-MM-DD}
+type: {type}
+attendees:
+  - {Attendee 1}
+  - {Attendee 2}
+tags:
+  - {tag1}
+  - {tag2}
+fathom_id: {recording_id}
+source: {share_url}
+---
+```
+
+Then write the full debrief markdown body using `skills/meeting-debrief/references/debrief-template.md`.
+
+The file body should use these exact section headers so the dashboard parser can extract them reliably:
+- `## Summary`
+- `## Key Discussion Points`
+- `## Decisions Made`
+- `## [EXECUTIVE_FIRST_NAME]'s Action Items`
+- `## Commitments from Others`
+- `## Leadership Coaching`
+
+**IMPORTANT:** This markdown file is the canonical source of truth for the debrief. Do not treat any database as canonical for debrief content.
 
 ---
 
-## Step 5: Save to People DB
+## Step 5: Save people observations to memory/people/
 
-For each person insight extracted in Step 3g:
+For each person insight extracted in Step 3g, write to `memory/people/{name}.md`.
 
+**File naming:** lowercase, hyphenated — e.g., `memory/people/jane-doe.md`.
+
+**If the file exists**, append observations under a `## Meeting Notes` section:
 ```bash
-# Find or create person
-PERSON_ID=$(sqlite3 db/people.db "SELECT id FROM people WHERE name LIKE '%{first_name}%' LIMIT 1;")
-
-# If not found, insert
-if [ -z "$PERSON_ID" ]; then
-  sqlite3 db/people.db "INSERT INTO people (name, role, company, is_team_member) VALUES ('{name}', '{role}', '{company}', 0);"
-  PERSON_ID=$(sqlite3 db/people.db "SELECT last_insert_rowid();")
-fi
-
-# Insert note
-sqlite3 db/people.db "INSERT INTO people_notes
-  (person_id, meeting_id, meeting_title, note_type, content, date)
-  VALUES ({person_id}, {meeting_db_id}, '{title}', '{note_type}', '{content}', '{date}');"
+echo "" >> memory/people/{name}.md
+echo "### {YYYY-MM-DD} — {meeting title}" >> memory/people/{name}.md
+echo "- [{note_type}] {content}" >> memory/people/{name}.md
 ```
+
+**If the file does NOT exist**, create it with a profile header + the notes:
+```markdown
+# {Full Name}
+
+**Role:** {role if known}
+**Company:** {company if known}
+**Team member:** {yes/no}
+
+## Meeting Notes
+
+### {YYYY-MM-DD} — {meeting title}
+- [{note_type}] {content}
+```
+
+Use `>>` (append) exclusively for existing files. Each note line should include the note_type prefix: `[dynamic]`, `[learned_fact]`, `[issue]`, `[commitment]`, `[decision]`.
 
 ---
 
@@ -193,7 +234,7 @@ sqlite3 db/people.db "INSERT INTO people_notes
 For each action item identified in Step 3e:
 
 ```bash
-sqlite3 [WORKSPACE_ROOT]/db/tasks.db "
+sqlite3 db/tasks.db "
   INSERT INTO tasks (title, status, priority, owner, source, notes, due_date, created_at, updated_at)
   VALUES (
     '{action item}',
@@ -215,28 +256,20 @@ Read `skills/meeting-debrief/references/debrief-template.md` for format.
 
 Deliver each debrief to the group DM. If multiple meetings were processed, send one message per meeting.
 
-**Post via message tool:**
-```
-message tool: action=send, channel=[PRIMARY_CHANNEL], target=[GROUP_DM_CHANNEL_ID]
-Message: "📋 **{Title}** — {date formatted like 'Thu, Feb 27'} · {type} · {tags}\n\n{full debrief markdown}"
-```
-
 If the debrief is too long for one message (>3000 chars), split into multiple messages.
-
-After posting via message tool, reply NO_REPLY (the message tool already delivered it).
 
 ---
 
 ## Step 7b: Context Management
 
 After processing each meeting debrief (before moving to the next one):
-1. The transcript and analysis are now saved to `db/meetings.db` and `db/people.db` — you no longer need them in context
-2. If processing multiple meetings, do them one at a time: fetch transcript → analyze → save to DBs → post to group DM → then move to next meeting
+1. The transcript and analysis are now saved to the canonical debrief markdown file and `memory/people/` — you no longer need them in context
+2. If processing multiple meetings, do them one at a time: fetch transcript -> analyze -> save markdown + write-backs -> post to group DM -> then move to next meeting
 3. Do NOT hold multiple transcripts in context simultaneously
 
 After all meetings are processed, check your context usage with `session_status`. If above 50%, run a checkpoint:
 - Append to `memory/YYYY-MM-DD.md`: meetings debriefed, key decisions, action items created
-- Note: all debrief content is in `db/meetings.db` — no need to keep it in session memory
+- Note: the full debrief content now lives in `brain/meetings/debriefs/` — no need to keep it in session memory
 
 ## Step 8: Log to memory (APPEND, never overwrite)
 
@@ -244,9 +277,9 @@ After all meetings are processed, check your context usage with `session_status`
 
 First check if the memory file exists and has content:
 ```bash
-LOG_FILE="[WORKSPACE_ROOT]/memory/$(date +%Y-%m-%d).md"
+LOG_FILE="memory/$(date +%Y-%m-%d).md"
 if [ -s "$LOG_FILE" ]; then
-  echo "" >> "$LOG_FILE"  # Add blank line if file has content
+  echo "" >> "$LOG_FILE"
 fi
 ```
 
@@ -254,6 +287,19 @@ Then append the entry:
 ```
 echo "## Meeting Debrief — {title} [{time}]" >> "$LOG_FILE"
 echo "Debriefed: {title} | Attendees: {names} | Actions created: N | People notes: N" >> "$LOG_FILE"
+```
+
+### Feed back into knowledge graph
+
+After logging to daily memory, also write to topic files:
+
+**Decisions:** If any significant decisions were extracted (3d above), append to `memory/decisions.md`:
+```
+## [YYYY-MM-DD] {decision title}
+**Context:** {meeting title} — {who was there}
+**Decision:** {what was decided}
+**Reasoning:** {why, if clear from transcript}
+**Status:** active
 ```
 
 **When no meetings found (total_new == 0):**
@@ -267,6 +313,9 @@ Do NOT log anything. No "Meeting Debrief Check" entry. No output. Just exit sile
 
 - **Transcript empty or null**: Use Fathom's auto-summary only, note "transcript unavailable" in debrief
 - **Very short meeting (<5 min)**: Skip leadership note, keep debrief brief
-- **Already in DB** (duplicate fathom_id): Skip silently — `INSERT OR REPLACE` handles this
+- **Already processed** (duplicate fathom_id): Skip silently
 - **API error**: Log error to daily memory log, continue with next meeting
-- **Multiple meetings**: Process all, deliver separate message per meeting to group DM
+- **Multiple meetings**: Process all, deliver a separate group-DM message per meeting
+
+## References
+- `references/debrief-template.md`

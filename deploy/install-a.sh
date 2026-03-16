@@ -37,7 +37,7 @@ echo ""
 # ──────────────────────────────────────
 echo "▸ Phase 1: Creating directory structure..."
 
-mkdir -p "$WORKSPACE"/{memory/{archive,learnings},db,scripts,skills,reports,second-brain,meetings/{prep,debriefs},security-logs,config}
+mkdir -p "$WORKSPACE"/{memory/{archive,people},brain/{knowledge,projects,reports/{daily,weekly},meetings/{prep,debriefs},archive},db,scripts,skills,reports,security-logs,config}
 
 echo "  ✓ Directories created"
 
@@ -46,20 +46,11 @@ echo "  ✓ Directories created"
 # ──────────────────────────────────────
 echo "▸ Phase 2: Copying workspace templates..."
 
-# Reference docs go to second-brain/, identity docs stay at root
-SECOND_BRAIN_DOCS="COMPANY TEAM EA ATLAS SECURITY ESCALATION WORKFLOWS"
-
+# Bootstrap templates (AGENTS, SOUL, USER, MEMORY, IDENTITY, TOOLS, HEARTBEAT) → workspace root
 for template in "$PACKAGE_DIR"/core/workspace/*-template.md; do
     filename=$(basename "$template" | sed 's/-template//')
-    base=$(basename "$filename" .md)
-    
-    # Determine target: second-brain/ for reference docs, root for identity docs
-    if echo "$SECOND_BRAIN_DOCS" | grep -qw "$base"; then
-        target="$WORKSPACE/second-brain/$filename"
-    else
-        target="$WORKSPACE/$filename"
-    fi
-    
+    target="$WORKSPACE/$filename"
+
     if [ -f "$target" ] && [ "$FORCE" = false ]; then
         echo "  · $filename already exists, skipping (use --force to overwrite)"
     else
@@ -68,9 +59,9 @@ for template in "$PACKAGE_DIR"/core/workspace/*-template.md; do
     fi
 done
 
-# Copy non-template files
-if [ ! -f "$WORKSPACE/second-brain/VERSION.md" ] || [ "$FORCE" = true ]; then
-    cp "$PACKAGE_DIR/VERSION.md" "$WORKSPACE/second-brain/VERSION.md" && echo "  ✓ VERSION.md"
+# Copy VERSION.md to workspace root
+if [ ! -f "$WORKSPACE/VERSION.md" ] || [ "$FORCE" = true ]; then
+    cp "$PACKAGE_DIR/VERSION.md" "$WORKSPACE/VERSION.md" && echo "  ✓ VERSION.md"
 fi
 
 echo "  ✓ Workspace files ready"
@@ -132,34 +123,94 @@ bash "$PACKAGE_DIR/db/sqlite/init-databases.sh"
 echo "  ✓ Databases ready"
 
 # ──────────────────────────────────────
-# Phase 6: Second Brain
+# Phase 6: Brain (knowledge vault) + Memory scaffold
 # ──────────────────────────────────────
-echo "▸ Phase 6: Setting up second brain..."
+echo "▸ Phase 6: Setting up brain and memory scaffold..."
 
-for template in "$PACKAGE_DIR"/core/second-brain/*-template.md; do
+# 6a: Copy brain/ templates
+# brain/index-template.md → brain/index.md
+BRAIN_INDEX_SRC="$PACKAGE_DIR/core/brain/index-template.md"
+BRAIN_INDEX_DST="$WORKSPACE/brain/index.md"
+if [ -f "$BRAIN_INDEX_SRC" ]; then
+    if [ -f "$BRAIN_INDEX_DST" ] && [ "$FORCE" = false ]; then
+        echo "  · brain/index.md already exists, skipping"
+    else
+        cp "$BRAIN_INDEX_SRC" "$BRAIN_INDEX_DST"
+        echo "  ✓ brain/index.md"
+    fi
+fi
+
+# brain/knowledge/ templates (strip -template suffix)
+for template in "$PACKAGE_DIR"/core/brain/knowledge/*-template.md; do
+    [ -f "$template" ] || continue
     filename=$(basename "$template" | sed 's/-template//')
-    target="$WORKSPACE/second-brain/$filename"
-    
+    target="$WORKSPACE/brain/knowledge/$filename"
+
     if [ -f "$target" ] && [ "$FORCE" = false ]; then
-        echo "  · $filename already exists, skipping (use --force to overwrite)"
+        echo "  · brain/knowledge/$filename already exists, skipping"
     else
         cp "$template" "$target"
-        echo "  ✓ $filename"
+        echo "  ✓ brain/knowledge/$filename"
     fi
 done
 
-# Copy non-template second-brain files
-for file in "$PACKAGE_DIR"/core/second-brain/*.md; do
+# brain/knowledge/ non-template files (e.g., task-management-protocol.md)
+for file in "$PACKAGE_DIR"/core/brain/knowledge/*.md; do
+    [ -f "$file" ] || continue
     filename=$(basename "$file")
     [[ "$filename" == *-template.md ]] && continue
-    target="$WORKSPACE/second-brain/$filename"
+    target="$WORKSPACE/brain/knowledge/$filename"
     if [ ! -f "$target" ] || [ "$FORCE" = true ]; then
         cp "$file" "$target"
-        echo "  ✓ $filename"
+        echo "  ✓ brain/knowledge/$filename"
     fi
 done
 
-echo "  ✓ Second brain ready"
+# brain/projects/projects-template.md → brain/projects/projects.md
+PROJ_SRC="$PACKAGE_DIR/core/brain/projects/projects-template.md"
+PROJ_DST="$WORKSPACE/brain/projects/projects.md"
+if [ -f "$PROJ_SRC" ]; then
+    if [ -f "$PROJ_DST" ] && [ "$FORCE" = false ]; then
+        echo "  · brain/projects/projects.md already exists, skipping"
+    else
+        cp "$PROJ_SRC" "$PROJ_DST"
+        echo "  ✓ brain/projects/projects.md"
+    fi
+fi
+
+echo "  ✓ Brain knowledge vault ready"
+
+# 6b: Copy memory/ scaffold files (decisions.md, patterns.md, corrections.md, people/)
+for memfile in decisions.md patterns.md corrections.md; do
+    memsrc="$PACKAGE_DIR/core/memory/$memfile"
+    memdst="$WORKSPACE/memory/$memfile"
+    if [ -f "$memsrc" ]; then
+        if [ -f "$memdst" ] && [ "$FORCE" = false ]; then
+            echo "  · memory/$memfile already exists, skipping"
+        else
+            cp "$memsrc" "$memdst"
+            echo "  ✓ memory/$memfile"
+        fi
+    fi
+done
+
+# Ensure memory/people/ directory exists (already created in Phase 1, but confirm)
+mkdir -p "$WORKSPACE/memory/people"
+echo "  ✓ memory/people/ directory ready"
+
+echo "  ✓ Memory scaffold ready"
+
+# 6c: Copy cron-manifest.json if it exists
+CRON_MANIFEST_SRC="$PACKAGE_DIR/core/cron/cron-manifest.json"
+CRON_MANIFEST_DST="$WORKSPACE/cron-manifest.json"
+if [ -f "$CRON_MANIFEST_SRC" ]; then
+    if [ -f "$CRON_MANIFEST_DST" ] && [ "$FORCE" = false ]; then
+        echo "  · cron-manifest.json already exists, skipping"
+    else
+        cp "$CRON_MANIFEST_SRC" "$CRON_MANIFEST_DST"
+        echo "  ✓ cron-manifest.json"
+    fi
+fi
 
 # ──────────────────────────────────────
 # Phase 7: Executive Dashboard

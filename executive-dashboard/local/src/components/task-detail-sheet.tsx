@@ -298,9 +298,9 @@ export function TaskDetailSheet({ task, onClose, onUpdated, projects = [], allTa
                 <Select value={owner} onValueChange={setOwner}>
                   <SelectTrigger className="bg-zinc-900 border-zinc-700 h-8 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Colin">Colin</SelectItem>
-                    <SelectItem value="Lamya">Lamya</SelectItem>
-                    <SelectItem value="Kai">Kai</SelectItem>
+                    <SelectItem value="[EXECUTIVE_NAME]">[EXECUTIVE_NAME]</SelectItem>
+                    <SelectItem value="[EA_NAME]">[EA_NAME]</SelectItem>
+                    <SelectItem value="[AGENT_NAME]">[AGENT_NAME]</SelectItem>
                   </SelectContent>
                 </Select>
               ) : (

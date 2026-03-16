@@ -123,6 +123,29 @@ export default function DashboardPage() {
   const [resolveNote, setResolveNote] = useState("");
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [projects, setProjects] = useState<{ id: number; name: string }[]>([]);
+  const [demoMode, setDemoMode] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("dashboard-demo-mode") === "true";
+    }
+    return false;
+  });
+
+  const toggleDemoMode = () => {
+    setDemoMode((prev) => {
+      const next = !prev;
+      localStorage.setItem("dashboard-demo-mode", String(next));
+      return next;
+    });
+  };
+
+  // Placeholder KPI data for demos
+  const DEMO_KPIS: Record<string, KPIMetric> = {
+    Sales: { value: 8, previous: 6, trend: "up", target: 10 },
+    Active: { value: 147, previous: 144, trend: "up", target: null },
+    Matches: { value: 7, previous: 5, trend: "up", target: 10 },
+    Churned: { value: 1, previous: 2, trend: "down", target: 0 },
+    MRR: { value: 412000, previous: 398000, trend: "up", target: 500000 },
+  };
 
   const fetchProjects = () => {
     fetch("/api/projects").then(r => r.json()).then(setProjects);
@@ -371,16 +394,36 @@ export default function DashboardPage() {
       {/* Row 3: KPIs (full width) */}
       <div className="glass-card rounded-2xl p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[rgba(240,238,255,0.4)]">
-            KPIs
-          </h2>
-          <span className="text-[10px] text-[rgba(240,238,255,0.2)]">
-            {data.kpis?.period || ""}
-          </span>
+          <div className="flex items-center gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[rgba(240,238,255,0.4)]">
+              KPIs
+            </h2>
+            {demoMode && (
+              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[rgba(182,117,245,0.12)] text-[#B675F5] font-medium">
+                DEMO
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] text-[rgba(240,238,255,0.2)]">
+              {demoMode ? "Sample data" : (data.kpis?.period || "")}
+            </span>
+            <button
+              onClick={toggleDemoMode}
+              className={`text-[9px] px-2 py-1 rounded-md transition-colors ${
+                demoMode
+                  ? "bg-[rgba(182,117,245,0.15)] text-[#B675F5] hover:bg-[rgba(182,117,245,0.25)]"
+                  : "bg-[rgba(240,238,255,0.04)] text-[rgba(240,238,255,0.25)] hover:text-[rgba(240,238,255,0.5)] hover:bg-[rgba(240,238,255,0.08)]"
+              }`}
+              title={demoMode ? "Switch to real data" : "Switch to demo data"}
+            >
+              {demoMode ? "Live" : "Demo"}
+            </button>
+          </div>
         </div>
         <div className="grid grid-cols-5 gap-3">
-          {data.kpis?.metrics &&
-            Object.entries(data.kpis.metrics).map(([name, metric]) => {
+          {(demoMode ? DEMO_KPIS : data.kpis?.metrics) &&
+            Object.entries(demoMode ? DEMO_KPIS : (data.kpis?.metrics || {})).map(([name, metric]) => {
               const val = metric.value;
               const target = metric.target;
               const isMRR = name === "MRR";

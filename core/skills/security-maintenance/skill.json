@@ -18,5 +18,6 @@
   "integrations": [],
   "client_facing": false,
   "enabled_by_default": true,
-  "intake_flag": "SKILL_SECURITY"
+  "intake_flag": "SKILL_SECURITY",
+  "lightContext": true
 }

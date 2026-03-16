@@ -37,27 +37,36 @@ case "$1" in
     ;;
 
   new-since)
-    # Return meetings not yet in the meetings DB
-    # Compares recording_ids against db/meetings.db fathom_id column
-    DB="$WORKSPACE/db/meetings.db"
+    # Return meetings not yet debriefed
+    # Compares recording_ids against brain/meetings/debriefs/ filenames (contain fathom_id in frontmatter)
+    DEBRIEFS_DIR="$WORKSPACE/brain/meetings/debriefs"
     LIMIT="${2:-20}"
 
     # Get recent meetings from Fathom
     MEETINGS=$(curl -s "$BASE_URL/meetings?limit=$LIMIT" \
       -H "X-Api-Key: $API_KEY")
 
-    # Filter to only those not in DB
+    # Filter to only those not already debriefed
     echo "$MEETINGS" | python3 -c "
-import sys, json, sqlite3
+import sys, json, os, re
 
 data = json.load(sys.stdin)
 items = data.get('items', [])
 
-db = sqlite3.connect('$DB')
-cursor = db.cursor()
-cursor.execute('SELECT fathom_id FROM meetings')
-processed = {str(row[0]) for row in cursor.fetchall()}
-db.close()
+# Scan debrief files for fathom_id in frontmatter
+debriefs_dir = '$DEBRIEFS_DIR'
+processed = set()
+if os.path.isdir(debriefs_dir):
+    for f in os.listdir(debriefs_dir):
+        if f.endswith('.md'):
+            try:
+                with open(os.path.join(debriefs_dir, f)) as fh:
+                    content = fh.read(500)  # frontmatter is at the top
+                    match = re.search(r'fathom_id:\s*(\d+)', content)
+                    if match:
+                        processed.add(match.group(1))
+            except:
+                pass
 
 new = [m for m in items if str(m['recording_id']) not in processed]
 print(json.dumps({'items': new, 'total_new': len(new)}))

@@ -1,7 +1,7 @@
 {
   "id": "meeting-debrief",
   "name": "Meeting Debrief",
-  "description": "Poll Fathom for new transcripts, generate structured debriefs, save to databases",
+  "description": "Poll Fathom for new transcripts, generate structured debriefs to brain/meetings/debriefs/, save people insights to memory/people/",
   "category": "core",
   "session": "main",
   "payload_kind": "systemEvent",
@@ -17,5 +17,6 @@
   "integrations": ["fathom"],
   "client_facing": true,
   "enabled_by_default": false,
-  "intake_flag": "SKILL_MEETING_DEBRIEF"
+  "intake_flag": "SKILL_MEETING_DEBRIEF",
+  "lightContext": false
 }

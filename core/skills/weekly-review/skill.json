@@ -17,5 +17,6 @@
   "integrations": ["google-calendar"],
   "client_facing": true,
   "enabled_by_default": true,
-  "intake_flag": "SKILL_WEEKLY_REVIEW"
+  "intake_flag": "SKILL_WEEKLY_REVIEW",
+  "lightContext": false
 }

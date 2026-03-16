@@ -1,0 +1,23 @@
+{
+  "id": "knowledge-audit",
+  "name": "Knowledge Audit",
+  "description": "Weekly audit of workspace files and brain/ vault — proposes updates to keep core files current, archives old daily logs and meeting debriefs",
+  "category": "core",
+  "session": "main",
+  "payload_kind": "systemEvent",
+  "default_schedule": {
+    "cron": "0 17 * * 5",
+    "note": "5pm local, Friday — after Weekly Review"
+  },
+  "delivery": {
+    "target": "executive",
+    "mode": "relay"
+  },
+  "model_tier": "standard",
+  "timeout_seconds": 300,
+  "integrations": [],
+  "client_facing": true,
+  "enabled_by_default": true,
+  "intake_flag": "SKILL_KNOWLEDGE_AUDIT",
+  "lightContext": false
+}

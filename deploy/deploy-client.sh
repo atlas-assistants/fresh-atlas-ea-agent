@@ -305,6 +305,17 @@ if [ -f "$CONFIG_FILE" ]; then
         echo "  ✓ Feature defaults applied (memory, compaction, heartbeat, web tools, hooks)"
     fi
 
+    # Patch heartbeat active hours with executive's timezone
+    HB_TIMEZONE=$(jq -r '.EXECUTIVE_TIMEZONE_IANA // ""' "$INTAKE_FILE")
+    if [ -n "$HB_TIMEZONE" ]; then
+        jq --arg tz "$HB_TIMEZONE" '.agents.defaults.heartbeat.activeHours = {
+            "start": "06:00",
+            "end": "18:00",
+            "timezone": $tz
+        }' "$MERGED" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
+        echo "  ✓ Heartbeat active hours set (6am-6pm $HB_TIMEZONE)"
+    fi
+
     # Patch gateway: mode, auth token, Docker UI fallback
     jq --arg token "$GW_TOKEN" '. * {
         "gateway": (.gateway // {} | . * {

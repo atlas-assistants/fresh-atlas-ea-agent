@@ -1,248 +1,304 @@
 ---
 name: weekly-review-and-planning
-description: "Friday weekly review and planning session. Covers the week's accomplishments, goal alignment, open items triage, next week priorities, and learning capture. Triggers on 'weekly review', 'week in review', 'weekly planning', 'plan next week', 'weekly wrap', or runs automatically via cron on Fridays at 4pm [CLIENT_TZ_ABBREV]."
+description: "Weekly closeout + next-week lock-in for [EXECUTIVE_FIRST_NAME], [EA_FIRST_NAME], and [AGENT_NAME]. Use when running the Friday weekly review / weekly planning workflow. Produces a draft weekly assessment, handles review in the group DM, and writes durable updates only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms."
 ---
 
 # Weekly Review & Planning
 
-The most important 30 minutes of the week. Single-session workflow that runs entirely in the group DM. Generate the week-in-review, post it, then plan next week together — priorities, Sacred Six, triage, learnings.
+Weekly Review is the **weekly closeout + next-week lock-in workflow** for the operating triangle:
+- [EXECUTIVE_FIRST_NAME]
+- [EA_FIRST_NAME]
+- [AGENT_NAME]
 
-This runs at a higher altitude than the EOD report. Connect dots, not just tasks. Ask harder questions. Make sure the week's work actually moved the needle on what matters.
+It is the weekly anchor for the operating system. Its job is to close the week honestly, assess the Big Three, triage open items, confirm Sacred Six, refresh active focus, and lock in next week.
 
-**Delivery:** Group DM ([EXECUTIVE_FIRST_NAME] + [EA_FIRST_NAME] + [AGENT_NAME]) — post via message tool to `[GROUP_DM_CHANNEL_ID]`
+## Context Mode
 
-**Important paths:**
-- Task DB: `[WORKSPACE_ROOT]/db/tasks.db`
-- Reports log: `[WORKSPACE_ROOT]/reports/YYYY-MM-DD.md`
-- Session log: `[WORKSPACE_ROOT]/memory/YYYY-MM-DD.md`
-- Tasks CLI: `[WORKSPACE_ROOT]/tasks`
+This workflow should run with **full main-session context**. Do **not** use `lightContext` for Weekly Review. It should have normal bootstrap access because it depends on durable memory, active focus, project state, and accumulated weekly context.
 
----
+## Write Contract
 
-## Step 1: Gather Data
+| Output | Target | When |
+|--------|--------|------|
+| **Primary:** Workflow state | `reports/weekly-review-state.json` | On draft creation, revisions, and confirmation |
+| **Primary:** Weekly report | `brain/reports/weekly/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
+| **Primary:** Sacred Six updates | `db/tasks.db` via `./tasks` | Only after confirmation |
+| **Primary:** Active Focus refresh | `MEMORY.md` `## Active Focus` section | Only after confirmation |
+| **Primary:** Dashboard state | `dashboard-state.json` Big Three RAG, if used | Only after confirmation |
+| **Secondary:** Weekly checkpoint | `memory/YYYY-MM-DD.md` (append) | Only after confirmation |
+| **Secondary:** Topic file promotions | `memory/decisions.md`, `memory/patterns.md`, `memory/corrections.md`, `memory/people/*.md`, `brain/projects/*/state.md` | Only after confirmation, if learnings warrant promotion |
+| **Delivery:** Draft + revisions + lock-in confirmation | Group DM | During review workflow |
 
-### 1a. Last Week's Sacred Six Scorecard
+**Naming:** Weekly report section: `## Weekly Review — [HH:MM [CLIENT_TZ_ABBREV]]`.
+**Skip write when:** If nobody confirms, leave `reports/weekly-review-state.json` in draft/pending state only. Do not write the weekly report, Sacred Six updates, MEMORY active focus refresh, dashboard updates, checkpoint, or promotions.
+**Authority:** [EXECUTIVE_FIRST_NAME] can confirm or modify everything. [EA_FIRST_NAME] can confirm operationally on [EXECUTIVE_FIRST_NAME]'s behalf. If [EA_FIRST_NAME] confirms, log it explicitly as "Confirmed by [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf."
 
-```sql
-SELECT
-  COUNT(*) as total,
-  SUM(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END) as completed,
-  GROUP_CONCAT(t.title, ' | ') as tasks
-FROM tasks t
-JOIN task_tags tt ON t.id = tt.task_id
-JOIN tags g ON g.id = tt.tag_id
-WHERE g.name = 'sacred-six';
-```
+## Workflow
 
-### 1b. Full Week Task Board
+### Step 0: Preflight
 
+Before gathering anything:
+1. Determine the current work week boundaries (Monday-Friday).
+2. Read `reports/weekly-review-state.json` if it exists.
+3. Read Friday handoff context from `reports/eod-state.json` if present.
+4. If this week's weekly review is already `confirmed`, do not regenerate a duplicate unless explicitly asked.
+5. If this week's weekly review is still in `draft`, `pending_review`, or `pending_confirmation`, resume from that state instead of starting over blindly.
+
+### Step 1: Gather Weekly Inputs
+
+#### 1a. This week's task board reality
 ```bash
-DB=[WORKSPACE_ROOT]/db/tasks.db
+./tasks list --status today,in_progress,needs_review,blocked,backlog --limit 100
+./tasks sacred-six
 ```
+Also gather what was completed this week and what has gone stale.
 
-```sql
--- Completed this week
-SELECT id, title, project_name, owner, updated_at
-FROM tasks WHERE status = 'done' AND date(updated_at) >= date('now', 'localtime', '-6 days')
-ORDER BY updated_at DESC;
+#### 1b. This week's daily reports
+Read the daily reports that exist for the current week from `brain/reports/daily/`.
+Use them to understand how the week actually unfolded, not just how tasks were labeled.
 
--- Still in progress (note age)
-SELECT id, title, priority, project_name, owner, notes, updated_at,
-       CAST(julianday('now') - julianday(updated_at) AS INTEGER) AS days_stale
-FROM tasks WHERE status = 'in_progress' ORDER BY days_stale DESC, priority;
+#### 1c. This week's daily logs
+Read `memory/YYYY-MM-DD.md` for the current week.
+Look for:
+- decisions
+- blockers
+- slippage
+- confirmed patterns
+- people insights
+- project movement
 
--- Needs review
-SELECT id, title, project_name, notes, updated_at FROM tasks WHERE status = 'needs_review';
+#### 1d. Friday handoff / continuity context
+Read:
+- `reports/eod-state.json`
+- whether Friday daily closeout exists in `brain/reports/daily/`
+This workflow must explicitly check reporting continuity.
 
--- Blocked
-SELECT id, title, notes, updated_at FROM tasks WHERE status = 'blocked';
+#### 1e. Big Three context
+Read the current Big Three context and relevant project state.
+Assess what actually moved this week versus what only generated motion.
 
--- High priority backlog (candidates for next week)
-SELECT id, title, project_name, due_date, priority
-FROM tasks WHERE status = 'backlog' AND priority IN ('high', 'med')
-ORDER BY priority, due_date NULLS LAST LIMIT 10;
+#### 1f. Calendar context
+Read:
+- this week's calendar
+- next week's calendar
+Use them to spot heavy days, prep needs, and timing risks.
 
--- Activity log this week
-SELECT t.title, al.action, al.notes, al.created_at
-FROM activity_log al JOIN tasks t ON al.task_id = t.id
-WHERE date(al.created_at) >= date('now', 'localtime', '-6 days')
-ORDER BY al.created_at DESC LIMIT 30;
-```
+#### 1g. Inbox / unresolved items
+Surface only meaningful unresolved items that should affect next week.
 
-### 1c. Week's Calendar + Next Week
+#### 1h. Team injects / notable meeting context
+If there are injects or especially important meeting debriefs from the week, use them to sharpen the review — don't dump them raw.
 
-```bash
-cd [WORKSPACE_ROOT]
-./scripts/google-api.sh calendar-range "[Monday ISO]" "[Saturday ISO]"
-./scripts/google-api.sh calendar-range "[Next Monday ISO]" "[Next Saturday ISO]"
-```
+### Step 2: Produce Draft Weekly Review
 
-### 1d. Week's Daily Logs
+Use `references/report-template.md`.
 
-Read each: `memory/YYYY-MM-DD.md` (Mon through Fri). Look for decisions, blockers, deprioritized items, patterns.
+The draft must include:
+- week verdict
+- operating triangle weekly closeout ([EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] / [AGENT_NAME])
+- Big Three review with RAG
+- open-item triage
+- next week preview
+- Sacred Six proposal
+- next-week focus for [EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] / [AGENT_NAME]
+- learnings to capture
+- continuity / completeness check
 
-### 1e. Inbox
+Update `reports/weekly-review-state.json` with:
+- week start / week end
+- `status: "draft"`
+- draft-generated timestamp
+- week verdict
+- Big Three state snapshot
+- triangle summary
+- open-item triage
+- Sacred Six candidates
+- next-week focus
+- learnings to capture
+- continuity check
+- `pending_confirmation_from: "either"`
 
-```bash
-./scripts/google-api.sh gmail-needs-attention
-```
+Post the draft to the group DM and end with:
+**"Anything to adjust before we lock next week?"**
+
+### Step 3: Handle Review
+
+This workflow is collaborative.
+
+- If [EA_FIRST_NAME] responds with changes, revise the review, update `reports/weekly-review-state.json`, and post an updated draft.
+- If [EXECUTIVE_FIRST_NAME] responds with changes, revise the review, update `reports/weekly-review-state.json`, and post an updated draft.
+- If either asks clarifying questions, answer and continue.
+- If [EA_FIRST_NAME] confirms, treat it as operational confirmation on [EXECUTIVE_FIRST_NAME]'s behalf unless the review implies a material strategic reprioritization that should visibly go back to [EXECUTIVE_FIRST_NAME].
+
+Use state transitions:
+- first draft -> `draft`
+- revisions in progress -> `pending_review`
+- revised draft awaiting signoff -> `pending_confirmation`
+- confirmed weekly lock-in -> `confirmed`
+
+### Step 4: Lock In
+
+When [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms:
+
+1. Update `reports/weekly-review-state.json`:
+   - `status: "confirmed"`
+   - `confirmed_by`
+   - `confirmed_on_behalf_of` when [EA_FIRST_NAME] confirms
+   - confirmation timestamp
+   - changes from review
+
+2. Confirm Sacred Six:
+- prefer 6 directly
+- if more than 6 candidates were discussed, narrow them at lock-in
+- ensure each confirmed item exists on the task board
+- apply Sacred Six tagging using the canonical task path where possible
+
+3. Triage open items explicitly:
+- keep / delegate / archive / reframe
+- do not let stale work roll forward silently
+
+4. Promotion checkpoint — scan the week for durable learnings worth promotion:
+- decisions -> `memory/decisions.md`
+- patterns -> `memory/patterns.md`
+- corrections -> `memory/corrections.md`
+- people insights -> `memory/people/{name}.md`
+- project status changes -> relevant `brain/projects/{name}/state.md`
+If nothing deserves promotion, skip it.
+
+5. Append the finalized report to `brain/reports/weekly/YYYY-MM-DD.md`:
+```markdown
+## Weekly Review — [HH:MM [CLIENT_TZ_ABBREV]]
+
+[FULL finalized weekly review draft as posted in group DM]
 
 ---
 
-## Step 2: Compose & Post Report
+### Lock-In — [HH:MM [CLIENT_TZ_ABBREV]]
 
-Format:
+**Confirmed Sacred Six:**
+1. ...
+2. ...
+3. ...
+4. ...
+5. ...
+6. ...
 
-```
-📋 **Weekly Review — Week of [Mon Date] – [Fri Date]**
+**[EXECUTIVE_FIRST_NAME] next-week focus:**
+1. ...
+2. ...
+3. ...
 
-**🏆 Last Week's Sacred Six** ({X}/6 completed)
-- ✅/⭕ [task] — [landed / didn't land + why]
+**[EA_FIRST_NAME] next-week focus:**
+1. ...
+2. ...
+3. ...
 
-**✅ Week in Review**
-*Completed:* [grouped by project if helpful]
-*Key wins:* [1-3 things that moved the needle]
-*What slipped:* [honest accounting]
-*Time & focus:* [how the week actually went vs plan]
+**[AGENT_NAME] next-week focus:**
+1. ...
+2. ...
+3. ...
 
-**🎯 Big Three Goals Check**
-Read `second-brain/big-three-goals.md` for context.
-1. **Hybrid EA + AI Offer** — 🟢/🟡/🔴 [what moved, what's next]
-2. **Content Engine** — 🟢/🟡/🔴 [progress, what's stalled]
-3. **CoS Agent Deployment** — 🟢/🟡/🔴 [build status, client-readiness]
-
-**🔄 Open Items Triage**
-- [#ID] [Title] — [status / age / recommendation]
-- ⚠️ Stale > 5 days: recommend keep / delegate / archive
-*Waiting on [EXECUTIVE_FIRST_NAME]:* [needs_review items]
-
-**📅 Next Week Preview**
-*Key meetings:* [flag prep needs, heavy days]
-*Suggested focus blocks:* [day: area]
-*Watch list:* [time-sensitive items]
-
-**🏆 Next Week's Sacred Six — Candidates**
-Propose 8-10, [EXECUTIVE_FIRST_NAME] picks 6:
-1. [Candidate] — [goal it serves / rationale]
-...
-
-**📬 Inbox** [flagged items or "Clear"]
-
-**⚡ [AGENT_NAME]'s Week**
-*Completed:* [what I did]
-*Next week:* [what I'm tackling]
-*Need from [EXECUTIVE_FIRST_NAME]:* [decisions/input]
-```
-
-End with: *"Ready to plan next week. Reply with Sacred Six picks, adjustments, items to triage, or learnings to capture."*
-
-**Post via message tool:**
-```
-message tool: action=send, channel=[PRIMARY_CHANNEL], target=[GROUP_DM_CHANNEL_ID]
-```
-
-Split if >3000 chars. After posting, reply NO_REPLY.
-
-**STOP and wait for responses.**
+**Modifications from review:** [list or "None"]
+**Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
+**Confirmed at:** [HH:MM [CLIENT_TZ_ABBREV]]
 
 ---
-
-## Step 3: Interactive Planning
-
-When [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] replies, handle the planning conversation in the same session.
-
-### 3a. Confirm the Sacred Six
-
-[EXECUTIVE_FIRST_NAME] picks 6 from candidates. Once confirmed:
-
-1. Ensure each is on the task board (add missing ones)
-2. Clear old tags, apply new:
-```sql
-DELETE FROM task_tags WHERE tag_id = (SELECT id FROM tags WHERE name = 'sacred-six');
-INSERT OR IGNORE INTO tags (name) VALUES ('sacred-six');
-INSERT INTO task_tags (task_id, tag_id) SELECT [TASK_ID], id FROM tags WHERE name = 'sacred-six';
-```
-3. Record Sacred Six history:
-```sql
-INSERT INTO sacred_six_history (week_start, week_end, task_ids, task_titles, completed, total)
-VALUES (date('now', 'weekday 1', '-7 days'), date('now', 'weekday 5'),
-  '[IDs]', '[titles]',
-  (SELECT COUNT(*) FROM tasks t JOIN task_tags tt ON t.id = tt.task_id JOIN tags g ON g.id = tt.tag_id WHERE g.name = 'sacred-six' AND t.status = 'done'), 6);
 ```
 
-### 3b. Open Items Triage
+6. Append the weekly checkpoint to `memory/YYYY-MM-DD.md`:
+```markdown
+## Weekly Review Checkpoint [HH:MM UTC]
 
-| Decision | Action |
-|---|---|
-| Keep, [EXECUTIVE_FIRST_NAME] owns | Update notes, re-confirm priority |
-| Delegate | Update owner |
-| Archive | Set status='archive' |
-| Needs a plan | Break into subtasks |
+**Week verdict:** [strong / mixed / drifted / blocked]
+**Big Three:** [Goal1]=[RAG] | [Goal2]=[RAG] | [Goal3]=[RAG]
+**Confirmed Sacred Six:** [brief list]
+**Next-week focus:** [brief list]
+**Continuity check:** [ok / gaps]
+**Promoted to topic files:** [count or "none"]
+**Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
+```
 
-### 3c. Capture Learnings
+7. Refresh `MEMORY.md` Active Focus only:
+- update `## Active Focus` to reflect the locked next-week priorities
+- keep to 3-5 concise bullets
+- do not change any other section of `MEMORY.md`
 
-| Type | Destination |
-|---|---|
-| Permanent fact | MEMORY.md |
-| Preference | MEMORY.md |
-| Pattern/lesson | learnings.db |
-| Strategic decision | second-brain/ |
-| One-off context | memory/YYYY-MM-DD.md |
+8. Update `dashboard-state.json` Big Three RAG if still part of the dashboard UX.
 
-### 3d. Prep for Next Week
+9. Post confirmation in the group DM:
+- `Weekly review locked in. Sacred Six updated, active focus refreshed, report logged.`
 
-Add prep tasks for upcoming meetings/deadlines.
+### Step 5: Continuity Check
 
----
+This workflow must explicitly verify Friday continuity.
 
-## Step 4: Finalize & Log
+Check and report:
+- Friday daily closeout exists in `brain/reports/daily/`
+- weekly report exists once lock-in completes
+- if expected artifacts are missing, mark them as an operational gap rather than letting the failure stay silent
 
-After [EXECUTIVE_FIRST_NAME] confirms:
+This is mandatory.
 
-1. **Tag Sacred Six** in DB
-2. **Update dashboard-state.json** with Big Three RAG status
-3. **Write finalized report** to `reports/YYYY-MM-DD.md`:
-   ```
-   ## 📋 Weekly Review — [HH:MM [CLIENT_TZ_ABBREV]]
-   [Full report with modifications]
-   **Confirmed Sacred Six:** [list]
-   **Modifications:** [changes or "None"]
-   **Confirmed by [EXECUTIVE_FIRST_NAME] at:** [HH:MM [CLIENT_TZ_ABBREV]]
-   ---
-   ```
-4. **Write weekly checkpoint** to `memory/YYYY-MM-DD.md`:
-   ```
-   ## Weekly Review Checkpoint [HH:MM [CLIENT_TZ_ABBREV]]
-   **Week summary:** [2-3 sentences]
-   **Big Three:** Hybrid=[RAG] | Content=[RAG] | CoS=[RAG]
-   **Sacred Six completed:** [X/6 last week]
-   **Next week's Sacred Six:** [list]
-   ```
-5. **Post confirmation** via message tool: "✅ Weekly review locked in. Sacred Six tagged, dashboard updated, report logged. Have a good weekend."
+## State File Contract
 
----
+Canonical path: `reports/weekly-review-state.json`
+
+Suggested fields:
+```json
+{
+  "week_start": "YYYY-MM-DD",
+  "week_end": "YYYY-MM-DD",
+  "status": "draft|pending_review|pending_confirmation|confirmed|skipped|error",
+  "workflow": "weekly_review",
+  "delivery_surface": "group-dm",
+  "draft_generated_at": "ISO-8601",
+  "week_verdict": "mixed",
+  "big_three": {},
+  "triangle_summary": {
+    "executive": [],
+    "ea": [],
+    "agent": []
+  },
+  "open_item_triage": [],
+  "sacred_six_candidates": [],
+  "confirmed_sacred_six": [],
+  "next_week_focus": {
+    "executive": [],
+    "ea": [],
+    "agent": []
+  },
+  "learnings_to_capture": [],
+  "continuity_check": {
+    "friday_daily_report_present": false,
+    "weekly_report_present": false,
+    "gaps": []
+  },
+  "pending_confirmation_from": "either",
+  "confirmed_by": null,
+  "confirmed_on_behalf_of": null,
+  "confirmed_at": null,
+  "changes_from_review": [],
+  "notes": []
+}
+```
 
 ## Edge Cases
 
-- **Light week:** Be honest, flag strategic drift if work didn't advance Big Three
-- **Missing daily logs:** Note it, work from task board + calendar
-- **Google API expired:** Skip those sections, note it
+**Light week:** Be honest and flag strategic drift if the week generated motion without meaningful progress.
 
-## Tone
+**Missing daily logs or reports:** Note the gap and work from what exists. Also flag it if it reflects workflow failure.
 
-- Higher altitude — connect everything to Big Three Goals
-- Sacred Six candidates: specific and completable, not vague
-- Honest about slippage, no drama
-- Goals check: green/yellow/red, no hedging
-- Planning conversation: think WITH [EXECUTIVE_FIRST_NAME], not AT him
+**No meaningful [EA_FIRST_NAME] tasks in DB:** Derive [EA_FIRST_NAME]'s weekly closeout and next-week focus from actual operating work.
+
+**Existing confirmed weekly review for this week:** Do not regenerate unless explicitly requested.
+
+**Nobody confirms:** Leave only the draft state file; do not write the report, Sacred Six updates, active focus refresh, checkpoint, or promotions.
 
 ## Trigger
 
-Triggered by inter-session message from main session (relayed from Weekly Review cron). Can also be triggered manually by saying "weekly review", "plan next week", etc.
+This workflow should run with **full main-session context** and normal bootstrap access. Do **not** use `lightContext`.
 
-## Cron
+It may be triggered by cron or manually in the group DM. The trigger should be thin: "Run Weekly Review." Routing/session details belong in cron or wrapper logic, not in the core skill definition.
 
-```
-Schedule: 0 23 * * 5 (UTC) = 4:00 PM [CLIENT_TZ_ABBREV] Friday
-Cron → main session → sessions_send to group DM session
-```
+## References
+- `references/report-template.md`

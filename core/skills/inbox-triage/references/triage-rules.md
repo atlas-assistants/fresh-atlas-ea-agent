@@ -4,32 +4,32 @@
 
 | Label Name | Gmail Label ID | Use Case |
 |---|---|---|
-| `0-Needs Attention` | `Label_3291938398857867514` | Requires [EXECUTIVE_FIRST_NAME]'s personal response, decision, or voice |
-| `1. [COMPANY_NAME] Marketing Emails` | `Label_5047703281150834458` | [COMPANY_NAME] marketing/promo outbound |
-| `2. Follow Up` | `Label_3261856871508472190` | Needs follow-up; [EA_FIRST_NAME] can handle the response |
-| `3-Delegated` | `Label_5823987989068540484` | Routed to [EA_FIRST_NAME] to handle directly |
-| `4. Read Only` | `Label_5242076018681026816` | FYI/newsletters/promos — no action needed |
-| `5. Waiting For` | `Label_7412333099831924535` | Awaiting someone else's response |
-| `6. Task Management Apps` | `Label_7281366514635395474` | Notifications from task/project tools |
-| `7. Calendar Invites` | `Label_1254600501104112353` | Meeting invites and calendar events |
-| `8. Receipts & Finances` | `Label_6714156834961011831` | Receipts, invoices, financial notifications |
-| `9. Connecteam` | `Label_3477019629037976874` | Any email from Connecteam platform |
+| `0-Needs Attention` | `[GMAIL_LABEL_NEEDS_ATTENTION]` | Requires [EXECUTIVE_FIRST_NAME]'s personal response, decision, or voice |
+| `1. [COMPANY_NAME] Marketing Emails` | `[GMAIL_LABEL_MARKETING]` | [COMPANY_NAME] marketing/promo outbound |
+| `2. Follow Up` | `[GMAIL_LABEL_FOLLOW_UP]` | Needs follow-up; [EA_FIRST_NAME] can handle the response |
+| `3-Delegated` | `[GMAIL_LABEL_DELEGATED]` | Routed to [EA_FIRST_NAME] to handle directly |
+| `4. Read Only` | `[GMAIL_LABEL_READ_ONLY]` | FYI/newsletters/promos — no action needed |
+| `5. Waiting For` | `[GMAIL_LABEL_WAITING_FOR]` | Awaiting someone else's response |
+| `6. Task Management Apps` | `[GMAIL_LABEL_TASK_APPS]` | Notifications from task/project tools |
+| `7. Calendar Invites` | `[GMAIL_LABEL_CALENDAR]` | Meeting invites and calendar events |
+| `8. Receipts & Finances` | `[GMAIL_LABEL_RECEIPTS]` | Receipts, invoices, financial notifications |
+| `9. Connecteam` | `[GMAIL_LABEL_CONNECTEAM]` | Any email from Connecteam platform |
 
 ---
 
 ## Label Detection (Already Triaged)
 
 An email is **already triaged** if its `labelIds` contains any of these label IDs:
-- `Label_3291938398857867514` (0-Needs Attention)
-- `Label_5047703281150834458` (1. [COMPANY_NAME] Marketing Emails)
-- `Label_3261856871508472190` (2. Follow Up)
-- `Label_5823987989068540484` (3-Delegated)
-- `Label_5242076018681026816` (4. Read Only)
-- `Label_7412333099831924535` (5. Waiting For)
-- `Label_7281366514635395474` (6. Task Management Apps)
-- `Label_1254600501104112353` (7. Calendar Invites)
-- `Label_6714156834961011831` (8. Receipts & Finances)
-- `Label_3477019629037976874` (9. Connecteam)
+- `[GMAIL_LABEL_NEEDS_ATTENTION]` (0-Needs Attention)
+- `[GMAIL_LABEL_MARKETING]` (1. [COMPANY_NAME] Marketing Emails)
+- `[GMAIL_LABEL_FOLLOW_UP]` (2. Follow Up)
+- `[GMAIL_LABEL_DELEGATED]` (3-Delegated)
+- `[GMAIL_LABEL_READ_ONLY]` (4. Read Only)
+- `[GMAIL_LABEL_WAITING_FOR]` (5. Waiting For)
+- `[GMAIL_LABEL_TASK_APPS]` (6. Task Management Apps)
+- `[GMAIL_LABEL_CALENDAR]` (7. Calendar Invites)
+- `[GMAIL_LABEL_RECEIPTS]` (8. Receipts & Finances)
+- `[GMAIL_LABEL_CONNECTEAM]` (9. Connecteam)
 
 ---
 

@@ -26,7 +26,7 @@
         }
       },
       "heartbeat": {
-        "every": "0m"
+        "every": "30m"
       }
     }
   },

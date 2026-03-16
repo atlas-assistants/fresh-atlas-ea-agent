@@ -32,5 +32,6 @@
   "integrations": ["google-gmail", "zapier-mcp"],
   "client_facing": true,
   "enabled_by_default": true,
-  "intake_flag": "SKILL_INBOX_TRIAGE"
+  "intake_flag": "SKILL_INBOX_TRIAGE",
+  "lightContext": true
 }

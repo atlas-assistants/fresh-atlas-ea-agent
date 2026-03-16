@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     project_id || null,
     priority || "med",
     status || "backlog",
-    owner || "Kai",
+    owner || "[AGENT_NAME]",
     due_date || null
   );
 

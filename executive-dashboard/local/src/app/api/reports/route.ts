@@ -5,7 +5,7 @@ import path from "path";
 
 export function GET() {
   const workspace = getWorkspacePath();
-  const reportsDir = path.join(workspace, "reports");
+  const reportsDir = path.join(workspace, "brain", "reports", "daily");
 
   const files: { name: string; date: string; path: string; size: number; modified: string }[] = [];
 
@@ -21,7 +21,7 @@ export function GET() {
       files.push({
         name: file,
         date: file.replace(".md", ""),
-        path: `reports/${file}`,
+        path: `brain/reports/daily/${file}`,
         size: stat.size,
         modified: stat.mtime.toISOString(),
       });

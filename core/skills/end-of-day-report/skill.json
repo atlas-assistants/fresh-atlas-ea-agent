@@ -1,7 +1,7 @@
 {
   "id": "end-of-day-report",
   "name": "End of Day Report",
-  "description": "Daily wrap-up: accomplishments, open items, inbox check, and tomorrow's plan",
+  "description": "Daily closeout: accomplishments, carryforwards, learnings, and tomorrow's plan",
   "category": "core",
   "session": "main",
   "payload_kind": "systemEvent",
@@ -17,5 +17,6 @@
   "integrations": ["google-calendar"],
   "client_facing": true,
   "enabled_by_default": true,
-  "intake_flag": "SKILL_EOD"
+  "intake_flag": "SKILL_EOD",
+  "lightContext": false
 }

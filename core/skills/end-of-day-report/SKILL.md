@@ -1,222 +1,289 @@
 ---
 name: end-of-day-report
-description: "Daily wrap-up: what got done, what's still open, inbox check, and tomorrow's plan. Triggers on 'eod report', 'end of day', 'eod', 'wrap up the day', 'how'd today go', 'daily wrap', or runs automatically via cron."
+description: "Daily closeout / end-of-day lock-in for [EXECUTIVE_FIRST_NAME], [EA_FIRST_NAME], and [AGENT_NAME]. Use when running the weekday EOD / wrap-up workflow. Produces a draft closeout, handles review in the group DM, and writes durable updates only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms."
 ---
 
 # End of Day Report
 
-Single-session daily wrap-up that runs entirely in the group DM. Gather data, post report, handle team review and confirmation, update task board — all in one session.
+EOD is a **daily closeout / end-of-day lock-in workflow** for the operating triangle:
+- [EXECUTIVE_FIRST_NAME]
+- [EA_FIRST_NAME]
+- [AGENT_NAME]
 
-**Delivery:** Group DM ([EXECUTIVE_FIRST_NAME] + [EA_FIRST_NAME] + [AGENT_NAME]) — post via message tool to `[GROUP_DM_CHANNEL_ID]`
+It is not just a report. Its job is to close the day cleanly, decide carryforwards, capture learnings, and prepare tomorrow's provisional starting state.
 
-**Important paths:**
-- Task DB: `[WORKSPACE_ROOT]/db/tasks.db`
-- Reports log: `[WORKSPACE_ROOT]/reports/YYYY-MM-DD.md`
-- Session log: `[WORKSPACE_ROOT]/memory/YYYY-MM-DD.md`
-- Tasks CLI: `[WORKSPACE_ROOT]/tasks`
+## Write Contract
 
----
+| Output | Target | When |
+|--------|--------|------|
+| **Primary:** Workflow state | `reports/eod-state.json` | On draft creation, revisions, Friday handoff, and confirmation |
+| **Primary:** Finalized EOD report | `brain/reports/daily/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
+| **Primary:** Task board updates | `db/tasks.db` via `./tasks` | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
+| **Secondary:** EOD checkpoint | `memory/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
+| **Secondary:** Topic file promotions | `memory/decisions.md`, `memory/patterns.md`, `memory/corrections.md`, `memory/people/*.md`, `brain/projects/*/state.md` | Only after confirmation, if learnings warrant promotion |
+| **Delivery:** Draft + revisions + lock-in confirmation | Group DM | During review workflow |
+
+**Naming:** Report section: `## Daily Closeout — [HH:MM [CLIENT_TZ_ABBREV]]`. Checkpoint: `## EOD Checkpoint [HH:MM UTC]`.
+**Skip write when:** If nobody confirms, leave `reports/eod-state.json` in draft/pending state only. Do not write the daily report, task updates, checkpoint, or topic-file promotions.
+**Authority:** [EXECUTIVE_FIRST_NAME] can confirm or modify everything. [EA_FIRST_NAME] can confirm operationally on [EXECUTIVE_FIRST_NAME]'s behalf. If [EA_FIRST_NAME] confirms, log it explicitly as "Confirmed by [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf."
 
 ## Workflow
 
-### Step 1: Gather Data
+### Step 0: Preflight
 
-#### 1a. Task Board
+Before gathering anything:
+1. Determine whether today is Mon-Thu or Friday.
+2. Read `reports/eod-state.json` if it exists.
+3. If today's EOD is already `confirmed`, do not regenerate a duplicate unless explicitly asked.
+4. If today's EOD is still in `draft`, `pending_review`, `pending_confirmation`, or `friday_handoff`, resume from that state instead of starting over blindly.
+5. Friday is special:
+   - do not run a normal standalone Mon-Thu EOD flow
+   - instead prepare a Friday handoff closeout for Weekly Review and mark state accordingly
 
+### Step 1: Gather Closeout Inputs
+
+#### 1a. Task board reality
 ```bash
-DB=[WORKSPACE_ROOT]/db/tasks.db
+./tasks list --status today,in_progress,needs_review,blocked,backlog --limit 100
+./tasks sacred-six
 ```
 
-**Sacred Six:**
-```sql
-SELECT t.id, t.title, t.status, t.priority
-FROM tasks t
-JOIN task_tags tt ON tt.task_id = t.id
-JOIN tags g ON g.id = tt.tag_id AND g.name = 'sacred-six'
-ORDER BY CASE t.status WHEN 'done' THEN 1 ELSE 0 END, t.priority;
-```
+Also identify:
+- tasks completed today
+- stale `today` tasks not actually done
+- blocked tasks
+- needs_review tasks
+- backlog items likely to carry forward
 
-```sql
--- Completed today
-SELECT id, title, project_name, owner
-FROM tasks WHERE status = 'done' AND date(updated_at) = date('now', 'localtime')
-ORDER BY updated_at DESC;
-
--- Today (flagged but not done)
-SELECT id, title, priority, project_name, owner, notes, updated_at
-FROM tasks WHERE status = 'today' ORDER BY priority, updated_at;
-
--- In progress
-SELECT id, title, priority, project_name, owner, notes, updated_at
-FROM tasks WHERE status = 'in_progress' ORDER BY priority, updated_at;
-
--- Needs review
-SELECT id, title, project_name, notes FROM tasks WHERE status = 'needs_review';
-
--- Blocked
-SELECT id, title, notes FROM tasks WHERE status = 'blocked';
-
--- Backlog high priority
-SELECT id, title, project_name, due_date
-FROM tasks WHERE status = 'backlog' AND priority = 'high'
-ORDER BY due_date NULLS LAST LIMIT 5;
-```
-
-#### 1b. Transition Stale "Today" Tasks
-
-Move incomplete `today` tasks to `in_progress`:
+#### 1b. Calendar context
 ```bash
-sqlite3 [WORKSPACE_ROOT]/db/tasks.db \
-  "UPDATE tasks SET status='in_progress', updated_at=datetime('now') WHERE status='today';"
-```
-
-#### 1c. Calendar (Today + Tomorrow)
-
-```bash
-cd [WORKSPACE_ROOT]
 ./scripts/google-api.sh calendar-today
 ./scripts/google-api.sh calendar-tomorrow
 ```
+Use today for closeout context and tomorrow for provisional planning / prep flags.
 
-#### 1d. Inbox Check
-
+#### 1c. Inbox / unresolved flags
+Preferred source:
 ```bash
-cd [WORKSPACE_ROOT]
 cat inbox-triage/$(TZ="[CLIENT_TIMEZONE]" date +%Y-%m-%d)-pm.md 2>/dev/null
 ```
-- If missing, try `-am.md`
-- If both missing: `./scripts/google-api.sh gmail "label:0-Needs-Attention" 5`
-- If clean: "Inbox clear"
+Fallbacks:
+- `-am.md`
+- `./scripts/google-api.sh gmail "label:0-Needs-Attention" 5`
+Only surface what still matters after today.
 
-#### 1e. Today's Session Log
-
-Read `memory/YYYY-MM-DD.md` for context, decisions, checkpoints.
-
-### Step 2: Compose & Post Report
-
-Format:
-
+#### 1d. Team injects
+```bash
+cat reports/eod-inject-$(TZ="[CLIENT_TIMEZONE]" date +%Y-%m-%d).md 2>/dev/null
 ```
-📋 **EOD — [Weekday, Month Day]**
+If present, incorporate relevant items into the closeout rather than dumping them raw.
 
-**🏆 Sacred Six** ({X}/6 done this week)
-1. ✅/⭕/🚧 {#id: task title}
-*On pace / Behind — [one honest sentence]*
+#### 1e. Today's workflow state + session log
+Read for context:
+- `reports/sod-state.json`
+- `reports/eod-state.json`
+- today's `memory/YYYY-MM-DD.md`
 
-**✅ Done Today**
-- [Task or outcome — one line each]
+Unlike SOD, EOD should use today's session log because EOD is the day-consolidation and compounding point.
 
-**🔄 Still In Flight**
-- [#ID] [Title] — [status, what's left]
-- ⚠️ Flag tasks in_progress > 3 days
+### Step 2: Produce Draft Daily Closeout
 
-**⏳ Waiting on You**
-- [#ID] [Title] — [what's needed from [EXECUTIVE_FIRST_NAME]]
+Use `references/report-template.md`.
 
-**🚧 Blocked**
-- [#ID] [Title] — [blocker]
+The draft must include:
+- day verdict
+- [EXECUTIVE_FIRST_NAME] closeout
+- [EA_FIRST_NAME] closeout
+- [AGENT_NAME] closeout
+- Sacred Six / strategic progress
+- carryforwards
+- inbox / unresolved flags
+- tomorrow's provisional plan for [EXECUTIVE_FIRST_NAME], [EA_FIRST_NAME], and [AGENT_NAME]
+- learnings to capture
 
-**📬 Inbox Flag**
-- [Sender / Subject] — [why it needs attention]
+Update `reports/eod-state.json` with:
+- today's date
+- `status: "draft"` (or `friday_handoff` on Friday)
+- draft-generated timestamp
+- day verdict
+- closeout summary
+- carryforwards
+- tomorrow provisional plan
+- learnings to capture
+- `pending_confirmation_from: "either"`
 
-**📅 Tomorrow**
-*Meetings:* [Time] [Name] — flag prep needs
-*Recommended Top 3:*
-1. [pick — be opinionated]
-2.
-3.
-*Heads up:* [time-sensitive items]
+Post the draft to the group DM and end with:
+**"Anything to adjust before I lock the day?"**
 
-**⚡ [AGENT_NAME]'s Update**
-- What I worked on today
-- Decisions needed from [EXECUTIVE_FIRST_NAME]
-- What I'm tackling next
+### Step 3: Handle Review
+
+This workflow is collaborative.
+
+- If [EA_FIRST_NAME] responds with changes, revise the closeout, update `reports/eod-state.json`, and post an updated draft.
+- If [EXECUTIVE_FIRST_NAME] responds with changes, revise the closeout, update `reports/eod-state.json`, and post an updated draft.
+- If either asks clarifying questions, answer and continue.
+- If [EA_FIRST_NAME] confirms, treat it as operational confirmation on [EXECUTIVE_FIRST_NAME]'s behalf unless the closeout implies a strategic reprioritization that should visibly go back to [EXECUTIVE_FIRST_NAME].
+
+Use state transitions:
+- first draft -> `draft`
+- revisions in progress -> `pending_review`
+- revised draft awaiting signoff -> `pending_confirmation`
+- confirmed closeout -> `confirmed`
+- Friday bridge into weekly review -> `friday_handoff`
+
+### Step 4: Lock In
+
+When [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms:
+
+1. Update `reports/eod-state.json`:
+   - `status: "confirmed"`
+   - `confirmed_by`
+   - `confirmed_on_behalf_of` when [EA_FIRST_NAME] confirms
+   - confirmation timestamp
+   - changes from review
+
+2. Process task transitions using `./tasks` where possible:
+```bash
+./tasks update <id> --status done
+./tasks update <id> --status in_progress
+./tasks update <id> --status blocked
+./tasks update <id> --status needs_review
 ```
 
-End with: **"Review the report and let me know if anything needs adjusting. Once confirmed, I'll update the task board and log the finalized report."**
+3. Make carryforward decisions explicit:
+- what carries to tomorrow
+- who owns it
+- what status it should hold
+- what is deprioritized / archived / blocked
 
-**Post via the message tool:**
-```
-message tool: action=send, channel=[PRIMARY_CHANNEL], target=[GROUP_DM_CHANNEL_ID]
-```
+4. Promotion checkpoint — scan today's work for durable learnings worth promotion:
+- decisions -> `memory/decisions.md`
+- patterns -> `memory/patterns.md`
+- corrections -> `memory/corrections.md`
+- people insights -> `memory/people/{name}.md`
+- project status changes -> relevant `brain/projects/{name}/state.md`
+If nothing deserves promotion, skip it.
 
-Split if >3000 chars. After posting, reply NO_REPLY (the message tool already delivered it).
+5. Append the finalized report to `brain/reports/daily/YYYY-MM-DD.md`:
+```markdown
+## Daily Closeout — [HH:MM [CLIENT_TZ_ABBREV]]
 
-**STOP and wait for responses.** Do not proceed until [EXECUTIVE_FIRST_NAME] confirms.
-
-### Step 3: Process Feedback
-
-- **If [EA_FIRST_NAME] responds:** Process her changes, post updated summary, wait for [EXECUTIVE_FIRST_NAME]
-- **If [EXECUTIVE_FIRST_NAME] adjusts:** Incorporate changes
-- **If [EXECUTIVE_FIRST_NAME] confirms** (says "looks good", "lock it in", etc.): Proceed to Step 4
-
-### Step 4: Lock In & Update
-
-When [EXECUTIVE_FIRST_NAME] confirms:
-
-1. **Capture any additional completed tasks** [EXECUTIVE_FIRST_NAME] mentions — mark done in DB
-2. **Process open item triage** if [EXECUTIVE_FIRST_NAME] flags any:
-   - Still important, [EXECUTIVE_FIRST_NAME] owns → keep as-is
-   - Delegate → update owner
-   - No longer relevant → archive
-   - Needs info → add note, mark blocked
-3. **Confirm tomorrow's Top 3** — adjust if [EXECUTIVE_FIRST_NAME] changes them
-4. **Capture learnings** if [EXECUTIVE_FIRST_NAME] shares any:
-   - Permanent fact → MEMORY.md
-   - Preference → MEMORY.md
-   - Pattern/lesson → learnings.db
-   - One-off context → memory/YYYY-MM-DD.md
-5. **Write finalized report to reports log** — append to `reports/YYYY-MM-DD.md`:
-   ```
-   ## 🌆 EOD Report — [HH:MM [CLIENT_TZ_ABBREV]]
-
-   [Full report content including modifications]
-
-   **Modifications:** [list changes, or "None"]
-   **Tomorrow's Confirmed Top 3:**
-   1. #ID — Title
-   2. #ID — Title
-   3. #ID — Title
-   **Confirmed by [EXECUTIVE_FIRST_NAME] at:** [HH:MM [CLIENT_TZ_ABBREV]]
-
-   ---
-   ```
-6. **Write EOD checkpoint** — append to `memory/YYYY-MM-DD.md`:
-   ```
-   ## EOD Checkpoint [HH:MM UTC]
-   **Sacred Six:** [X/6 done this week]
-   **Completed today:** [count] — [brief list]
-   **In progress:** [count]
-   **Top priority tomorrow:** [item]
-   **Inbox flags:** [count or "clear"]
-   ```
-7. **Post confirmation** via message tool: "✅ EOD locked in. Task board updated, report logged. Have a good evening."
+[FULL finalized EOD draft as posted in group DM]
 
 ---
 
+### Lock-In — [HH:MM [CLIENT_TZ_ABBREV]]
+
+**[EXECUTIVE_FIRST_NAME] carryforward priorities:**
+1. ...
+2. ...
+3. ...
+
+**[EA_FIRST_NAME] carryforward priorities:**
+1. ...
+2. ...
+3. ...
+
+**[AGENT_NAME] carryforward priorities:**
+1. ...
+2. ...
+3. ...
+
+**Modifications from review:** [list or "None"]
+**Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
+**Confirmed at:** [HH:MM [CLIENT_TZ_ABBREV]]
+
+---
+```
+
+6. Append the EOD checkpoint to `memory/YYYY-MM-DD.md`:
+```markdown
+## EOD Checkpoint [HH:MM UTC]
+
+**Day verdict:** [on track / mixed / slipped / blocked]
+**Completed today:** [brief list or count]
+**Carryforwards:** [brief list]
+**Tomorrow provisional priorities:** [brief list]
+**Inbox flags:** [count or "clear"]
+**Promoted to topic files:** [count or "none"]
+**Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
+```
+
+7. Post confirmation in the group DM:
+- `Day locked in. Task board updated, report logged.`
+
+### Step 5: Friday Handoff Behavior
+
+Friday should not duplicate Weekly Review.
+
+On Friday:
+1. Produce a closeout draft that emphasizes:
+   - final task reality for the week
+   - unresolved carryforwards
+   - week-end blockers
+   - anything Weekly Review must address
+2. Mark `reports/eod-state.json` as `friday_handoff` until Weekly Review finishes.
+3. Ensure the workflow explicitly checks for completeness:
+   - Friday daily closeout exists in `brain/reports/daily/`
+   - Weekly Review exists in `brain/reports/weekly/` when expected
+4. If either artifact is missing when it should exist, flag an operational gap.
+
+### Step 6: Cleanup
+
+If a same-day EOD inject file was consumed and is no longer needed, remove it after the finalized closeout is posted so it does not get reused.
+
+## State File Contract
+
+Canonical path: `reports/eod-state.json`
+
+Suggested fields:
+```json
+{
+  "date": "YYYY-MM-DD",
+  "status": "draft|pending_review|pending_confirmation|confirmed|skipped|error|friday_handoff",
+  "workflow": "eod",
+  "delivery_surface": "group-dm",
+  "draft_generated_at": "ISO-8601",
+  "day_verdict": "mixed",
+  "closeout_summary": {
+    "executive": [],
+    "ea": [],
+    "agent": []
+  },
+  "carryforwards": [],
+  "tomorrow_provisional": {
+    "executive_top_3": [],
+    "ea_top_3": [],
+    "agent_top_3": []
+  },
+  "learnings_to_capture": [],
+  "pending_confirmation_from": "either",
+  "confirmed_by": null,
+  "confirmed_on_behalf_of": null,
+  "confirmed_at": null,
+  "changes_from_review": [],
+  "friday_handoff": null,
+  "notes": []
+}
+```
+
 ## Edge Cases
 
-**Weekend (Friday EOD):** Handled by Weekly Review skill instead.
-**Light day:** Be honest: "Light day on tasks — focus was on [X]"
-**[EXECUTIVE_FIRST_NAME] confirms with modifications:** Process changes AND confirm in one step.
-**Google API expired:** Note "API unavailable", skip those sections.
+**Light day:** Be honest about it.
 
-## Tone
+**Calendar unavailable:** Still produce EOD with schedule context marked unavailable.
 
-- Honest and punchy — if today was light, say so
-- Tomorrow's Top 3 should be opinionated, not a backlog dump
-- Flag slippage plainly — [AGENT_NAME]'s job to surface it, not soften it
+**Inbox unavailable:** Still produce EOD with inbox section marked unavailable.
+
+**No meaningful [EA_FIRST_NAME] tasks in DB:** Derive [EA_FIRST_NAME]'s closeout and tomorrow priorities from actual operating work.
+
+**Existing confirmed EOD for today:** Do not regenerate unless explicitly requested.
+
+**Nobody confirms:** Leave only the draft state file; do not write the report, task board updates, checkpoint, or promotions.
 
 ## Trigger
 
-This skill is triggered by an inter-session message from the main session (relayed from the EOD cron). When you receive a message saying to run the EOD, read this skill and follow it.
+This skill may be triggered by cron or manually in the group DM. The trigger should be thin: "Run End of Day." Routing/session details belong in cron or wrapper logic, not in the core skill definition.
 
-It can also be triggered manually by anyone in the group DM saying "run EOD", "end of day", "wrap up", etc.
-
-## Cron Configuration
-
-```
-Schedule: 0 23 * * 1-4 (UTC) = 4:00 PM [CLIENT_TZ_ABBREV] Mon-Thu
-Friday: handled by Weekly Review skill
-Cron → main session → sessions_send to group DM session
-```
+## References
+- `references/report-template.md`

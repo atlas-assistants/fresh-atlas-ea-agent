@@ -33,7 +33,7 @@ interface EventLayout {
   totalCols: number;
 }
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6am–10pm
 const HOUR_H = 64; // px per hour
 

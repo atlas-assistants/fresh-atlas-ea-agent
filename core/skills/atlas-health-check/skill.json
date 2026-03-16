@@ -1,7 +1,7 @@
 {
   "id": "atlas-health-check",
   "name": "Atlas Health Check",
-  "description": "Daily agent health report delivered to Atlas team Slack — container status, cron summary, integration connectivity, resource usage",
+  "description": "Daily agent health report delivered to Atlas team Slack — cron summary, database health, memory system, workspace integrity, integration connectivity",
   "category": "ops",
   "session": "isolated",
   "payload_kind": "agentTurn",
@@ -18,5 +18,6 @@
   "integrations": [],
   "client_facing": false,
   "enabled_by_default": true,
-  "intake_flag": "SKILL_ATLAS_HEALTH"
+  "intake_flag": "SKILL_ATLAS_HEALTH",
+  "lightContext": true
 }

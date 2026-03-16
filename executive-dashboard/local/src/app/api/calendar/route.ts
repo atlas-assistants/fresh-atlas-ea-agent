@@ -8,12 +8,12 @@ const WORKSPACE = process.env.WORKSPACE_PATH || process.env.HOME + "/.openclaw/w
 function getWeekBounds(offsetWeeks = 0) {
   const now = new Date();
   const day = now.getDay(); // 0=Sun
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1) + offsetWeeks * 7);
-  monday.setHours(0, 0, 0, 0);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 7);
-  return { start: monday.toISOString(), end: sunday.toISOString() };
+  const sunday = new Date(now);
+  sunday.setDate(now.getDate() - day + offsetWeeks * 7);
+  sunday.setHours(0, 0, 0, 0);
+  const saturday = new Date(sunday);
+  saturday.setDate(sunday.getDate() + 7);
+  return { start: sunday.toISOString(), end: saturday.toISOString() };
 }
 
 export function GET(req: NextRequest) {

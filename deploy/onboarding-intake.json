@@ -34,7 +34,8 @@
       "label": "Agent Identity",
       "required": true,
       "fields": [
-        { "key": "AGENT_NAME", "label": "Name for your AI EA", "type": "text", "required": true, "example": "Max", "note": "Pick something that feels right — this is who you'll be talking to daily" }
+        { "key": "AGENT_NAME", "label": "Name for your AI EA", "type": "text", "required": true, "example": "Max", "note": "Pick something that feels right — this is who you'll be talking to daily" },
+        { "key": "AGENT_EMOJI", "label": "Agent emoji", "type": "text", "required": false, "default": ":robot:", "example": ":briefcase:", "note": "Emoji shown in IDENTITY.md — cosmetic only" }
       ]
     },
     {
@@ -136,7 +137,8 @@
         { "key": "SKILL_MEETING_DEBRIEF", "label": "Meeting Debrief", "type": "boolean", "default": false },
         { "key": "SKILL_WEEKLY_REVIEW", "label": "Weekly Review & Planning", "type": "boolean", "default": true },
         { "key": "SKILL_ATLAS_HEALTH", "label": "Atlas Health Check (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Daily health report to Atlas monitoring channel. Requires ATLAS_SLACK_CHANNEL_ID." },
-        { "key": "SKILL_SECURITY", "label": "Security Audit (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Daily security scan to Atlas monitoring channel. Requires ATLAS_SLACK_CHANNEL_ID." }
+        { "key": "SKILL_SECURITY", "label": "Security Audit (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Daily security scan to Atlas monitoring channel. Requires ATLAS_SLACK_CHANNEL_ID." },
+        { "key": "SKILL_KNOWLEDGE_AUDIT", "label": "Knowledge Audit (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Weekly knowledge vault audit. Runs Friday evenings." }
       ]
     },
     {

@@ -55,8 +55,8 @@ while IFS='=' read -r key value; do
     escaped_value=$(printf '%s\n' "$value" | sed 's/[&/\]/\\&/g')
     token="\\[$key\\]"
     
-    # Replace in all .md files in workspace (not in skills — those have their own tokens)
-    found=$(grep -rl "\[$key\]" "$WORKSPACE"/*.md "$WORKSPACE"/second-brain/*.md 2>/dev/null || true)
+    # Replace in all .md files in workspace root + brain/ tree (not skills — Phase 1c handles those)
+    found=$(grep -rl "\[$key\]" "$WORKSPACE"/*.md "$WORKSPACE"/brain/*.md "$WORKSPACE"/brain/knowledge/*.md "$WORKSPACE"/brain/projects/*.md 2>/dev/null || true)
     
     if [ -n "$found" ]; then
         echo "$found" | while read -r file; do
@@ -77,7 +77,7 @@ echo "  Skipped (no matches): $SKIPPED"
 # ATLAS_SUPPORT_USER_ID (intake) → [ATLAS_SUPPORT_CHANNEL_ID] (template)
 ALIAS_VALUE=$(jq -r '.ATLAS_SUPPORT_USER_ID // ""' "$INTAKE_FILE")
 if [ -n "$ALIAS_VALUE" ]; then
-    found=$(grep -rl '\[ATLAS_SUPPORT_CHANNEL_ID\]' "$WORKSPACE"/*.md "$WORKSPACE"/second-brain/*.md 2>/dev/null || true)
+    found=$(grep -rl '\[ATLAS_SUPPORT_CHANNEL_ID\]' "$WORKSPACE"/*.md "$WORKSPACE"/brain/*.md "$WORKSPACE"/brain/knowledge/*.md "$WORKSPACE"/brain/projects/*.md 2>/dev/null || true)
     if [ -n "$found" ]; then
         escaped_alias=$(printf '%s\n' "$ALIAS_VALUE" | sed 's/[&/\]/\\&/g')
         echo "$found" | while read -r file; do
@@ -93,7 +93,7 @@ fi
 # TEAM_CONTEXT is free text from the client describing their team.
 TEAM_CONTEXT=$(jq -r '.TEAM_CONTEXT // ""' "$INTAKE_FILE")
 if [ -n "$TEAM_CONTEXT" ]; then
-    for tf in "$WORKSPACE"/second-brain/TEAM.md "$WORKSPACE"/TEAM.md; do
+    for tf in "$WORKSPACE"/brain/knowledge/team.md "$WORKSPACE"/brain/knowledge/TEAM.md; do
         [ -f "$tf" ] || continue
         if grep -q '\[TEAM_CONTEXT\]' "$tf"; then
             awk -v replacement="$TEAM_CONTEXT" '{gsub(/\[TEAM_CONTEXT\]/, replacement); print}' "$tf" > "${tf}.tmp" && mv "${tf}.tmp" "$tf"
@@ -198,13 +198,21 @@ echo "  ✓ Replaced tokens in $SKILL_FILE_COUNT skill files"
 # ──────────────────────────────────────
 # Phase 2: Generate register-crons.sh
 # ──────────────────────────────────────
-# Reads skill.json metadata from each skill directory + intake values,
-# generates an executable script of `openclaw cron add` CLI commands.
+# Reads cron-manifest.json (central source of truth for all skill schedules)
+# + intake values, generates an executable script of `openclaw cron add` commands.
+# Cron payloads are thin: just trigger the skill via SKILL.md — workflow logic
+# lives in the skill file, not the cron payload.
 echo ""
 echo "▸ Phase 2: Generating cron registration script..."
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"
+CRON_MANIFEST="$PACKAGE_DIR/core/cron/cron-manifest.json"
+
+if [ ! -f "$CRON_MANIFEST" ]; then
+    echo "  ✗ ERROR: cron-manifest.json not found at $CRON_MANIFEST"
+    exit 1
+fi
 
 # Read IANA timezone (required for v1.1+ intake)
 CLIENT_TZ=$(jq -r '.EXECUTIVE_TIMEZONE_IANA // ""' "$INTAKE_FILE")
@@ -244,11 +252,11 @@ esac
 # Read local time schedule overrides from intake (HH:MM format)
 SOD_TIME=$(jq -r '.SOD_LOCAL_TIME // "07:00"' "$INTAKE_FILE")
 EOD_TIME=$(jq -r '.EOD_LOCAL_TIME // "16:00"' "$INTAKE_FILE")
-TRIAGE_AM_TIME=$(jq -r '.TRIAGE_AM_LOCAL_TIME // "06:00"' "$INTAKE_FILE")
-TRIAGE_PM_TIME=$(jq -r '.TRIAGE_PM_LOCAL_TIME // "15:30"' "$INTAKE_FILE")
+TRIAGE_AM_TIME=$(jq -r '.TRIAGE_AM_LOCAL_TIME // "08:00"' "$INTAKE_FILE")
+TRIAGE_PM_TIME=$(jq -r '.TRIAGE_PM_LOCAL_TIME // "13:00"' "$INTAKE_FILE")
 PREP_TIME=$(jq -r '.MEETING_PREP_LOCAL_TIME // "15:00"' "$INTAKE_FILE")
 DEBRIEF_START=$(jq -r '.MEETING_DEBRIEF_START // "07:00"' "$INTAKE_FILE")
-DEBRIEF_END=$(jq -r '.MEETING_DEBRIEF_END // "18:00"' "$INTAKE_FILE")
+DEBRIEF_END=$(jq -r '.MEETING_DEBRIEF_END // "17:00"' "$INTAKE_FILE")
 
 # Read 5-slot model configuration
 # PRIMARY_MODEL: DM conversations, main session skills (SOD, EOD, Weekly)
@@ -285,6 +293,60 @@ fi
 parse_hour() { echo "${1%%:*}" | sed 's/^0\(.\)/\1/'; }
 parse_min()  { local m="${1##*:}"; m="${m#0}"; echo "${m:-0}"; }
 
+# Helper: resolve time override from intake for a given manifest key
+get_time_override() {
+    local key="$1"
+    case "$key" in
+        SOD_LOCAL_TIME)            echo "$SOD_TIME" ;;
+        EOD_LOCAL_TIME)            echo "$EOD_TIME" ;;
+        TRIAGE_AM_LOCAL_TIME)      echo "$TRIAGE_AM_TIME" ;;
+        TRIAGE_PM_LOCAL_TIME)      echo "$TRIAGE_PM_TIME" ;;
+        MEETING_PREP_LOCAL_TIME)   echo "$PREP_TIME" ;;
+        MEETING_DEBRIEF_RANGE)     echo "${DEBRIEF_START}-${DEBRIEF_END}" ;;
+        *)                         echo "" ;;
+    esac
+}
+
+# Helper: apply time override to a cron expression
+apply_time_override() {
+    local cron_expr="$1"
+    local override_key="$2"
+
+    [ -z "$override_key" ] && echo "$cron_expr" && return
+
+    local override_val
+    override_val=$(get_time_override "$override_key")
+    [ -z "$override_val" ] && echo "$cron_expr" && return
+
+    # Special case: meeting-debrief uses a range (START-END)
+    if [ "$override_key" = "MEETING_DEBRIEF_RANGE" ]; then
+        local sh eh interval cron_tail
+        sh=$(parse_hour "${override_val%%-*}")
+        eh=$(parse_hour "${override_val##*-}")
+        interval=$(echo "$cron_expr" | awk '{print $1}')
+        cron_tail=$(echo "$cron_expr" | awk '{print $3, $4, $5}')
+        echo "$interval $sh-$eh $cron_tail"
+        return
+    fi
+
+    # Standard case: replace hour and minute
+    local oh om cron_tail
+    oh=$(parse_hour "$override_val")
+    om=$(parse_min "$override_val")
+    cron_tail=$(echo "$cron_expr" | awk '{print $3, $4, $5}')
+    echo "$om $oh $cron_tail"
+}
+
+# Helper: resolve delivery target placeholder to actual channel ID
+resolve_delivery_target() {
+    local placeholder="$1"
+    case "$placeholder" in
+        "[EXECUTIVE_CHANNEL_ID]")    echo "$DELIVERY_TARGET_ID" ;;
+        "[ATLAS_SLACK_CHANNEL_ID]")  echo "$ATLAS_SLACK_CH" ;;
+        *)                           echo "$placeholder" ;;
+    esac
+}
+
 CRON_OUT="$WORKSPACE/register-crons.sh"
 ENABLED_COUNT=0
 DISABLED_COUNT=0
@@ -293,6 +355,7 @@ DISABLED_COUNT=0
 cat > "$CRON_OUT" << 'PREAMBLE'
 #!/usr/bin/env bash
 # register-crons.sh — Generated by atlas-ea-agent generate-config.sh
+# Source of truth: core/cron/cron-manifest.json
 # Run inside the OpenClaw container to register all cron jobs.
 # Re-running is safe: clears existing jobs first, then re-registers.
 set -euo pipefail
@@ -308,185 +371,155 @@ echo "Registering cron jobs..."
 PREAMBLE
 
 # Append generated timestamp
-printf '\n# Generated: %s\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$CRON_OUT"
+printf '\n# Generated: %s\n# Source: core/cron/cron-manifest.json\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$CRON_OUT"
 
-# ── Process each skill.json ──
-SKILL_JSONS=("$WORKSPACE"/skills/*/skill.json)
-if [ ! -f "${SKILL_JSONS[0]:-}" ]; then
-    echo "  ⚠ No skill.json files found in $WORKSPACE/skills/"
-else
-for SKILL_JSON in "${SKILL_JSONS[@]}"; do
-    [ -f "$SKILL_JSON" ] || continue
-    SKILL_DIR=$(dirname "$SKILL_JSON")
-    SKILL_DIRNAME=$(basename "$SKILL_DIR")
+# ── Helper function: emit a single openclaw cron add command ──
+# Called for each job (single-job skills call once, multi-job skills call per sub-job).
+# Arguments: job_name, job_cron, skill_name, session, light_context,
+#            delivery_placeholder, delivery_mode, payload_kind, resolved_target,
+#            timeout_sec, skill_model, [job_suffix]
+emit_cron_cmd() {
+    local job_name="$1" job_cron="$2" skill_name="$3" session="$4"
+    local light_context="$5" delivery_placeholder="$6" delivery_mode="$7"
+    local payload_kind="$8" resolved_target="$9" timeout_sec="${10}"
+    local skill_model="${11}" job_suffix="${12:-}"
 
-    SKILL_ID=$(jq -r '.id' "$SKILL_JSON")
-    SKILL_SESSION=$(jq -r '.session' "$SKILL_JSON")
-    SKILL_PAYLOAD=$(jq -r '.payload_kind' "$SKILL_JSON")
-    SKILL_MODEL_TIER=$(jq -r '.model_tier // ""' "$SKILL_JSON")
+    printf '\necho "  → %s"\n' "$job_name"
+    printf 'openclaw cron add \\\n'
+    printf '  --name "%s" \\\n' "$job_name"
+    printf '  --cron "%s" \\\n' "$job_cron"
+    printf '  --tz "%s" \\\n' "$CLIENT_TZ"
+    printf '  --session %s' "$session"
+
+    # lightContext: strip bootstrap files, use SKILL.md as primary context
+    if [ "$light_context" = "true" ]; then
+        printf ' \\\n  --light-context'
+    fi
+
+    # Thin cron payload: just point to SKILL.md — all workflow logic lives there
+    if [ "$delivery_placeholder" = "[ATLAS_SLACK_CHANNEL_ID]" ] && [ -n "$resolved_target" ] && [ "$payload_kind" = "agentTurn" ]; then
+        # Atlas ops skills: read SKILL.md + post to Atlas channel
+        printf ' \\\n  --message "Read skills/%s/SKILL.md and execute.' "$skill_name"
+        [ -n "$job_suffix" ] && printf ' Run: %s.' "$job_suffix"
+        printf ' Post your report using the message tool (action=send, channel=slack, target=%s)."' "$resolved_target"
+    elif [ "$payload_kind" = "systemEvent" ] && [ "$delivery_mode" = "relay" ]; then
+        # Main session relay: inject into executive's DM session via sessions_send
+        printf ' \\\n  --system-event "Use sessions_send to send the following message to the DM session (session key: %s): '"'"'Read skills/%s/SKILL.md and execute.' "$DM_SESSION_KEY" "$skill_name"
+        [ -n "$job_suffix" ] && printf ' Run: %s.' "$job_suffix"
+        printf ' Post the output using the message tool (action=send, channel=%s, target=%s). After posting, reply NO_REPLY.'"'"' Then reply NO_REPLY yourself."' "$PRIMARY_CHANNEL" "$DELIVERY_TARGET_ID"
+    elif [ "$payload_kind" = "agentTurn" ]; then
+        # Isolated agentTurn: just read and execute
+        printf ' \\\n  --message "Read skills/%s/SKILL.md and execute.' "$skill_name"
+        [ -n "$job_suffix" ] && printf ' Run: %s.' "$job_suffix"
+        printf '"'
+    fi
+
+    # Timeout
+    if [ -n "$timeout_sec" ] && [ "$timeout_sec" != "null" ]; then
+        printf ' \\\n  --timeout-seconds %s' "$timeout_sec"
+    fi
+
+    # No-deliver for isolated sessions that handle their own delivery or atlas-targeted
+    if [ "$session" = "isolated" ] && { [ "$delivery_mode" = "none" ] || [ "$delivery_placeholder" = "[ATLAS_SLACK_CHANNEL_ID]" ]; }; then
+        printf ' \\\n  --no-deliver'
+    fi
+
+    # Model
+    if [ -n "$skill_model" ] && [ "$skill_model" != "null" ]; then
+        printf ' \\\n  --model "%s"' "$skill_model"
+    fi
+
+    printf '\n'
+}
+
+# ── Process cron-manifest.json ──
+MANIFEST_LEN=$(jq 'length' "$CRON_MANIFEST")
+
+for idx in $(seq 0 $((MANIFEST_LEN - 1))); do
+    SKILL_NAME=$(jq -r ".[$idx].skill" "$CRON_MANIFEST")
+    JOB_NAME=$(jq -r ".[$idx].name" "$CRON_MANIFEST")
+    SKILL_SESSION=$(jq -r ".[$idx].session" "$CRON_MANIFEST")
+    LIGHT_CONTEXT=$(jq -r ".[$idx].lightContext" "$CRON_MANIFEST")
+    DELIVERY_PLACEHOLDER=$(jq -r ".[$idx].delivery_target" "$CRON_MANIFEST")
+    DELIVERY_MODE=$(jq -r ".[$idx].delivery_mode" "$CRON_MANIFEST")
+    PAYLOAD_KIND=$(jq -r ".[$idx].payload_kind" "$CRON_MANIFEST")
+    MODEL_TIER=$(jq -r ".[$idx].model_tier" "$CRON_MANIFEST")
+    TIMEOUT_SEC=$(jq -r ".[$idx].timeout_seconds // empty" "$CRON_MANIFEST")
+    ENABLED_DEFAULT=$(jq -r ".[$idx].enabled_by_default" "$CRON_MANIFEST")
+    INTAKE_FLAG=$(jq -r ".[$idx].intake_flag // empty" "$CRON_MANIFEST")
+    HAS_JOBS=$(jq ".[$idx] | has(\"jobs\")" "$CRON_MANIFEST")
+
     # Resolve model tier to actual model ID
-    # premium → PRIMARY_MODEL (main session, high-stakes skills)
-    # standard → BACKGROUND_MODEL (isolated cron jobs)
-    # fallback to legacy .model field in skill.json
-    case "$SKILL_MODEL_TIER" in
+    case "$MODEL_TIER" in
         premium)  SKILL_MODEL="$PRIMARY_MODEL" ;;
         standard) SKILL_MODEL="$BACKGROUND_MODEL" ;;
-        *)        SKILL_MODEL=$(jq -r '.model // ""' "$SKILL_JSON") ;;
+        *)        SKILL_MODEL="" ;;
     esac
-    SKILL_DELIVERY_TARGET=$(jq -r '.delivery.target // "none"' "$SKILL_JSON")
-    SKILL_DELIVERY_MODE=$(jq -r '.delivery.mode // "none"' "$SKILL_JSON")
-    INTAKE_FLAG=$(jq -r '.intake_flag // ""' "$SKILL_JSON")
-    TIMEOUT_SEC=$(jq -r '.timeout_seconds // ""' "$SKILL_JSON")
-    HAS_JOBS_ARRAY=$(jq 'has("jobs")' "$SKILL_JSON")
 
-    # Check if skill is enabled via intake flag
-    ENABLED="true"
+    # Resolve delivery target placeholder to actual channel ID
+    RESOLVED_TARGET=$(resolve_delivery_target "$DELIVERY_PLACEHOLDER")
+
+    # Check if skill is enabled: intake flag overrides, else use enabled_by_default
+    ENABLED="$ENABLED_DEFAULT"
     if [ -n "$INTAKE_FLAG" ]; then
-        ENABLED=$(jq -r --arg flag "$INTAKE_FLAG" 'if has($flag) then .[$flag] else true end' "$INTAKE_FILE")
+        INTAKE_ENABLED=$(jq -r --arg flag "$INTAKE_FLAG" 'if has($flag) then .[$flag] else empty end' "$INTAKE_FILE")
+        [ -n "$INTAKE_ENABLED" ] && ENABLED="$INTAKE_ENABLED"
     fi
 
     if [ "$ENABLED" != "true" ]; then
         DISABLED_COUNT=$((DISABLED_COUNT + 1))
-        echo "  · Skipped $SKILL_ID (disabled)"
+        echo "  · Skipped $SKILL_NAME (disabled)"
         continue
     fi
 
     # Skip atlas-targeted skills if no Atlas Slack channel is configured
-    if [ "$SKILL_DELIVERY_TARGET" = "atlas" ] && [ -z "$ATLAS_SLACK_CH" ]; then
+    if [ "$DELIVERY_PLACEHOLDER" = "[ATLAS_SLACK_CHANNEL_ID]" ] && [ -z "$ATLAS_SLACK_CH" ]; then
         DISABLED_COUNT=$((DISABLED_COUNT + 1))
-        echo "  · Skipped $SKILL_ID (no ATLAS_SLACK_CHANNEL_ID in intake)"
+        echo "  · Skipped $SKILL_NAME (no ATLAS_SLACK_CHANNEL_ID in intake)"
         continue
     fi
 
     # ── Multi-job skills (e.g., inbox-triage AM/PM) ──
-    if [ "$HAS_JOBS_ARRAY" = "true" ]; then
-        JOB_COUNT=$(jq '.jobs | length' "$SKILL_JSON")
-        for i in $(seq 0 $((JOB_COUNT - 1))); do
-            JOB_SUFFIX=$(jq -r ".jobs[$i].suffix" "$SKILL_JSON")
-            JOB_NAME=$(jq -r ".jobs[$i].name" "$SKILL_JSON")
-            JOB_CRON=$(jq -r ".jobs[$i].default_schedule.cron" "$SKILL_JSON")
+    if [ "$HAS_JOBS" = "true" ]; then
+        JOB_COUNT=$(jq ".[$idx].jobs | length" "$CRON_MANIFEST")
+        for j in $(seq 0 $((JOB_COUNT - 1))); do
+            SUB_NAME=$(jq -r ".[$idx].jobs[$j].name" "$CRON_MANIFEST")
+            SUB_CRON=$(jq -r ".[$idx].jobs[$j].schedule" "$CRON_MANIFEST")
+            SUB_SUFFIX=$(jq -r ".[$idx].jobs[$j].suffix" "$CRON_MANIFEST")
+            SUB_TIME_KEY=$(jq -r ".[$idx].jobs[$j].time_override_key // empty" "$CRON_MANIFEST")
 
-            # Apply local time overrides based on suffix
-            case "$JOB_SUFFIX" in
-                am) OVERRIDE_TIME="$TRIAGE_AM_TIME" ;;
-                pm) OVERRIDE_TIME="$TRIAGE_PM_TIME" ;;
-                *)  OVERRIDE_TIME="" ;;
-            esac
-            if [ -n "$OVERRIDE_TIME" ]; then
-                OH=$(parse_hour "$OVERRIDE_TIME")
-                OM=$(parse_min "$OVERRIDE_TIME")
-                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
-                JOB_CRON="$OM $OH $CRON_TAIL"
+            # Apply time override if present
+            if [ -n "$SUB_TIME_KEY" ]; then
+                SUB_CRON=$(apply_time_override "$SUB_CRON" "$SUB_TIME_KEY")
             fi
 
-            # Build command
-            {
-                printf '\necho "  → %s"\n' "$JOB_NAME"
-                printf 'openclaw cron add \\\n'
-                printf '  --name "%s" \\\n' "$JOB_NAME"
-                printf '  --cron "%s" \\\n' "$JOB_CRON"
-                printf '  --tz "%s" \\\n' "$CLIENT_TZ"
-                printf '  --session %s' "$SKILL_SESSION"
-
-                if [ "$SKILL_DELIVERY_TARGET" = "atlas" ] && [ -n "$ATLAS_SLACK_CH" ] && [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
-                    printf ' \\\n  --message "Read skills/%s/SKILL.md and execute the %s run. Post your report using the message tool (action=send, channel=slack, target=%s)."' "$SKILL_DIRNAME" "$JOB_SUFFIX" "$ATLAS_SLACK_CH"
-                    if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
-                        printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
-                    fi
-                elif [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
-                    printf ' \\\n  --message "Read skills/%s/SKILL.md and execute the %s triage."' "$SKILL_DIRNAME" "$JOB_SUFFIX"
-                    if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
-                        printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
-                    fi
-                fi
-
-                if [ "$SKILL_SESSION" = "isolated" ] && { [ "$SKILL_DELIVERY_MODE" = "none" ] || [ "$SKILL_DELIVERY_TARGET" = "atlas" ]; }; then
-                    printf ' \\\n  --no-deliver'
-                fi
-
-                if [ -n "$SKILL_MODEL" ] && [ "$SKILL_MODEL" != "null" ]; then
-                    printf ' \\\n  --model "%s"' "$SKILL_MODEL"
-                fi
-                printf '\n'
-            } >> "$CRON_OUT"
+            emit_cron_cmd "$SUB_NAME" "$SUB_CRON" "$SKILL_NAME" "$SKILL_SESSION" \
+                "$LIGHT_CONTEXT" "$DELIVERY_PLACEHOLDER" "$DELIVERY_MODE" \
+                "$PAYLOAD_KIND" "$RESOLVED_TARGET" "$TIMEOUT_SEC" \
+                "$SKILL_MODEL" "$SUB_SUFFIX" >> "$CRON_OUT"
             ENABLED_COUNT=$((ENABLED_COUNT + 1))
         done
     else
         # ── Single-job skill ──
-        JOB_NAME=$(jq -r '.name' "$SKILL_JSON")
-        JOB_CRON=$(jq -r '.default_schedule.cron' "$SKILL_JSON")
+        JOB_CRON=$(jq -r ".[$idx].schedule" "$CRON_MANIFEST")
+        TIME_KEY=$(jq -r ".[$idx].time_override_key // empty" "$CRON_MANIFEST")
 
-        # Apply local time overrides based on skill ID
-        case "$SKILL_ID" in
-            start-of-day-report)
-                OH=$(parse_hour "$SOD_TIME"); OM=$(parse_min "$SOD_TIME")
-                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
-                JOB_CRON="$OM $OH $CRON_TAIL"
-                ;;
-            end-of-day-report)
-                OH=$(parse_hour "$EOD_TIME"); OM=$(parse_min "$EOD_TIME")
-                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
-                JOB_CRON="$OM $OH $CRON_TAIL"
-                ;;
-            weekly-review)
-                OH=$(parse_hour "$EOD_TIME"); OM=$(parse_min "$EOD_TIME")
-                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
-                JOB_CRON="$OM $OH $CRON_TAIL"
-                ;;
-            meeting-prep)
-                OH=$(parse_hour "$PREP_TIME"); OM=$(parse_min "$PREP_TIME")
-                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
-                JOB_CRON="$OM $OH $CRON_TAIL"
-                ;;
-            meeting-debrief)
-                SH=$(parse_hour "$DEBRIEF_START"); EH=$(parse_hour "$DEBRIEF_END")
-                INTERVAL=$(echo "$JOB_CRON" | awk '{print $1}')
-                CRON_TAIL=$(echo "$JOB_CRON" | awk '{print $3, $4, $5}')
-                JOB_CRON="$INTERVAL $SH-$EH $CRON_TAIL"
-                ;;
-        esac
+        # Apply time override if present
+        if [ -n "$TIME_KEY" ]; then
+            JOB_CRON=$(apply_time_override "$JOB_CRON" "$TIME_KEY")
+        fi
 
-        # Build command
-        {
-            printf '\necho "  → %s"\n' "$JOB_NAME"
-            printf 'openclaw cron add \\\n'
-            printf '  --name "%s" \\\n' "$JOB_NAME"
-            printf '  --cron "%s" \\\n' "$JOB_CRON"
-            printf '  --tz "%s" \\\n' "$CLIENT_TZ"
-            printf '  --session %s' "$SKILL_SESSION"
-
-            if [ "$SKILL_DELIVERY_TARGET" = "atlas" ] && [ -n "$ATLAS_SLACK_CH" ] && [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
-                printf ' \\\n  --message "Read skills/%s/SKILL.md and execute. Post your report using the message tool (action=send, channel=slack, target=%s)."' "$SKILL_DIRNAME" "$ATLAS_SLACK_CH"
-                if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
-                    printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
-                fi
-            elif [ "$SKILL_PAYLOAD" = "systemEvent" ] && [ "$SKILL_DELIVERY_MODE" = "relay" ]; then
-                printf ' \\\n  --system-event "Use sessions_send to send the following message to the DM session (session key: %s): '"'"'Time for %s. Read skills/%s/SKILL.md and follow it. Post the output using the message tool (action=send, channel=%s, target=%s). After posting, reply NO_REPLY.'"'"' Then reply NO_REPLY yourself."' \
-                    "$DM_SESSION_KEY" "$JOB_NAME" "$SKILL_DIRNAME" "$PRIMARY_CHANNEL" "$DELIVERY_TARGET_ID"
-            elif [ "$SKILL_PAYLOAD" = "agentTurn" ]; then
-                printf ' \\\n  --message "Read skills/%s/SKILL.md and execute."' "$SKILL_DIRNAME"
-                if [ -n "$TIMEOUT_SEC" ] && [ "$TIMEOUT_SEC" != "null" ]; then
-                    printf ' \\\n  --timeout-seconds %s' "$TIMEOUT_SEC"
-                fi
-            fi
-
-            if [ "$SKILL_SESSION" = "isolated" ] && { [ "$SKILL_DELIVERY_MODE" = "none" ] || [ "$SKILL_DELIVERY_TARGET" = "atlas" ]; }; then
-                printf ' \\\n  --no-deliver'
-            fi
-
-            if [ -n "$SKILL_MODEL" ] && [ "$SKILL_MODEL" != "null" ]; then
-                printf ' \\\n  --model "%s"' "$SKILL_MODEL"
-            fi
-            printf '\n'
-        } >> "$CRON_OUT"
+        emit_cron_cmd "$JOB_NAME" "$JOB_CRON" "$SKILL_NAME" "$SKILL_SESSION" \
+            "$LIGHT_CONTEXT" "$DELIVERY_PLACEHOLDER" "$DELIVERY_MODE" \
+            "$PAYLOAD_KIND" "$RESOLVED_TARGET" "$TIMEOUT_SEC" \
+            "$SKILL_MODEL" >> "$CRON_OUT"
         ENABLED_COUNT=$((ENABLED_COUNT + 1))
     fi
 
-    echo "  ✓ $SKILL_ID"
+    echo "  ✓ $SKILL_NAME"
 done
-fi
 
-# ── Infrastructure jobs (no skill.json) ──
+# ── Infrastructure jobs (not in cron-manifest — hardcoded) ──
 
 # Context Check — only if a delivery target (group DM or exec DM) is configured
 if [ -n "$DELIVERY_TARGET_ID" ]; then

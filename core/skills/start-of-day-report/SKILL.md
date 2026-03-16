@@ -1,154 +1,307 @@
 ---
 name: start-of-day-report
-description: "Daily Start of Day (SOD) report. Presents [EXECUTIVE_FIRST_NAME]'s schedule, flagged emails, session recap, task priorities, and [AGENT_NAME]'s planned work. Interactive — align on priorities then update task board and session log. Triggers on 'start of day', 'sod', 'morning briefing', 'daily briefing', 'brief me', 'start my day', 'what's on today'."
+description: "Daily ops lock-in for [EXECUTIVE_FIRST_NAME], [EA_FIRST_NAME], and [AGENT_NAME]. Use when running the weekday SOD / morning briefing / start-of-day alignment workflow. Produces a draft day plan, handles review in the group DM, and writes durable updates only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms."
 ---
 
 # Start of Day Report
 
-[EXECUTIVE_FIRST_NAME]'s daily morning planning session. This is a **single-session interactive workflow** that runs entirely in the group DM.
+SOD is a **daily ops lock-in workflow** for the operating triangle:
+- [EXECUTIVE_FIRST_NAME]
+- [EA_FIRST_NAME]
+- [AGENT_NAME]
 
-**Important paths:**
-- Task DB: `[WORKSPACE_ROOT]/db/tasks.db`
-- Reports log: `[WORKSPACE_ROOT]/reports/YYYY-MM-DD.md`
-- Session log: `[WORKSPACE_ROOT]/memory/YYYY-MM-DD.md`
-- Tasks CLI: `[WORKSPACE_ROOT]/tasks`
+It is not a recap workflow. Its job is to align today's priorities, ownership, dependencies, and risks.
+
+## Write Contract
+
+| Output | Target | When |
+|--------|--------|------|
+| **Primary:** Workflow state | `reports/sod-state.json` | On draft creation, revisions, and confirmation |
+| **Primary:** Finalized SOD report | `brain/reports/daily/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
+| **Primary:** Task board updates | `db/tasks.db` via `./tasks` | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
+| **Secondary:** Morning ops log | `memory/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
+| **Delivery:** Draft + revisions + lock-in confirmation | Group DM | During review workflow |
+
+**Naming:** Report section: `## SOD Lock-In — [Day, Month Date]`. Lock-in section: `### Lock-In — [HH:MM [CLIENT_TZ_ABBREV]]`.
+**Skip write when:** If nobody confirms, leave `reports/sod-state.json` in draft/pending state only. Do not write the daily report, task updates, or morning log.
+**Authority:** [EXECUTIVE_FIRST_NAME] can confirm or modify everything. [EA_FIRST_NAME] can confirm operationally on [EXECUTIVE_FIRST_NAME]'s behalf. If [EA_FIRST_NAME] confirms, log it explicitly as "Confirmed by [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf."
 
 ## Workflow
 
-### Step 1: Gather Data
+### Step 0: Preflight
 
-#### 1a. Today's Schedule
+Before gathering anything:
+1. Determine whether today is a weekday or weekend.
+2. Read `reports/sod-state.json` if it exists.
+3. If today's SOD is already `confirmed`, do not regenerate a duplicate unless explicitly asked.
+4. If today's SOD is still in `draft`, `pending_review`, or `pending_confirmation`, resume from that state instead of starting over blindly.
+5. If weekend and not explicitly asked for a full SOD, run weekend mode:
+   - skip inbox/calendar-heavy planning
+   - focus only on urgent carryovers, Monday prep, and anything time-sensitive
+   - mark state as `skipped` or `weekend_mode`
+
+### Step 1: Meeting-Link Check
+
+Fetch today's calendar:
 ```bash
-cd [WORKSPACE_ROOT]
-./scripts/google-api.sh calendar | jq '.items[] | {summary, start: .start.dateTime, end: .end.dateTime, attendees: [.attendees[]?.email]}'
+./scripts/google-api.sh calendar
 ```
-- List events with times and attendees
-- Flag meetings that need prep
-- Note gaps for deep work
 
-#### 1b. Emails Needing Attention
+Identify meetings/calls by attendees or obvious meeting keywords. Check `location` and `description` for conferencing links.
+
+If any meetings are missing links, DM [EA_FIRST_NAME] directly:
+```text
+Missing meeting links today:
+- {Event Title} — {time} (attendees: {list})
+```
+
+This is fire-and-forget. If it fails, continue anyway.
+
+### Step 2: Gather Today's Inputs
+
+Gather only planning-relevant inputs.
+
+#### 2a. Today's shape
+Use the same calendar response from Step 1:
+- key meetings
+- prep-required meetings
+- deep-work windows
+- schedule collisions
+
+#### 2b. Inbox / attention flags
+Preferred source:
 ```bash
-cd [WORKSPACE_ROOT]
 cat inbox-triage/$(TZ="[CLIENT_TIMEZONE]" date +%Y-%m-%d)-am.md 2>/dev/null
 ```
-- If log exists: pull `## Needs Attention` — sender, subject, reason
-- If missing: `./scripts/google-api.sh gmail "label:0-Needs-Attention" 5`
-- If clean: "Inbox clear — nothing needs attention"
-
-#### 1c. Session Recap
-Read yesterday's session log (`memory/YYYY-MM-DD.md`):
-- Summarize what was worked on
-- Surface open items
-- Note key decisions
-- If no log: "No session log from yesterday"
-
-#### 1d. Sacred Six Check
-```sql
-SELECT t.id, t.title, t.status, t.priority
-FROM tasks t
-JOIN task_tags tt ON tt.task_id = t.id
-JOIN tags g ON g.id = tt.tag_id AND g.name = 'sacred-six'
-ORDER BY CASE t.status WHEN 'done' THEN 1 ELSE 0 END, t.priority;
-```
-
-#### 1e. [EXECUTIVE_FIRST_NAME]'s Tasks
+Fallback:
 ```bash
-cd [WORKSPACE_ROOT]
-sqlite3 db/tasks.db "SELECT id, title, status, priority, owner FROM tasks WHERE status NOT IN ('done', 'archive') ORDER BY CASE status WHEN 'today' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'needs_review' THEN 2 WHEN 'backlog' THEN 3 END, priority"
+./scripts/google-api.sh gmail "label:0-Needs-Attention" 5
 ```
-- Recommend [EXECUTIVE_FIRST_NAME]'s Top 3 with reasoning (Sacred Six first)
+Only surface items that matter today.
 
-#### 1f. [AGENT_NAME]'s Tasks
-- Pick [AGENT_NAME]'s Top 3 with reasoning
-- Prioritize: unblocking [EXECUTIVE_FIRST_NAME], advancing key projects, clearing needs_review
+#### 2c. Carryovers / open loops
+Do **not** generate a generic yesterday recap.
+Instead, surface only:
+- unresolved items from the prior SOD/EOD state
+- overdue tasks that still matter today
+- pending workflow items still in play
 
-### Step 2: Present Briefing
+Sources to check:
+- `reports/sod-state.json`
+- `reports/eod-state.json`
+- active tasks in `db/tasks.db`
 
-Render using `references/briefing-template.md`. Include ALL sections.
-
-End with: **"Here's my recommended plan. Want to adjust anything before we lock it in?"**
-
-**STOP and wait for responses.** Do not proceed until [EXECUTIVE_FIRST_NAME] confirms.
-
-### Step 3: Process Feedback
-
-- **If [EA_FIRST_NAME] responds:** Process her changes, post updated plan, wait for [EXECUTIVE_FIRST_NAME]
-- **If [EXECUTIVE_FIRST_NAME] adjusts:** Incorporate changes
-- **If [EXECUTIVE_FIRST_NAME] confirms** (says "lock it in", "looks good", "approved", etc.): Proceed to Step 4
-
-### Step 4: Lock In & Update
-
-When [EXECUTIVE_FIRST_NAME] confirms:
-
-1. **Clear stale tasks:**
+#### 2d. Sacred Six focus
 ```bash
-sqlite3 [WORKSPACE_ROOT]/db/tasks.db "UPDATE tasks SET status = 'in_progress' WHERE status = 'today';"
+./tasks sacred-six
 ```
+Summarize only the Sacred Six items relevant to today.
 
-2. **Move confirmed Top 3 to today:**
+#### 2e. [EXECUTIVE_FIRST_NAME] candidate priorities
 ```bash
-cd [WORKSPACE_ROOT]
-./tasks update <id> --status today   # for each confirmed task
+./tasks list --status today,in_progress,needs_review,backlog --limit 50
+```
+Recommend [EXECUTIVE_FIRST_NAME]'s Top 3 based on:
+- Sacred Six alignment
+- time sensitivity
+- unblock value
+- strategic relevance
+
+#### 2f. [EA_FIRST_NAME] candidate priorities
+Use a mix of:
+- team injects
+- active tasks owned by [EA_FIRST_NAME] when visible in `db/tasks.db`
+- pending follow-up / coordination work implied by today's calendar, inbox, or current workflow state
+
+If no explicit [EA_FIRST_NAME] tasks are in the DB, derive a practical Top 3 from today's operating needs and label them clearly as operational priorities.
+
+#### 2g. [AGENT_NAME] candidate priorities
+Recommend [AGENT_NAME]'s Top 3 based on:
+- unblocking [EXECUTIVE_FIRST_NAME]
+- supporting [EA_FIRST_NAME]'s execution
+- advancing active priority projects
+- clearing needs_review / follow-up items
+
+#### 2h. Team injects
+```bash
+cat reports/sod-inject-$(TZ="[CLIENT_TIMEZONE]" date +%Y-%m-%d).md 2>/dev/null
+```
+If present, incorporate relevant items into priorities / dependencies instead of dumping them raw.
+
+### Step 3: Produce Draft Ops Lock-In
+
+Use `references/briefing-template.md`.
+
+The draft must include:
+- today's shape
+- inbox / attention flags
+- carryovers / open loops
+- Sacred Six focus
+- [EXECUTIVE_FIRST_NAME] Top 3
+- [EA_FIRST_NAME] Top 3
+- [AGENT_NAME] Top 3
+- dependencies / handoffs
+- risks / flags
+- proposed lock-in
+
+Update `reports/sod-state.json` with:
+- today's date
+- `status: "draft"`
+- draft-generated timestamp
+- proposed Top 3s for [EXECUTIVE_FIRST_NAME], [EA_FIRST_NAME], and [AGENT_NAME]
+- dependencies
+- risks
+- `pending_confirmation_from: "either"`
+
+Post the draft to the group DM and end with:
+**"Want any changes before we lock it in?"**
+
+### Step 4: Handle Review
+
+This workflow is collaborative.
+
+- If [EA_FIRST_NAME] responds with changes, revise the plan, update `reports/sod-state.json`, and post an updated draft.
+- If [EXECUTIVE_FIRST_NAME] responds with changes, revise the plan, update `reports/sod-state.json`, and post an updated draft.
+- If either asks clarifying questions, answer and continue.
+- If [EA_FIRST_NAME] confirms, treat it as operational confirmation on [EXECUTIVE_FIRST_NAME]'s behalf unless the requested plan clearly involves a strategic reprioritization that should go back to [EXECUTIVE_FIRST_NAME].
+
+Use state transitions:
+- first draft -> `draft`
+- revisions in progress -> `pending_review`
+- revised plan awaiting signoff -> `pending_confirmation`
+- confirmed plan -> `confirmed`
+
+### Step 5: Lock In
+
+When [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms:
+
+1. Update `reports/sod-state.json`:
+   - `status: "confirmed"`
+   - `confirmed_by: "[EXECUTIVE_FIRST_NAME]" | "[EA_FIRST_NAME]"`
+   - `confirmed_on_behalf_of: "[EXECUTIVE_FIRST_NAME]"` when [EA_FIRST_NAME] confirms
+   - confirmation timestamp
+   - changes from review
+
+2. Clear stale `today` tasks if appropriate.
+
+3. Move confirmed task IDs to `today` using the canonical task CLI:
+```bash
+./tasks update <id> --status today
 ```
 
-3. **Create new tasks** if any were added during review
+4. Append the finalized report to `brain/reports/daily/YYYY-MM-DD.md`:
+```markdown
+## SOD Lock-In — [Day, Month Date]
 
-4. **Write finalized report to reports log** — append to `reports/YYYY-MM-DD.md`:
-```
-## ☀️ Morning Briefing — [HH:MM [CLIENT_TZ_ABBREV]]
+[FULL finalized SOD draft as posted in group DM]
 
-[Full briefing content including any modifications]
+---
 
-**Finalized [EXECUTIVE_FIRST_NAME]'s Top 3:**
+### Lock-In — [HH:MM [CLIENT_TZ_ABBREV]]
+
+**[EXECUTIVE_FIRST_NAME] Top 3:**
 1. #ID — Title
 2. #ID — Title
 3. #ID — Title
 
-**Finalized [AGENT_NAME]'s Top 3:**
+**[EA_FIRST_NAME] Top 3:**
+1. {task / operating priority}
+2. {task / operating priority}
+3. {task / operating priority}
+
+**[AGENT_NAME] Top 3:**
 1. #ID — Title
 2. #ID — Title
 3. #ID — Title
 
-**Modifications:** [changes from review, or "None"]
-**Confirmed by [EXECUTIVE_FIRST_NAME] at:** [HH:MM [CLIENT_TZ_ABBREV]]
+**Dependencies / handoffs:**
+- ...
+
+**Modifications from review:** [list or "None"]
+**Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
+**Confirmed at:** [HH:MM [CLIENT_TZ_ABBREV]]
 
 ---
 ```
 
-5. **Write to session log** — append to `memory/YYYY-MM-DD.md`:
+5. Append a concise ops log to `memory/YYYY-MM-DD.md`:
+```markdown
+## Morning Ops Lock-In [HH:MM UTC]
+
+**[EXECUTIVE_FIRST_NAME] Top 3:**
+1. ...
+2. ...
+3. ...
+
+**[EA_FIRST_NAME] Top 3:**
+1. ...
+2. ...
+3. ...
+
+**[AGENT_NAME] Top 3:**
+1. ...
+2. ...
+3. ...
+
+**Key decisions:** [if any]
+**Dependencies:** [if any]
+**Open items:** [if any]
+**Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
 ```
-## Morning Briefing [HH:MM UTC]
 
-**[EXECUTIVE_FIRST_NAME]'s Top 3:**
-1. #ID — Title
-2. #ID — Title
-3. #ID — Title
+6. Post confirmation in the group DM:
+- `Plan locked in. Task board updated, report logged.`
 
-**[AGENT_NAME]'s Top 3:**
-1. #ID — Title
-2. #ID — Title
-3. #ID — Title
+### Step 6: Cleanup
 
-**Key decisions:** [adjustments made]
-**Open items:** [anything unresolved]
+If a same-day SOD inject file was consumed and is no longer needed, remove it after the finalized SOD is posted so it does not get reused.
+
+## State File Contract
+
+Canonical path: `reports/sod-state.json`
+
+Suggested fields:
+```json
+{
+  "date": "YYYY-MM-DD",
+  "status": "draft|pending_review|pending_confirmation|confirmed|skipped|error|weekend_mode",
+  "workflow": "sod",
+  "delivery_surface": "group-dm",
+  "draft_generated_at": "ISO-8601",
+  "draft_message_summary": {
+    "executive_top_3": [],
+    "ea_top_3": [],
+    "agent_top_3": []
+  },
+  "carryovers": [],
+  "dependencies": [],
+  "risks": [],
+  "pending_confirmation_from": "either",
+  "confirmed_by": null,
+  "confirmed_on_behalf_of": null,
+  "confirmed_at": null,
+  "changes_from_review": [],
+  "notes": []
+}
 ```
-
-6. **Post confirmation:** "✅ Plan locked in. Task board updated, report logged. What do you want to tackle first?"
-
----
 
 ## Edge Cases
 
-**Weekend:** Skip calendar/email, recap + tasks only. Ask about Monday planning.
-**Empty task board:** Note it, ask [EXECUTIVE_FIRST_NAME] what to focus on.
-**No yesterday log:** Skip recap, note it.
-**Google API expired:** Note "API unavailable", skip those sections.
-**[EXECUTIVE_FIRST_NAME] confirms with modifications:** Process changes AND confirm in one step.
+**Weekend:** Run weekend mode unless a full SOD is explicitly requested.
 
----
+**Calendar unavailable:** Still produce SOD with schedule section marked unavailable.
+
+**Inbox unavailable:** Still produce SOD with inbox section marked unavailable.
+
+**No meaningful [EA_FIRST_NAME] tasks in DB:** Derive [EA_FIRST_NAME]'s Top 3 from today's operating needs and label them as operational priorities.
+
+**Existing confirmed SOD for today:** Do not regenerate unless explicitly requested.
+
+**Nobody confirms:** Leave only the draft state file; do not write the report, task board updates, or memory log.
 
 ## Trigger
 
-This skill is triggered by an inter-session message from the main session (relayed from the SOD cron). When you receive a message saying to run the SOD, read this skill and follow it.
+This skill may be triggered by cron or manually in the group DM. The trigger should be thin: "Run Start of Day." Routing/session details belong in cron or wrapper logic, not in the core skill definition.
 
-It can also be triggered manually by anyone in the group DM saying "run SOD", "morning briefing", "start of day", etc.
+## References
+- `references/briefing-template.md`

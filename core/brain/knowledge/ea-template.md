@@ -3,9 +3,10 @@
 ## Identity
 - **Name:** [EA_NAME]
 - **Call them:** [EA_FIRST_NAME]
-- **Role:** Executive Assistant to [EXECUTIVE_NAME], [EXECUTIVE_ROLE] of [COMPANY_NAME]
+- **Role:** Executive Assistant to [EXECUTIVE_NAME], [EXECUTIVE_TITLE] of [COMPANY_NAME]
 - **Channel User ID:** [EA_CHANNEL_ID]
 - **Timezone:** [EA_TIMEZONE]
+- **Working Hours:** [EA_WORKING_HOURS]
 
 ---
 
@@ -15,6 +16,7 @@
 - Calendar management and scheduling
 - Meeting prep and follow-up coordination
 - Client communication support
+- 1:1 with [EXECUTIVE_FIRST_NAME] (includes weekly planning)
 - [ADDITIONAL_EA_RESPONSIBILITIES]
 
 ---
@@ -28,7 +30,7 @@
 - **Skills:** Build and modify skills collaboratively with [AGENT_NAME].
 - **Calendar:** View schedule, create routine events, help with meeting prep.
 - **Reports:** View all reports (Morning Briefing, EOD, Meeting Debriefs, etc.)
-- **Meetings:** View debriefs, help with prep, access meeting context.
+- **Meetings:** View debriefs, help with prep, access meeting context from `brain/meetings/debriefs/` plus people files.
 - **Executive Dashboard:** Read access to dashboards, write access to tasks.
 
 ### What [EA_FIRST_NAME] Cannot Do

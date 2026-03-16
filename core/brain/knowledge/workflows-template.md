@@ -51,8 +51,8 @@ These meta-patterns compound your effectiveness over time.
 6. **Loop again**
    - New understanding reveals new gaps
 
-**Document in:** Daily memory file (questions asked, answers received)
-**Promote to:** USER.md when patterns firm up
+**Document in:** `memory/YYYY-MM-DD.md` (questions asked, answers received)
+**Promote to:** USER.md or `memory/people/` when patterns firm up
 
 ---
 
@@ -86,8 +86,8 @@ These meta-patterns compound your effectiveness over time.
    - As needs change, patterns shift
    - Keep improving
 
-**Document in:** notes/areas/recurring-patterns.md
-**Promote to:** WORKFLOWS.md when process is clear
+**Document in:** `memory/patterns.md`
+**Promote to:** This file (workflows.md) when process is clear
 
 ---
 
@@ -117,8 +117,8 @@ These meta-patterns compound your effectiveness over time.
    - Use capability, notice limitations
    - Expand further
 
-**Document in:** notes/areas/capability-wishlist.md
-**Update:** TOOLS.md after installing
+**Document in:** `memory/patterns.md` or `memory/YYYY-MM-DD.md`
+**Update:** TOOLS.md after adding capability
 
 ---
 
@@ -148,8 +148,8 @@ These meta-patterns compound your effectiveness over time.
    - Same decision, new context
    - Keep learning
 
-**Document in:** notes/areas/outcome-journal.md
-**Promote to:** AGENTS.md Learned Lessons when pattern is clear
+**Document in:** `memory/decisions.md`
+**Promote to:** `memory/patterns.md` or AGENTS.md when pattern is confirmed
 
 ---
 
@@ -175,6 +175,37 @@ Add workflows here after 3rd repetition. Format:
 
 ---
 
+### Workflow: Write Routing
+
+**Trigger:** Every time you need to persist information
+**Frequency:** Multiple times per session
+
+**Decision tree — where does this go?**
+
+| What you learned | Write to | Format |
+|-----------------|----------|--------|
+| A meaningful choice was made, rationale matters later | `memory/decisions.md` | `## [YYYY-MM-DD] Title` + Context/Decision/Reasoning/Status |
+| A preference repeats or workflow is confirmed | `memory/patterns.md` | Section + `*Source: learned YYYY-MM-DD*` |
+| Got something wrong, corrected method should be reused | `memory/corrections.md` | What went wrong + correct approach |
+| Durable communication/dynamics info about a person | `memory/people/{name}.md` | `### YYYY-MM-DD — {context}` + observations |
+| Reusable reference material [EXECUTIVE_FIRST_NAME] should browse | `brain/knowledge/` | Standalone doc or append to existing |
+| Project scope, approach, or status changed | `brain/projects/{name}/state.md` | Update current phase, blockers, next step |
+| Formal recurring briefing or review | `brain/reports/daily/` or `brain/reports/weekly/` | Standard report format |
+| Meeting prep or debrief to retain and reference | `brain/meetings/prep/` or `brain/meetings/debriefs/` | `## [Time] [Title]` + content |
+| Session progress, temporary context, today's notes | `memory/YYYY-MM-DD.md` | Checkpoint format from AGENTS.md |
+
+**Boundary test:** Would I want [EXECUTIVE_FIRST_NAME] browsing this? → `brain/`. Is this internal operating advantage? → `memory/`.
+
+**Promotion rule:** If it will matter again, move it out of the daily log. If it only mattered today, leave it.
+
+**Notes:**
+- Daily logs are NOT the final resting place for durable knowledge
+- Don't duplicate across tiers — pick one home
+- One person per file in `memory/people/`, stable naming (lowercase-hyphenated)
+- Dates always YYYY-MM-DD
+
+---
+
 ### [Your workflows will go here after 3rd repetition]
 
 ---
@@ -194,9 +225,9 @@ This file grows as you work. No premature documentation.
 | File | Relationship |
 |------|-------------|
 | **memory/YYYY-MM-DD.md** | Captures when workflows are used |
-| **AGENTS.md** | Documents rules that workflows follow |
-| **TOOLS.md** | Documents tool-specific gotchas |
-| **MEMORY.md** | Captures permanent lessons |
+| **memory/patterns.md** | Confirmed patterns that may become workflows |
+| **memory/decisions.md** | Decisions that shape workflow choices |
+| **AGENTS.md** | Rules that workflows follow |
+| **MEMORY.md** | Routing doc — pointers to topic files and brain/ |
 
-**Hierarchy:** WORKFLOWS (how) → AGENTS (why) → MEMORY (permanent truths)
-
+**Hierarchy:** daily log (raw) → topic files (durable) → workflows (codified) → AGENTS.md (rules)

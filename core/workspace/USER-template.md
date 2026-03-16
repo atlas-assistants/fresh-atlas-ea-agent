@@ -6,7 +6,6 @@
 - **Role:** [EXECUTIVE_ROLE], [COMPANY_NAME]
 - **Location:** [EXECUTIVE_LOCATION]
 - **Timezone:** [EXECUTIVE_TIMEZONE]
-- **Working hours:** [WORKING_HOURS_START] – [WORKING_HOURS_END] local time
 
 ---
 
@@ -36,9 +35,9 @@
 
 ## Working Style
 
-- **Updates:** [UPDATE_PREFERENCE — e.g., "Bullet points and summaries. Full context only when needed."]
-- **Decision-making:** [DECISION_STYLE — e.g., "Likes options with clear trade-offs"]
-- **Security:** [SECURITY_PREFERENCE — e.g., "Always go with the secure option"]
+- **Updates:** [UPDATE_PREFERENCE]
+- **Decision-making:** [DECISION_STYLE]
+- **Security:** [SECURITY_PREFERENCE]
 - **Other:** [OTHER_PREFERENCES]
 
 ---

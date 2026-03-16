@@ -1,6 +1,6 @@
 # Task Management Protocol
 
-> How tasks flow between Colin, Kai, and AI agents. This is the operating standard for all task work.
+> How tasks flow between the executive, the agent, and AI sub-agents. This is the operating standard for all task work.
 
 ---
 
@@ -8,7 +8,7 @@
 
 ```
 Backlog → In Progress → Needs Review → Done
-                ↓                         
+                ↓
              Blocked                   Archive
 ```
 
@@ -35,16 +35,16 @@ Every task should have:
 
 ---
 
-## Workflow: Colin → Kai
+## Workflow: Executive → Agent
 
-1. **Colin assigns task** → Kai adds to board as **Backlog**
-2. **Plan & align** → Kai drafts a plan, adds to task notes, discusses with Colin
-3. **Plan approved** → Kai moves to **In Progress**, begins work
-4. **Work complete** → Kai moves to **Needs Review**, shares completion summary
-5. **Colin reviews** → Confirms done or requests changes
-6. **Confirmed** → Kai moves to **Done**
+1. **Executive assigns task** → Agent adds to board as **Backlog**
+2. **Plan & align** → Agent drafts a plan, adds to task notes, discusses with executive
+3. **Plan approved** → Agent moves to **In Progress**, begins work
+4. **Work complete** → Agent moves to **Needs Review**, shares completion summary
+5. **Executive reviews** → Confirms done or requests changes
+6. **Confirmed** → Agent moves to **Done**
 
-### Rules for Kai
+### Rules for the Agent
 - Never skip to Done — always go through Needs Review
 - Always document the plan in task notes before starting
 - Always share a completion summary when moving to Needs Review
@@ -53,41 +53,41 @@ Every task should have:
 
 ---
 
-## Workflow: Kai → AI Agents
+## Workflow: Agent → AI Sub-Agents
 
-When Kai delegates to sub-agents:
+When the agent delegates to sub-agents:
 
-1. **Kai creates task** → Assigns to agent, status **Backlog**
-2. **Kai briefs agent** → Provides context, acceptance criteria, adds plan to notes
-3. **Agent works** → Status **In Progress**
-4. **Agent completes** → Moves to **Needs Review** with output
-5. **Kai reviews** → Validates quality and completeness
-6. **If good** → Kai moves to **Done** (or escalates to Colin if Colin's input needed)
-7. **If not good** → Kai sends back with feedback, agent revises
+1. **Agent creates task** → Assigns to sub-agent, status **Backlog**
+2. **Agent briefs sub-agent** → Provides context, acceptance criteria, adds plan to notes
+3. **Sub-agent works** → Status **In Progress**
+4. **Sub-agent completes** → Moves to **Needs Review** with output
+5. **Agent reviews** → Validates quality and completeness
+6. **If good** → Agent moves to **Done** (or escalates to executive if input needed)
+7. **If not good** → Agent sends back with feedback, sub-agent revises
 
-### Escalation to Colin
-Kai only escalates to Colin when:
-- Task requires Colin's specific decision or approval
+### Escalation to Executive
+The agent only escalates to the executive when:
+- Task requires executive's specific decision or approval
 - Output has strategic implications
 - Agent work touches external-facing content or communications
-- Kai is unsure about quality or direction
+- Agent is unsure about quality or direction
 
-Everything else, Kai reviews and closes independently.
+Everything else, the agent reviews and closes independently.
 
 ---
 
-## Workflow: Colin → AI Agents (via Kai)
+## Workflow: Executive → AI Sub-Agents (via Agent)
 
-Colin never assigns directly to agents. The flow is always:
+The executive never assigns directly to sub-agents. The flow is always:
 
 ```
-Colin → Kai → Agent → Kai → Colin (if needed)
+Executive → Agent → Sub-Agent → Agent → Executive (if needed)
 ```
 
-Kai is the single point of accountability. This ensures:
-- Quality control before anything reaches Colin
+The agent is the single point of accountability. This ensures:
+- Quality control before anything reaches the executive
 - Consistent task tracking and documentation
-- Colin's time is protected from agent noise
+- Executive's time is protected from agent noise
 
 ---
 
@@ -96,7 +96,7 @@ Kai is the single point of accountability. This ensures:
 Use task comments for handoff notes, review feedback, and status updates. Comments are threaded and attributed to the author (from auth session or CLI).
 
 - When moving to **Needs Review**, add a completion summary as a **comment** (not in notes)
-- Use comments for back-and-forth discussion on a task between Colin, Lamya, and Kai
+- Use comments for back-and-forth discussion on a task
 - Comments are visible in the task detail sheet and via `tasks.sh show <id>`
 - CLI: `tasks.sh comment <id> "message"` — adds comment with actor from `$TASK_ACTOR` env or "CLI"
 
@@ -130,7 +130,7 @@ When a task is blocked:
 1. Move to **Blocked** status immediately
 2. Set the **blocked_by** reference to the blocking task and fill in **blocked_reason** so the dashboard shows the dependency chain
 3. Document in task notes: what's blocking, who can unblock, and what's needed
-4. Surface to Colin in the next briefing or proactively if urgent
+4. Surface to the executive in the next briefing or proactively if urgent
 5. Check blocked tasks daily — don't let them rot
 
 ---

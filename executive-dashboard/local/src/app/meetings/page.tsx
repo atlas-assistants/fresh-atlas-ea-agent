@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { MarkdownViewer } from "@/components/markdown-viewer";
 
 interface Meeting {
-  id: number;
+  id: string;
   fathom_id: number | null;
   title: string;
   date: string;
@@ -19,15 +19,14 @@ interface Meeting {
   action_items: string | null;
   commitments: string | null;
   created_at: string;
+  archived?: boolean;
 }
 
 interface PersonNote {
   id: number;
   person_name: string;
-  person_role: string | null;
   note_type: string;
   content: string;
-  date: string | null;
 }
 
 const TYPE_BADGES: Record<string, { label: string; color: string }> = {
@@ -199,6 +198,11 @@ export default function MeetingsPage() {
                             >
                               {badge.label}
                             </span>
+                            {meeting.archived && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded font-medium bg-[rgba(240,238,255,0.08)] text-[rgba(240,238,255,0.55)]">
+                                Archived
+                              </span>
+                            )}
 
                             {!selected && attendees.length > 0 && (
                               <span className="text-[10px] text-[rgba(240,238,255,0.35)] truncate">

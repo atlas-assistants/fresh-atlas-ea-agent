@@ -17,5 +17,6 @@
   "integrations": ["google-calendar", "google-gmail"],
   "client_facing": true,
   "enabled_by_default": true,
-  "intake_flag": "SKILL_SOD"
+  "intake_flag": "SKILL_SOD",
+  "lightContext": false
 }

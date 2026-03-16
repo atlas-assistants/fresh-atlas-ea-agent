@@ -46,7 +46,8 @@ backlog → today → in_progress → needs_review → done → archive
 ### Memory System
 - `MEMORY.md` — Permanent facts (<4KB)
 - `memory/YYYY-MM-DD.md` — Daily session logs
-- `db/learnings.db` — Overflow insights
+- `memory/{decisions,patterns,corrections}.md` — Topic-based working memory
+- `memory/people/` — One file per person
 
 ### EA Integration
 If the executive has an EA, `EA.md` is generated from the template during config. The EA gets collaborative access with guardrails (see EA-template.md and AGENTS-template.md multi-user roles).

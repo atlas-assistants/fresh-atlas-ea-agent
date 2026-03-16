@@ -122,7 +122,7 @@
     "schedule": "30 17 * * 5",
     "schedule_note": "5:30 PM Friday",
     "timezone": "MST",
-    "session": "isolated",
+    "session": "main",
     "lightContext": false,
     "delivery_target": "[EXECUTIVE_CHANNEL_ID]",
     "delivery_mode": "relay",

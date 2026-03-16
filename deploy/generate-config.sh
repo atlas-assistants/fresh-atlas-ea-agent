@@ -361,8 +361,8 @@ cat > "$CRON_OUT" << 'PREAMBLE'
 set -euo pipefail
 
 echo "Clearing existing cron jobs..."
-EXISTING=$(openclaw cron list --json 2>/dev/null || echo "[]")
-for JOB_ID in $(echo "$EXISTING" | jq -r '.[].id // empty' 2>/dev/null); do
+EXISTING=$(openclaw cron list --json 2>/dev/null || echo '{"jobs":[]}')
+for JOB_ID in $(echo "$EXISTING" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{const j=JSON.parse(d);(j.jobs||j||[]).forEach(x=>console.log(x.id))}catch(e){}})" 2>/dev/null); do
     openclaw cron remove "$JOB_ID" 2>/dev/null && echo "  Removed: $JOB_ID" || true
 done
 

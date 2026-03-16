@@ -47,12 +47,23 @@ Fetch today's calendar:
 ./scripts/google-api.sh calendar
 ```
 
-Identify meetings/calls by attendees or obvious meeting keywords. Check `location` and `description` for conferencing links.
+Scan today's calendar for **actual meetings/calls only**.
 
-If any meetings are missing links, DM [EA_FIRST_NAME] directly:
+Qualification rule:
+- Treat an event as a meeting/call only if it includes **other attendees / participants**
+- Do **not** flag solo task blocks, focus blocks, work blocks, reminders, or generic calendar holds
+- Internal meetings are still included if they have other attendees
+
+Link rule:
+- Every qualifying meeting/call must have a conferencing link
+- The link must appear in either the `description` field or the `location` field
+
+If any qualifying meetings are missing links, DM [EA_FIRST_NAME] directly:
 ```text
 Missing meeting links today:
-- {Event Title} — {time} (attendees: {list})
+- {Event Title} — {time}
+  - Type: {internal|external|unknown}
+  - Missing: Conferencing link not found in description or location
 ```
 
 This is fire-and-forget. If it fails, continue anyway.
@@ -101,11 +112,20 @@ Summarize only the Sacred Six items relevant to today.
 ```bash
 ./tasks list --status today,in_progress,needs_review,backlog --limit 50
 ```
+Before recommending Top 3s, first check for already-blocked work on the calendar and existing ownership in the task board.
+
 Recommend [EXECUTIVE_FIRST_NAME]'s Top 3 based on:
 - Sacred Six alignment
 - time sensitivity
 - unblock value
 - strategic relevance
+- already-scheduled work that still belongs to [EXECUTIVE_FIRST_NAME]
+
+Rules:
+- keep ownership aligned to the real assignee
+- if a task is already blocked on a different day, do not recommend it for today unless there is a new urgency or explicit change
+- if work belongs to [EA_FIRST_NAME] or is waiting on [EXECUTIVE_FIRST_NAME], do not list it under the wrong person's Top 3
+- check whether drafted assets already exist before proposing new drafting work
 
 #### 2f. [EA_FIRST_NAME] candidate priorities
 Use a mix of:
@@ -182,14 +202,27 @@ When [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms:
    - confirmation timestamp
    - changes from review
 
-2. Clear stale `today` tasks if appropriate.
+2. Reconcile the `today` column before setting the new lock-in:
+   - clear stale `today` tasks that are no longer part of the confirmed lock-in
+   - keep items that are still part of the confirmed plan
+   - do **not** move completed (`done`) items back into `today`
+   - if a confirmed priority does not yet exist as a task, create it before syncing status so the dashboard can represent it
 
 3. Move confirmed task IDs to `today` using the canonical task CLI:
 ```bash
 ./tasks update <id> --status today
 ```
+Rules:
+- This step is required for SOD completion because dashboard Today's Focus reads from tasks with `status = 'today'`
+- Skip any confirmed item already marked `done`
+- If a confirmed priority is represented as an operating item rather than a task, either create a task for it or leave it out of Today's Focus explicitly in the log
 
-4. Append the finalized report to `brain/reports/daily/YYYY-MM-DD.md`:
+4. Verify the sync result:
+   - confirmed [EXECUTIVE_FIRST_NAME] Top 3 task entries should appear in `today` unless already `done`
+   - confirmed [AGENT_NAME] Top 3 task entries should appear in `today` unless already `done`
+   - stale `today` items removed from the lock-in should no longer remain in `today`
+
+5. Append the finalized report to `brain/reports/daily/YYYY-MM-DD.md`:
 ```markdown
 ## SOD Lock-In — [Day, Month Date]
 
@@ -224,7 +257,7 @@ When [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms:
 ---
 ```
 
-5. Append a concise ops log to `memory/YYYY-MM-DD.md`:
+6. Append a concise ops log to `memory/YYYY-MM-DD.md`:
 ```markdown
 ## Morning Ops Lock-In [HH:MM UTC]
 
@@ -249,7 +282,7 @@ When [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms:
 **Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
 ```
 
-6. Post confirmation in the group DM:
+7. Post confirmation in the group DM:
 - `Plan locked in. Task board updated, report logged.`
 
 ### Step 6: Cleanup

@@ -4,6 +4,17 @@ Changes to the shared EA agent template and deployment scripts that affect all f
 
 ---
 
+## 2026-03-16
+
+### `core/cron/cron-manifest.json`
+- **Fixed `knowledge-audit` session type** from `isolated` to `main`. Isolated sessions cannot use `systemEvent` payloads — OpenClaw requires `--message` (agentTurn) for isolated jobs. Knowledge-audit uses relay delivery through main session and `lightContext: false`, so `main` is the correct session type.
+
+### `deploy/generate-config.sh`
+- **Fixed `register-crons.sh` clearing logic** — replaced `jq` (not available in OpenClaw Docker container) with a `node` one-liner for parsing `openclaw cron list --json`. Previously, the clearing step failed silently due to `2>/dev/null || true`, causing duplicate cron jobs to accumulate on re-runs.
+- **Fixed JSON path** for cron list parsing — `openclaw cron list --json` returns `{"jobs": [...]}`, not a bare array. Updated both the clearing logic and the fallback default.
+
+---
+
 ## 2026-03-12
 
 ### `deploy/generate-config.sh`

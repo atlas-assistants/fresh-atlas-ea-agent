@@ -9,14 +9,16 @@ Your agent runs on a configured schedule using cron jobs. Each skill has its own
 
 | Time | Skill | Notes |
 |------|-------|-------|
-| 5:00 AM | Security maintenance | Internal — runs before other skills |
-| 6:00 AM | Inbox triage (morning) | Classifies emails before the Start of Day report |
+| 5:00 AM | Security maintenance | Internal (Atlas ops) — runs before other skills |
+| 6:00 AM | Atlas health check | Internal (Atlas ops) — container + DB + cron health |
+| 8:00 AM | Inbox triage (morning) | Classifies emails before the Start of Day report |
 | 7:00 AM | Start of Day report | Morning briefing to the group chat |
 | 7 AM – 6 PM | Meeting debrief | Every 15 min — processes new Fathom transcripts |
+| 1:00 PM | Inbox triage (afternoon) | Second pass before the end-of-day report |
 | 3:00 PM | Meeting prep | Prepares briefs for **tomorrow's** meetings |
-| 3:30 PM | Inbox triage (afternoon) | Second pass before the end-of-day report |
 | 4:00 PM | End of Day report | Mon–Thu daily wrap-up |
 | 4:00 PM | Weekly Review | Friday only — replaces the EOD report |
+| 5:00 PM | Knowledge audit | Friday only — audits workspace for stale content |
 
 All times are in the executive's configured timezone.
 

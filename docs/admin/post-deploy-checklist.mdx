@@ -12,22 +12,27 @@ Run through these checks after deploying a new client agent.
 - [ ] Logs show successful startup
 
 ## Stage 2: Workspace
-- [ ] All identity files present (SOUL.md, AGENTS.md, USER.md, etc.)
+- [ ] All identity files present (SOUL.md, AGENTS.md, USER.md, MEMORY.md, IDENTITY.md, HEARTBEAT.md, TOOLS.md)
 - [ ] No remaining `[PLACEHOLDER]` tokens in any file
-- [ ] MEMORY.md initialized
-- [ ] second-brain/ directory populated
+- [ ] MEMORY.md initialized with routing pointers
+- [ ] `brain/` directory populated (knowledge/, projects/, reports/, meetings/)
+- [ ] `memory/` scaffold present (decisions.md, patterns.md, corrections.md, people/)
 
 ## Stage 3: Databases
-- [ ] All 4 SQLite databases created (tasks, meetings, people, learnings)
-- [ ] Tables and triggers present
-- [ ] FTS5 indexes working
+- [ ] `tasks.db` created with all tables and triggers
+- [ ] `auth.db` created with users and sessions tables
+- [ ] FTS5 indexes working on tasks.db
+- [ ] Retired databases (meetings.db, people.db, learnings.db) are **not** present
 
 ## Stage 4: Skills
-- [ ] All configured skills have SKILL.md files
-- [ ] skill.json metadata present for each skill
+- [ ] All 9 skill directories present with SKILL.md + skill.json
+- [ ] No remaining `[PLACEHOLDER]` tokens in SKILL.md files
+- [ ] `lightContext` skills (inbox-triage, security-maintenance, atlas-health-check) have self-contained SKILL.md
 
 ## Stage 5: Cron
-- [ ] Cron jobs registered with correct timezone
+- [ ] `cron-manifest.json` present in workspace root
+- [ ] `register-crons.sh` generated with correct IANA timezone
+- [ ] Cron jobs registered (verify with `openclaw cron list`)
 - [ ] Test-fire at least one skill manually
 
 ## Stage 6: Integrations
@@ -37,11 +42,13 @@ Run through these checks after deploying a new client agent.
 
 ## Stage 7: Dashboard
 - [ ] Dashboard service running on configured port
-- [ ] Auth.js login working with Google OAuth
+- [ ] Login working with email + password (SQLite auth)
+- [ ] Users seeded in auth.db (executive + EA emails)
 - [ ] Database reads showing correct data
-- [ ] Caddy reverse proxy routing correctly
+- [ ] Caddy reverse proxy routing correctly (auto-SSL)
 
 ## Stage 8: First Run
 - [ ] Send a test message — agent responds appropriately
 - [ ] Trigger SOD manually — report generates correctly
 - [ ] Verify agent identifies users by role correctly
+- [ ] Verify QMD memory backend is indexing brain/ and memory/

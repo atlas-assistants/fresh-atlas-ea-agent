@@ -28,7 +28,7 @@ The underlying agent framework. Handles message routing (Slack), file operations
 The templatized operational layer (`atlas-ea-agent/`). Contains identity templates with placeholder tokens, skill definitions, database schemas, deployment scripts, and the dashboard source code.
 
 ### Layer 3: Live Workspace
-A personalized deployment. Templates are filled in with real values, databases are populated, and the agent operates with its specific identity, tools, and schedule.
+A personalized deployment. Templates are filled in with real values, the brain/ knowledge vault and memory/ scaffold are populated, databases are initialized, and the agent operates with its specific identity, tools, and schedule.
 
 ## Container Architecture
 
@@ -39,7 +39,7 @@ Each client gets two Docker containers:
 | `openclaw-gateway` | Message gateway + API | ~200MB RAM |
 | `openclaw-cli` | Agent brain (Claude) | ~150MB RAM |
 
-Data persists via host bind mounts at `clients/{agent-name}/openclaw-home/`.
+Data persists via host bind mounts at `clients/{client-first}-{client-last}-{agent-name}/openclaw-home/`.
 
 ## Networking
 

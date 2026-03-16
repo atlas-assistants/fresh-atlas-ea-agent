@@ -19,6 +19,10 @@ const nav = [
   { href: "/status", label: "Status", icon: "📊" },
 ];
 
+const externalLinks = [
+  { href: "https://atlasassistants.mintlify.app", label: "Knowledge Base", icon: "📚" },
+];
+
 export function Sidebar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
@@ -50,6 +54,24 @@ export function Sidebar() {
             </Link>
           );
         })}
+        {externalLinks.length > 0 && (
+          <>
+            <div className="border-t border-[rgba(182,117,245,0.08)] my-2" />
+            {externalLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 text-[rgba(240,238,255,0.45)] hover:text-[#F0EEFF] hover:bg-[rgba(182,117,245,0.06)]"
+              >
+                <span className="text-base">{item.icon}</span>
+                <span>{item.label}</span>
+                <span className="ml-auto text-[10px] text-[rgba(240,238,255,0.2)]">&#8599;</span>
+              </a>
+            ))}
+          </>
+        )}
       </nav>
       <div className="p-4 border-t border-[rgba(182,117,245,0.1)] space-y-3">
         <div className="flex items-center gap-2">

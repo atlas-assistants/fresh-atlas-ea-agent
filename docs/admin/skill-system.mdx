@@ -1,6 +1,6 @@
 ---
 title: Skill System
-description: How skills work — session types, delivery, and metadata
+description: How skills work — session types, lightContext, delivery, and metadata
 ---
 
 Skills are automated workflows defined by a `SKILL.md` file and a `skill.json` metadata file.
@@ -23,9 +23,17 @@ skills/{skill-name}/
 | `main` | Loads full workspace context (identity files, memory, DBs). Can access all workspace state. |
 | `isolated` | Stateless — only the skill definition is loaded. Lightweight and fast. |
 
-**Main session** skills can reference memory, tasks, relationships, and identity. Use for reports that need full context (SOD, EOD, Weekly Review, Meeting Prep, Meeting Debrief).
+**Main session** skills can reference memory, tasks, relationships, and identity. Use for reports that need full context (SOD, EOD, Weekly Review, Meeting Prep, Meeting Debrief, Knowledge Audit).
 
 **Isolated session** skills run without workspace context. Use for focused, self-contained tasks (Inbox Triage, Security Audit, Health Check).
+
+## lightContext Flag
+
+When `lightContext: true` is set in `skill.json`, the skill runs with stripped bootstrap context — only `SKILL.md` is loaded as primary context, with on-demand file reads for anything else. This reduces token usage for execution-only tasks that don't need full workspace awareness.
+
+<Note>
+**lightContext skills must be self-contained.** Since they don't receive bootstrap files (SOUL.md, AGENTS.md, etc.), all instructions must be in the SKILL.md file itself.
+</Note>
 
 ## Delivery Modes
 
@@ -33,24 +41,36 @@ Configured in `skill.json`:
 
 | Target | Where output goes |
 |--------|------------------|
-| `team` | Group DM (executive + EA + agent) |
+| `team` | Executive DM (primary delivery channel) |
 | `atlas` | Atlas internal Slack channel |
-| `none` | No direct delivery (writes to log files consumed by other skills) |
+| `none` | No direct delivery (writes to files consumed by other skills) |
 
-## Core Skills
+## All 9 Skills
 
-| Skill | Session | Default Schedule | Integrations |
-|-------|---------|-----------------|-------------|
-| Start of Day | main | Weekday 7:00 AM | Calendar, Gmail |
-| End of Day | main | Mon–Thu 4:00 PM | Calendar |
-| Weekly Review | main | Friday 4:00 PM | Calendar |
-| Inbox Triage | isolated | 6:00 AM + 3:30 PM | Gmail, Zapier |
-| Meeting Prep | main | Weekday 3:00 PM | Calendar |
-| Meeting Debrief | main | Every 15 min (7 AM–6 PM) | Fathom |
-| Atlas Health Check | isolated | Weekday 6:00 AM | Internal |
-| Security Audit | isolated | Weekday 5:00 AM | Internal |
+### Client-Facing (7)
 
-All times are in the client's configured timezone. Schedules are customizable via the intake form or post-deployment.
+| Skill | Session | lightContext | Default Schedule | Integrations |
+|-------|---------|-------------|-----------------|-------------|
+| Start of Day | main | No | Weekday 7:00 AM | Calendar, Gmail |
+| End of Day | main | No | Mon–Thu 4:00 PM | Calendar |
+| Weekly Review | main | No | Friday 4:00 PM | Calendar |
+| Inbox Triage | isolated | **Yes** | 8:00 AM + 1:00 PM | Gmail, Zapier |
+| Meeting Prep | main | No | Weekday 3:00 PM | Calendar |
+| Meeting Debrief | main | No | Every 15 min (7 AM–6 PM) | Fathom |
+| Knowledge Audit | main | No | Friday 5:00 PM | None (audits workspace) |
+
+### Atlas Ops (2)
+
+| Skill | Session | lightContext | Default Schedule | Delivers To |
+|-------|---------|-------------|-----------------|-------------|
+| Atlas Health Check | isolated | **Yes** | Daily 6:00 AM | Atlas Slack |
+| Security Maintenance | isolated | **Yes** | Daily 5:00 AM | Atlas Slack |
+
+<Note>
+Atlas ops skills are silently skipped during cron registration if `ATLAS_SLACK_CHANNEL_ID` is missing from the intake values.
+</Note>
+
+All times are in the client's configured IANA timezone. Schedules are customizable via the intake form or post-deployment.
 
 <Note>
 Meeting Prep runs in the **afternoon** to prepare briefs for **tomorrow's** meetings — not the morning of. Inbox Triage runs before both SOD and EOD so results are available for those reports.

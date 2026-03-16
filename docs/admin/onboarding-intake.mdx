@@ -28,16 +28,25 @@ The intake JSON has **12 sections with 59 fields total**. The client-facing web 
 | **AI Model & Billing** | Premium model, standard model, API keys |
 | **Skills & Schedule** | Which skills to enable, preferred times for SOD/EOD/triage/prep |
 
-### Admin-Only Fields
+### Admin-Only Fields (Atlas Slack — filled before deploy)
 
-| Field | Set By |
-|-------|--------|
-| `ATLAS_SUPPORT_NAME` | Atlas team |
-| `ATLAS_SUPPORT_CHANNEL_ID` | Atlas team |
-| `ATLAS_SLACK_CHANNEL_ID` | Atlas team |
-| `EXECUTIVE_PERMISSION_TIER` | Colin (informed by client's hands-on preference) |
-| `EA_PERMISSION_TIER` | Colin (default: T2) |
-| `GROUP_DM_CHANNEL_ID` | Atlas team (after Slack app install) |
+| Field | Set By | Purpose |
+|-------|--------|---------|
+| `ATLAS_SUPPORT_NAME` | Atlas team | Atlas support person name |
+| `ATLAS_SUPPORT_USER_ID` | Atlas team | Slack user ID for Atlas support |
+| `ATLAS_SLACK_CHANNEL_ID` | Atlas team | Monitoring channel for ops skills |
+| `ATLAS_SLACK_APP_TOKEN` | Atlas team | Slack app-level token |
+| `ATLAS_SLACK_BOT_TOKEN` | Atlas team | Slack bot token |
+
+### Admin-Only Fields (Client Channel — filled during/after config call)
+
+| Field | Set By | Purpose |
+|-------|--------|---------|
+| `EXECUTIVE_CHANNEL_ID` | Atlas team | Client's Slack user ID (primary delivery) |
+| `EA_CHANNEL_ID` | Atlas team | Human EA's Slack user ID |
+| `GROUP_DM_CHANNEL_ID` | Atlas team | Group DM ID (exec + EA + agent) |
+| `EXECUTIVE_PERMISSION_TIER` | Colin | Informed by client's hands-on preference |
+| `EA_PERMISSION_TIER` | Colin | Default: T2 |
 
 ## Intake to Deployment Flow
 

@@ -46,9 +46,17 @@ bash generate-config.sh /path/to/intake-values.json
 ### Infrastructure Tokens
 | Token | Example Value |
 |-------|--------------|
-| `[PRIMARY_CHANNEL]` | C0MAIN123 |
+| `[EXECUTIVE_CHANNEL_ID]` | U0ABC123 |
 | `[GROUP_DM_CHANNEL_ID]` | G0DM789 |
-| `[ATLAS_SUPPORT_CHANNEL_ID]` | C0ATLAS |
+| `[ATLAS_SUPPORT_USER_ID]` | U0ATLAS |
+| `[ATLAS_SLACK_CHANNEL_ID]` | C0MONITOR |
+| `[ATLAS_SLACK_APP_TOKEN]` | xapp-... |
+| `[ATLAS_SLACK_BOT_TOKEN]` | xoxb-... |
+
+### Dashboard Tokens
+| Token | Example Value |
+|-------|--------------|
+| `[EXECUTIVE_DASHBOARD_SECRET]` | (auto-generated) |
 
 See `core/workspace/TOKENS.md` for the complete reference.
 
@@ -61,4 +69,4 @@ cd atlas-ea-agent/deploy
 bash install-a.sh
 ```
 
-Phases: scripts → skills → second-brain → identity templates → database schemas
+Phases: directory structure → identity templates → skills → scripts → databases → brain/ scaffold + memory/ scaffold + cron-manifest → dashboard

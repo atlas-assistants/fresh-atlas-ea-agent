@@ -1,11 +1,13 @@
 ---
 title: Database Schemas
-description: Tasks, meetings, people, and learnings database reference
+description: Tasks database, auth database, and markdown-based data stores
 ---
 
-Four SQLite databases with FTS5 full-text search.
+Two SQLite databases plus markdown-based stores indexed by QMD.
 
 ## tasks.db
+
+The primary operational database for task management.
 
 | Table | Purpose |
 |-------|---------|
@@ -22,28 +24,27 @@ Four SQLite databases with FTS5 full-text search.
 
 **Priority values:** `high`, `med`, `low`
 
-## meetings.db
+## auth.db
+
+Dashboard authentication database (SQLite password auth).
 
 | Table | Purpose |
 |-------|---------|
-| `meetings` | Meeting records from Fathom |
-| FTS fields | title, summary, decisions, debrief_md |
+| `users` | User accounts (email, bcrypt-hashed password, role) |
+| `sessions` | Active dashboard sessions |
 
-## people.db
+Users are seeded during deployment via `setup-dashboard.sh`.
 
-| Table | Purpose |
-|-------|---------|
-| `people` | Person profiles (name, role, company, background) |
-| `people_notes` | Associated notes with 6 types |
+## Markdown-Based Data Stores
 
-**Note types:** `dynamic`, `commitment`, `learned_fact`, `issue`, `decision`, `context`
+In v2, three former databases were replaced with markdown files indexed by QMD's vector + BM25 search:
 
-## learnings.db
+| Former Database | Replaced By | Location |
+|----------------|-------------|----------|
+| `meetings.db` | Markdown debrief files | `brain/meetings/debriefs/` |
+| `people.db` | One file per person | `memory/people/` |
+| `learnings.db` | Topic-based memory files | `memory/decisions.md`, `memory/patterns.md`, `memory/corrections.md` |
 
-| Table | Purpose |
-|-------|---------|
-| `learnings` | Categorized insights with FTS5 search |
+This markdown-first approach keeps data in a format the agent can naturally read and write, while QMD provides full-text search via its memory backend.
 
-**Categories:** `preference`, `decision`, `pattern`, `technical`, `relationship`, `context`
-
-All schemas are defined in `atlas-ea-agent/db/sqlite/schemas/`.
+All SQL schemas are defined in `atlas-ea-agent/db/sqlite/schemas/`.

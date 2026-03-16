@@ -15,7 +15,7 @@ bash deploy-client.sh ../examples/intake-values-example.json
 ## 10 Automated Phases
 
 1. **Parse intake values** — Extract configuration from JSON
-2. **Create client directory** — Set up `clients/{agent-name}/`
+2. **Create client directory** — Set up `clients/{client-first}-{client-last}-{agent-name}/`
 3. **Generate docker-compose.yml** — Two services (gateway + CLI)
 4. **Bootstrap OpenClaw** — Initialize runtime directories
 5. **Install templates** — Copy workspace templates via `install-a.sh`

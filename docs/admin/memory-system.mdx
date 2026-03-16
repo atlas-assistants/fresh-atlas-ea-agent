@@ -1,11 +1,11 @@
 ---
 title: Memory System
-description: Three-tier memory architecture
+description: Four-layer memory architecture with QMD backend
 ---
 
-The agent uses a three-tier memory system with different lifespans and purposes.
+The agent uses a four-layer memory system backed by QMD (local GGUF embeddings with vector + BM25 + reranking).
 
-## Tier 1: Session Memory
+## Layer 1: Session Memory
 
 **File:** `memory/YYYY-MM-DD.md`
 
@@ -20,30 +20,52 @@ Checkpoint format:
 **Resume from:** ...
 ```
 
-## Tier 2: Long-Term Memory
+## Layer 2: Routing Memory
 
 **File:** `MEMORY.md` (workspace root)
 
-Curated persistent facts, always loaded at session start. Limited to ~8KB to keep context efficient.
+Always loaded at session start. Acts as a routing document — pointers to brain/ knowledge vault, memory/ working files, databases, and active focus areas. Limited to ~8KB to keep context efficient.
 
-Contains: key preferences, active projects, important relationships, recurring patterns.
+## Layer 3: Working Memory
 
-When MEMORY.md approaches capacity, overflow goes to Tier 3.
+**Directory:** `memory/`
 
-## Tier 3: Learnings Database
+Topic-based persistent files, auto-indexed by QMD:
 
-**File:** `db/learnings.db`
+| File | Purpose |
+|------|---------|
+| `decisions.md` | Key decisions with reasoning and dates |
+| `patterns.md` | Confirmed workflows, conventions, preferences |
+| `corrections.md` | Mistakes + correct approach + reference data |
+| `people/` | One file per person (communication style, dynamics, notes) |
 
-SQLite with FTS5 full-text search. Stores categorized insights that don't fit in MEMORY.md.
+These replace the former `learnings.db` and `people.db` with a more natural, agent-friendly format.
 
-Categories: `preference`, `decision`, `pattern`, `technical`, `relationship`, `context`
+## Layer 4: Knowledge Vault
 
-CLI access:
-```bash
-bash scripts/learnings.sh search "query"
-bash scripts/learnings.sh add category "title" "content"
-bash scripts/learnings.sh list [category]
-```
+**Directory:** `brain/`
+
+Polished, Obsidian-compatible knowledge vault indexed via QMD's `memorySearch.extraPaths` config:
+
+| Directory | Contents |
+|-----------|----------|
+| `brain/knowledge/` | Reference docs: company, team, security, escalation, workflows, goals, etc. |
+| `brain/projects/` | Project plans and state (routing file + per-project dirs) |
+| `brain/reports/daily/` | SOD/EOD daily reports |
+| `brain/reports/weekly/` | Weekly review summaries |
+| `brain/meetings/prep/` | Pre-meeting briefs |
+| `brain/meetings/debriefs/` | Post-meeting debrief summaries (replaces meetings.db) |
+| `brain/archive/` | Completed projects, old reports |
+
+## QMD Backend
+
+The memory search backend uses:
+- **Local GGUF embeddings** for vector search
+- **BM25** for keyword matching
+- **Reranking** to combine results
+- **Temporal decay** (30-day half-life) to prioritize recent context
+
+Configured in `config-defaults-features.json` under `memorySearch`. The `extraPaths` setting ensures `brain/` contents are indexed alongside `memory/`.
 
 ## Context Thresholds
 

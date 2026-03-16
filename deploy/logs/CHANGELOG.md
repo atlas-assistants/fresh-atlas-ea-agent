@@ -6,6 +6,17 @@ Changes to the shared EA agent template and deployment scripts that affect all f
 
 ## 2026-03-16
 
+### `deploy/config-defaults-features.json`
+- **Added `memory.backend: "qmd"`** — explicitly enables QMD as the memory backend for hybrid search (vector + BM25 + reranking). Previously unset, so QMD may not have been active on Docker deployments even when `memorySearch` was configured.
+- **Added `memorySearch.extraPaths: ["brain/"]`** — enables QMD indexing of the brain/ knowledge vault. Without this, semantic search only covers memory/ and sessions/, leaving the entire knowledge vault invisible.
+- **Added `compaction.postCompactionSections`** — preserves 5 critical AGENTS.md sections (The 10 Rules, Commands, Multi-User Roles, Context & Session Management, Daily Operations Group DM) across context compaction. Previously, agents lost their operating rules after compaction.
+- **Added custom `compaction.memoryFlush` prompts** — instructs agents to run a full AGENTS.md checkpoint (promotion gate, session log, task board, project state, MEMORY.md) before context is compressed. Previously only had `enabled: true` with no behavioral instructions.
+- **Added `command-logger` hook** — enables command logging for audit trail.
+
+### `deploy/deploy-client.sh`
+- **Added QMD volume mount** to docker-compose template. Mounts `${QMD_PATH}:/opt/qmd:ro` into the gateway container with PATH extension so the `qmd` binary is available. QMD must be pre-installed on the VPS at `~/.local/lib/qmd-node24` (compiled for the container's Node version).
+- **Added `QMD_PATH`** to generated `.env` file for per-client override.
+
 ### `core/cron/cron-manifest.json`
 - **Fixed `knowledge-audit` session type** from `isolated` to `main`. Isolated sessions cannot use `systemEvent` payloads — OpenClaw requires `--message` (agentTurn) for isolated jobs. Knowledge-audit uses relay delivery through main session and `lightContext: false`, so `main` is the correct session type.
 

@@ -56,22 +56,7 @@
             ]
           },
           {
-            "group": "Tips & Best Practices",
-            "pages": [
-              "executives/getting-the-most-out-of-your-agent",
-              "executives/what-your-agent-cant-do",
-              "executives/privacy-and-security",
-              "executives/faq"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "How It Works",
-        "icon": "lightbulb",
-        "groups": [
-          {
-            "group": "Under the Hood",
+            "group": "How It Works",
             "pages": [
               "how-it-works/memory-and-learning",
               "how-it-works/knowledge-vault",
@@ -79,6 +64,15 @@
               "how-it-works/context-and-continuity",
               "how-it-works/tools-and-integrations",
               "how-it-works/security-and-trust"
+            ]
+          },
+          {
+            "group": "Tips & Best Practices",
+            "pages": [
+              "executives/getting-the-most-out-of-your-agent",
+              "executives/what-your-agent-cant-do",
+              "executives/privacy-and-security",
+              "executives/faq"
             ]
           }
         ]
@@ -118,6 +112,17 @@
               "ea/schedule-and-cron",
               "ea/integration-management",
               "ea/permission-tiers"
+            ]
+          },
+          {
+            "group": "How It Works",
+            "pages": [
+              "how-it-works/memory-and-learning",
+              "how-it-works/knowledge-vault",
+              "how-it-works/skills-and-scheduling",
+              "how-it-works/context-and-continuity",
+              "how-it-works/tools-and-integrations",
+              "how-it-works/security-and-trust"
             ]
           },
           {

@@ -1,8 +1,12 @@
 {
+  "memory": {
+    "backend": "qmd"
+  },
   "agents": {
     "defaults": {
       "memorySearch": {
         "sources": ["memory", "sessions"],
+        "extraPaths": ["brain/"],
         "experimental": {
           "sessionMemory": true
         },
@@ -21,8 +25,17 @@
       },
       "compaction": {
         "recentTurnsPreserve": 5,
+        "postCompactionSections": [
+          "The 10 Rules",
+          "Commands",
+          "Multi-User Roles",
+          "Context & Session Management",
+          "Daily Operations Group DM"
+        ],
         "memoryFlush": {
-          "enabled": true
+          "enabled": true,
+          "prompt": "Pre-compaction memory flush. Run a full checkpoint per AGENTS.md (promotion gate, session log, task board, project state, MEMORY.md if needed). APPEND only, never overwrite. If you already checkpointed recently and nothing new happened, reply NO_REPLY.",
+          "systemPrompt": "Session nearing compaction. Run a full checkpoint per AGENTS.md — this is your last chance to save state before context is compressed. APPEND only, never overwrite. If nothing to store, reply NO_REPLY."
         }
       },
       "heartbeat": {
@@ -56,6 +69,9 @@
           "enabled": true
         },
         "bootstrap-extra-files": {
+          "enabled": true
+        },
+        "command-logger": {
           "enabled": true
         },
         "session-memory": {

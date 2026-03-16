@@ -172,6 +172,7 @@ CLIENT_GATEWAY_TOKEN=$GW_TOKEN
 CLIENT_IMAGE=$IMAGE_TAG
 CLIENT_CONFIG_DIR=./openclaw-home/.openclaw
 CLIENT_WORKSPACE_DIR=./openclaw-home/.openclaw/workspace
+QMD_PATH=${HOME}/.local/lib/qmd-node24
 ENVEOF
 
 # Copy docker-compose.yml from OpenClaw repo (or use our known-good template)
@@ -183,9 +184,11 @@ services:
       HOME: /home/node
       TERM: xterm-256color
       OPENCLAW_GATEWAY_TOKEN: ${CLIENT_GATEWAY_TOKEN}
+      PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/qmd/bin
     volumes:
       - ${CLIENT_CONFIG_DIR}:/home/node/.openclaw
       - ${CLIENT_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      - ${QMD_PATH:-/home/deploy/.local/lib/qmd-node24}:/opt/qmd:ro
     ports:
       - "${CLIENT_GATEWAY_PORT:-19100}:18789"
       - "${CLIENT_BRIDGE_PORT:-19101}:18790"

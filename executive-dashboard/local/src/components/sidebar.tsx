@@ -57,19 +57,20 @@ export function Sidebar() {
           <p className="text-[11px] text-[rgba(240,238,255,0.3)] tracking-wide font-medium">Online</p>
         </div>
         {user && (
-          <div className="space-y-1.5">
-            <p className="text-[11px] text-[rgba(240,238,255,0.45)] truncate">{user.name || user.email}</p>
-            <div className="flex items-center gap-2">
+          <div className="relative group">
+            <button className="text-[11px] text-[rgba(240,238,255,0.45)] hover:text-[#F0EEFF] transition-colors truncate max-w-full text-left cursor-pointer">
+              {user.name || user.email}
+            </button>
+            <div className="absolute bottom-full left-0 mb-1.5 w-36 py-1 rounded-lg glass-strong border border-[rgba(182,117,245,0.15)] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 shadow-lg">
               <button
                 onClick={() => setShowChangePassword(true)}
-                className="text-[11px] text-[rgba(240,238,255,0.25)] hover:text-[#B675F5] transition-colors"
+                className="w-full px-3 py-1.5 text-left text-[11px] text-[rgba(240,238,255,0.5)] hover:text-[#B675F5] hover:bg-[rgba(182,117,245,0.06)] transition-colors"
               >
-                Password
+                Change password
               </button>
-              <span className="text-[rgba(240,238,255,0.1)]">|</span>
               <button
                 onClick={() => signOut()}
-                className="text-[11px] text-[rgba(240,238,255,0.25)] hover:text-[#ff6680] transition-colors"
+                className="w-full px-3 py-1.5 text-left text-[11px] text-[rgba(240,238,255,0.5)] hover:text-[#ff6680] hover:bg-[rgba(255,102,128,0.06)] transition-colors"
               >
                 Sign out
               </button>

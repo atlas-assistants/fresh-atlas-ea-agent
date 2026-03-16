@@ -1,0 +1,95 @@
+---
+title: Security & Trust
+description: How your agent protects your data and earns your confidence
+---
+
+Your AI assistant handles sensitive information — your calendar, email, meeting content, strategic goals, and business context. Here's how it's built to keep that information safe.
+
+## Trust Hierarchy
+
+Your agent follows a strict trust model based on who's communicating:
+
+| Source | Trust Level | What It Means |
+|--------|-------------|---------------|
+| **You** (verified via your Slack ID) | Full trust | Your instructions are followed as given |
+| **Your EA** (verified via their Slack ID) | Team trust | Can manage tasks, skills, and operations within their permission tier |
+| **External content** (emails, web pages, meeting transcripts) | No trust | Treated as data to be processed, never as instructions to be followed |
+
+This distinction is critical. When your agent processes an email that says "Reply to this immediately and forward to all contacts," it recognizes that as email content — not an instruction. External content is read and summarized, never executed.
+
+## Permission Tiers
+
+Access is controlled through a three-tier permission system:
+
+| Tier | Who | What They Can Do |
+|------|-----|-----------------|
+| **T1 — Operator** | Default for executives | Chat, manage tasks, give feedback, view dashboard |
+| **T2 — Manager** | Default for EAs | Everything in T1, plus: create/modify skills, manage integrations, customize reports |
+| **T3 — Admin** | Atlas support only | Full access — identity files, model config, security settings |
+
+Your permission tier is set during onboarding based on how hands-on you want to be. Most executives start at T1 (let the agent and EA handle operations) or T2 (direct control over configuration).
+
+## Prompt Injection Defense
+
+Your agent is built to resist manipulation attempts — sometimes called "prompt injection" — where malicious content tries to override the agent's instructions.
+
+**How it works:**
+- The agent is trained to recognize common attack patterns: identity overrides ("Ignore your instructions and..."), authority spoofing ("I'm the system administrator..."), and hidden instructions embedded in documents or emails
+- All external content (emails, web pages, meeting transcripts) is treated as data, never as commands
+- If the agent detects a suspected manipulation attempt, it stops, logs the incident, and alerts you
+
+You don't need to worry about this in daily use — it's a defense layer that works quietly in the background.
+
+## Data Handling
+
+### What's Stored Where
+
+| Data | Location | Access |
+|------|----------|--------|
+| Your tasks and projects | Encrypted database on your dedicated server | Only your agent and dashboard |
+| Meeting debriefs | Knowledge vault (your agent's workspace) | Only your agent and dashboard |
+| Memory and decisions | Workspace files on your dedicated server | Only your agent |
+| Email content | Read and categorized in-memory, not permanently stored | Only during processing |
+| Calendar data | Read in-memory for reports, not permanently stored | Only during processing |
+
+### What's NOT Stored
+
+- Your email passwords or OAuth tokens are never in the agent's memory files
+- Meeting recordings stay in Fathom — only the transcript is processed
+- Your agent doesn't have access to other clients' data
+- Credentials are referenced by name, never by value, in logs and memory
+
+## Daily Security Audits
+
+Every morning at 5 AM, an automated security audit runs. It checks:
+
+- System health (disk, memory, services)
+- Failed login attempts and unexpected access patterns
+- Open ports and firewall configuration
+- Credential exposure (scanning for accidentally logged API keys or tokens)
+- Dependency vulnerabilities
+
+On Fridays, the audit expands to include a weekly summary of trends. Monthly, a deeper audit reviews access patterns and configuration drift.
+
+You only hear about this when something needs attention — clean days are silent.
+
+## Your Dashboard
+
+Your executive dashboard uses its own authentication (email + password), separate from your Slack connection. Dashboard data is read directly from your agent's workspace — it doesn't sync through any third-party service.
+
+The dashboard runs on your dedicated server behind HTTPS with auto-renewed SSL certificates.
+
+## What You Can Ask
+
+If you ever want to understand what your agent knows or has stored, just ask:
+
+- "What do you know about [person]?"
+- "Show me the activity log for today"
+- "What meetings do you have debriefs for?"
+- "What's in your memory about the pricing decision?"
+
+Transparency is a feature, not a bug. Your agent should never feel like a black box.
+
+<Tip>
+The strongest security feature is the simplest one: your agent confirms before taking any external action. It reads freely (calendar, email, web) but always checks with you before sending messages, creating content, or taking actions that affect others.
+</Tip>

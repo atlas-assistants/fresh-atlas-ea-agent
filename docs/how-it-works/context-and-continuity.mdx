@@ -1,0 +1,73 @@
+---
+title: Context & Continuity
+description: How your agent maintains context across conversations and manages long sessions
+---
+
+Your agent handles dozens of conversations and scheduled tasks every day. Here's how it stays coherent, picks up where it left off, and manages the practical limits of working with an AI system.
+
+## The Bootstrap
+
+Every time your agent starts a new conversation or runs a skill, it loads a set of **bootstrap files** — the essential context it needs to operate as *your* assistant, not a generic AI:
+
+| What's Loaded | Purpose |
+|---------------|---------|
+| **Identity** | The agent's name, personality, and values |
+| **Operating Rules** | How to handle tasks, permissions, multi-user coordination |
+| **Your Profile** | Your role, work style, communication preferences, decision style |
+| **Active Focus** | Current priorities, active projects, and pointers to deeper context |
+| **Tools** | Available integrations and how to use them |
+
+This bootstrap is loaded at the start of every interaction, which is why your agent always knows who you are, what you're working on, and how you like things done — even if the last conversation was days ago.
+
+## Context Window Management
+
+AI models work within a **context window** — a limit on how much information they can hold in a single conversation. Your agent manages this automatically so you don't have to think about it.
+
+### Checkpoints
+
+As a conversation gets longer, your agent periodically saves a **checkpoint** — a snapshot of what's been discussed, what decisions were made, and what's still in progress. This happens at around 50% of the context window.
+
+A checkpoint captures:
+- What task is currently active
+- Key decisions made so far
+- Open items that still need attention
+- Where to pick up if the conversation needs to continue
+
+### Compaction
+
+When a conversation approaches 70% of the context window, the agent **compacts** — it summarizes the earlier parts of the conversation, preserves the essential context, and frees up space to continue working. You won't notice this happening; the conversation continues naturally.
+
+At 85%, an **emergency compaction** kicks in — only the most critical context is preserved. This is rare and only happens in unusually long, complex sessions.
+
+### Why This Matters
+
+Compaction means your agent can handle long work sessions without hitting a wall. It won't suddenly "forget" what you were talking about mid-conversation. And because checkpoints are saved to the session log, even if context is compacted, the key information is preserved in the agent's daily notes.
+
+## Cross-Session Continuity
+
+When you come back the next day (or even hours later), your agent picks up context through several channels:
+
+1. **Bootstrap files** are loaded fresh — your profile, priorities, and operating rules are always current
+2. **Today's session log** and yesterday's log are loaded — recent context from prior conversations
+3. **Memory search** — When you reference something from a past conversation, the agent searches its persistent memory to find the relevant context
+4. **Knowledge vault** — Decisions, meeting debriefs, and people profiles are available for search
+
+This is why you can say "What did we decide about the partnership last week?" and get a useful answer — the agent doesn't need to have that conversation in its current context window. It searches its memory and vault to retrieve it.
+
+## Skill Continuity
+
+Scheduled skills benefit from the same continuity system. When the Start of Day report runs at 7 AM, it loads:
+
+- Your full bootstrap context (who you are, your goals, your preferences)
+- Recent session notes (what happened yesterday, what's in progress)
+- Calendar data, email summaries, and task state (from integrations)
+
+This is why your morning briefing gets better over time — it's not just pulling calendar data, it's drawing on the full context of your recent work, decisions, and priorities.
+
+<Note>
+Some skills (like Inbox Triage) deliberately load **less** context to stay fast and focused. They only need their own instructions and the specific data they're processing — not your full workspace history. See [Skills & Scheduling](/how-it-works/skills-and-scheduling) for more on this.
+</Note>
+
+<Tip>
+If you're having a long, complex conversation and want to make sure something is remembered, tell your agent explicitly: "Make sure to note that we decided X." This prompts the agent to write it to persistent memory rather than relying on the session context alone.
+</Tip>

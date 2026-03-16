@@ -1,0 +1,71 @@
+---
+title: Skills & Scheduling
+description: How your agent's automated workflows run on a daily schedule
+---
+
+Your agent doesn't just respond when you message it — it runs automated workflows throughout the day on a schedule. These workflows are called **skills**, and they're what make your agent proactive rather than reactive.
+
+## What Is a Skill?
+
+A skill is a defined workflow with a specific job. Each skill knows:
+- **What to do** — Step-by-step instructions for the workflow (e.g., "check tomorrow's calendar, look up each attendee, write a brief")
+- **When to run** — A schedule (e.g., "weekdays at 3 PM")
+- **What to access** — Which data sources it needs (calendar, email, tasks, knowledge vault)
+- **Where to deliver** — Where the output goes (your Slack DM, group chat, or internal logging)
+
+Skills run automatically — you don't need to trigger them. Your morning briefing is waiting for you when you start your day, not because you asked for it, but because the Start of Day skill ran at 7 AM.
+
+## Your Skills
+
+| Skill | When | What It Does |
+|-------|------|-------------|
+| **Start of Day** | Weekday mornings | Calendar overview, priority emails, task status, recommended focus for the day |
+| **Inbox Triage** | Twice daily | Categorizes and labels your email so you see what matters first |
+| **Meeting Prep** | Weekday afternoons | Prepares briefing docs for tomorrow's meetings with attendee context and talking points |
+| **Meeting Debrief** | Every 15 min (business hours) | Processes new meeting recordings into structured summaries with decisions and action items |
+| **End of Day** | Mon–Thu afternoons | Recaps progress, flags blockers, previews tomorrow |
+| **Weekly Review** | Friday afternoons | Scores the week, reviews Big Three progress, sets next week's Sacred Six priorities |
+| **Knowledge Audit** | Friday evenings | Audits the knowledge vault for stale content and outdated references |
+
+## Skills vs. Cron Jobs
+
+Behind the scenes, each skill is triggered by a **cron job** — a scheduled timer. But skills and cron jobs are different things:
+
+- A **cron job** is just a timer. It says "run this thing at 7 AM on weekdays."
+- A **skill** is the actual workflow — the instructions, context loading, data access, and output formatting.
+
+Think of cron jobs as the alarm clock and skills as the morning routine. You can adjust the alarm (change the schedule) without changing the routine (the skill logic), and vice versa.
+
+## How Skills Run
+
+When a skill fires, here's what happens:
+
+1. **Context loading** — The agent loads the information it needs. Some skills load your full workspace context (goals, memory, tasks). Others load only what they need for a focused task.
+2. **Execution** — The agent follows the skill's instructions, accessing integrations as needed (calendar, email, Fathom).
+3. **Output** — The result is formatted and delivered to the configured channel.
+
+### Full-Context vs. Lightweight Skills
+
+Not all skills need the same amount of context:
+
+- **Full-context skills** (Start of Day, End of Day, Weekly Review, Meeting Prep, Meeting Debrief, Knowledge Audit) load your complete workspace — goals, memory, task history, people profiles. They need the full picture to produce useful output.
+- **Lightweight skills** (Inbox Triage) load only their own instructions and the specific data they need. This makes them faster and more efficient — your inbox triage doesn't need to know your Big Three goals.
+
+## Customizing Your Schedule
+
+Your EA (or you, depending on your permission tier) can adjust skill schedules:
+
+- "Move the morning briefing to 8 AM"
+- "Run inbox triage three times a day"
+- "Pause the EOD report while I'm on vacation"
+- "Add a midday check-in skill"
+
+Skills can be paused, rescheduled, or customized without affecting other skills. Your EA can also work with the agent to create entirely new skills for workflows specific to your needs.
+
+<Note>
+All times are set to your configured timezone. If you travel and want temporary schedule adjustments, just ask your EA or agent to shift the times.
+</Note>
+
+<Tip>
+Your skills compound with your memory. The Start of Day report on day one is useful but generic. By week four, it knows your priorities, your meeting history, your preferred format, and what you actually care about — because the skills draw from your growing knowledge vault and memory.
+</Tip>

@@ -1,0 +1,95 @@
+---
+title: Tools & Integrations
+description: What your agent can access and how it connects to your systems
+---
+
+Your agent has a set of built-in tools and external integrations that let it read your calendar, process your email, manage files, search the web, and more. Here's what it can do — and what it can't.
+
+## Built-In Tools
+
+These are capabilities your agent has out of the box, independent of any external service:
+
+### File Operations
+Your agent reads and writes files in its workspace — session logs, memory files, knowledge vault documents, reports. This is how it maintains its [knowledge vault](/how-it-works/knowledge-vault), writes reports, and manages its own memory.
+
+### Web Search & Browsing
+Your agent can search the web and fetch pages when it needs current information. Useful for:
+- Looking up a company before a meeting
+- Checking recent news about a topic you're discussing
+- Researching a question you ask that requires up-to-date information
+
+### Task Management
+A full task and project management system with:
+- Projects and tasks with status, priority, owner, and due dates
+- Tags and task comments
+- Activity log (audit trail of all changes)
+- Sacred Six weekly priority tracking
+- CLI access for your agent to manage tasks programmatically
+
+### Shell Commands
+Your agent can run commands on its host system — used for things like checking service health, running scripts, and managing integrations. This is how automated workflows like Google API token refresh work behind the scenes.
+
+## External Integrations
+
+These connect your agent to the services you already use:
+
+### Google Calendar (Read-Only)
+Your agent reads your calendar to power several workflows:
+- **Start of Day** — Today's schedule overview with meeting counts and focus time
+- **Meeting Prep** — Tomorrow's meetings with attendee lookup and briefing generation
+- **End of Day** — What happened today vs. what was planned
+
+<Note>
+Calendar access is **read-only**. Your agent can see your schedule but cannot create, modify, or delete calendar events.
+</Note>
+
+### Gmail (Read-Only)
+Your agent reads your inbox to power the Inbox Triage skill:
+- Categorizes emails into priority labels (Needs Attention, FYI, Low Priority, etc.)
+- Flags urgent items for your Start of Day report
+- Identifies emails requiring your response
+
+<Note>
+Gmail access is **read-only**. Your agent reads and categorizes but never sends, deletes, or modifies emails. Labeling is handled through a separate integration (Zapier).
+</Note>
+
+### Fathom (Meeting Transcripts)
+If you use Fathom to record meetings, your agent automatically processes new transcripts:
+- Generates structured debriefs (summary, decisions, action items, people insights)
+- Creates follow-up tasks from action items
+- Stores debrief in the knowledge vault for future meeting prep
+
+### Zapier
+Powers the email labeling workflow — when Inbox Triage categorizes an email, Zapier applies the corresponding Gmail label. This keeps the categorization visible in your actual inbox.
+
+### Knowledge Base (Mintlify)
+Your agent can search the Atlas knowledge base documentation (the site you're reading now) to answer questions about how it works, what it can do, and how to use specific features.
+
+## What Your Agent Can't Do
+
+Being clear about limitations builds trust:
+
+| It Can't | Why |
+|----------|-----|
+| Send emails on your behalf | Gmail access is read-only by design |
+| Create or modify calendar events | Calendar access is read-only |
+| Make phone calls or send texts | No telephony integration |
+| Access your computer or screen | Runs in its own isolated environment |
+| Access other people's inboxes | Scoped to your accounts only |
+| Make purchases or financial transactions | No payment integrations |
+| Post to social media | No social media access |
+
+These limitations are intentional security boundaries, not missing features. Your agent operates on a principle of least privilege — it has exactly the access it needs and nothing more.
+
+## Adding New Integrations
+
+Your agent's integration set can be expanded over time. Common additions include:
+- CRM systems (Airtable, HubSpot)
+- Project management tools (Linear, Asana)
+- Additional communication channels (Telegram, WhatsApp)
+
+New integrations are configured by your EA (T2 permissions) or Atlas support. If there's a tool you wish your agent could access, ask — it may already be possible or on the roadmap.
+
+<Tip>
+The real power isn't any single integration — it's how they work together. Your calendar feeds meeting prep, which feeds debriefs, which feed people profiles, which feed future meeting prep. Each integration contributes to the compounding knowledge loop described in [Memory & Learning](/how-it-works/memory-and-learning).
+</Tip>

@@ -1,0 +1,64 @@
+---
+title: Memory & Learning
+description: How your agent remembers, learns, and gets better over time
+---
+
+Your agent doesn't start fresh every conversation. It remembers what you've told it, learns from corrections, and builds a deeper understanding of how you work — compounding over weeks and months.
+
+## How Memory Works
+
+Your agent has four layers of memory, each serving a different purpose:
+
+### Session Notes
+During every conversation, your agent takes notes — key decisions, open items, what it was working on. These are like a scratchpad for the day. If a conversation gets long, the agent checkpoints its progress so nothing is lost.
+
+### Active Focus
+A small, always-loaded document that tracks what's most important right now — your active projects, current priorities, and pointers to where deeper context lives. Think of it as the agent's "working memory."
+
+### Persistent Memory
+Structured files that capture durable knowledge:
+
+- **Decisions** — What was decided, why, and when. Referenced when similar situations come up again.
+- **Patterns** — Your confirmed preferences and workflows. "Colin prefers bullet points over paragraphs" or "Weekly reviews should include revenue numbers."
+- **Corrections** — When the agent gets something wrong and you correct it, the mistake and the right approach are recorded so it doesn't happen again.
+- **People** — One file per person you work with. Communication style, relationship dynamics, key context. Gets richer with every meeting debrief.
+
+### Knowledge Vault
+A comprehensive reference library (see [Knowledge Vault](/how-it-works/knowledge-vault)) containing company context, team profiles, workflows, goals, and more. Indexed and searchable.
+
+## Compounding Learning
+
+This is the key insight: **every interaction makes the system smarter.**
+
+| What You Do | What the Agent Learns |
+|-------------|----------------------|
+| Correct a report format | Stores the preference — all future reports follow it |
+| Complete a meeting | Debrief captures decisions, action items, and people context |
+| Give feedback on a brief | Adjusts style and detail level going forward |
+| Share context about a person | Future meeting prep includes that context automatically |
+| Set a new Big Three goal | Priorities cascade into daily reports, task recommendations, and weekly reviews |
+
+After a few weeks, your morning briefing knows your style. After a few months, your meeting prep includes relationship history going back to your first interactions. The agent's value compounds — it doesn't just execute tasks, it builds institutional memory.
+
+## How Search Works
+
+When your agent needs to find relevant context — preparing for a meeting, answering a question, or building a report — it searches across all memory layers using a hybrid approach:
+
+- **Semantic search** — Finds conceptually related content, even if the exact words don't match
+- **Keyword search** — Catches specific names, dates, and terms
+- **Recency weighting** — Recent context ranks higher, but older decisions aren't forgotten
+
+This means your agent can connect dots across months of interactions. "What did we decide about the pricing model?" pulls up the right decision even if it was three months ago.
+
+## What Doesn't Get Remembered
+
+Your agent is selective about what it stores:
+
+- Casual conversation and small talk aren't stored
+- Temporary context (like "I'm in a meeting right now") expires naturally
+- Raw data and verbose outputs are summarized before storage
+- Sensitive information follows strict handling rules (see [Security & Trust](/how-it-works/security-and-trust))
+
+<Tip>
+The best way to build your agent's memory is to be specific. "Sarah doesn't like Monday meetings" is more useful than "Sarah has scheduling preferences." The more concrete your input, the more useful it is months later when the agent prepares for a meeting with Sarah.
+</Tip>

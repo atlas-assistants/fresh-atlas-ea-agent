@@ -67,6 +67,23 @@
         ]
       },
       {
+        "tab": "How It Works",
+        "icon": "lightbulb",
+        "groups": [
+          {
+            "group": "Under the Hood",
+            "pages": [
+              "how-it-works/memory-and-learning",
+              "how-it-works/knowledge-vault",
+              "how-it-works/skills-and-scheduling",
+              "how-it-works/context-and-continuity",
+              "how-it-works/tools-and-integrations",
+              "how-it-works/security-and-trust"
+            ]
+          }
+        ]
+      },
+      {
         "tab": "For EAs",
         "icon": "users",
         "groups": [

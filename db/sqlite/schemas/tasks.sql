@@ -1,5 +1,5 @@
 -- Tasks Database Schema
--- Manages tasks, projects, tags, alerts, and activity tracking for the CoS agent
+-- Manages tasks, projects, tags, alerts, and activity tracking for the EA agent
 
 CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

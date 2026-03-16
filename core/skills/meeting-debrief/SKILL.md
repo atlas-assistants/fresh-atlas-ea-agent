@@ -130,7 +130,7 @@ Things others committed to that **materially affect the business or [EXECUTIVE_F
 Format: `[Person]: [commitment] — due: [date or "TBD"]`
 
 ### 3g. People insights
-For each attendee (except [EXECUTIVE_FIRST_NAME]), extract only what makes [AGENT_NAME] more effective as CoS:
+For each attendee (except [EXECUTIVE_FIRST_NAME]), extract only what makes [AGENT_NAME] more effective as EA:
 - **Save**: working style, motivations, tension points, relationship dynamics, patterns, strategic context
 - **Save**: major commitments made in this meeting
 - **Skip**: one-off operational details, EA-level specifics

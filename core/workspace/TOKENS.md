@@ -57,7 +57,7 @@
 |-------|-------------|---------|---------|
 | `[GOAL_1_TITLE]` | First major goal | brain/knowledge | Validate hybrid EA + AI offer |
 | `[GOAL_1_DESCRIPTION]` | Goal details | brain/knowledge | Design and pilot AI-integrated service model |
-| `[PROJECT_1]` | First key project | brain/knowledge | AI Chief of Staff build |
+| `[PROJECT_1]` | First key project | brain/knowledge | AI Executive Assistant build |
 | `[CHALLENGE_1]` | First challenge | brain/knowledge | Client churn increasing |
 
 ## Infrastructure

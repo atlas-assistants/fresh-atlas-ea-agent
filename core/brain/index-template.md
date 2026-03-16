@@ -1,6 +1,6 @@
 # [AGENT_NAME]'s Brain
 
-> Knowledge vault for [AGENT_NAME], AI Chief of Staff to [EXECUTIVE_NAME] at [COMPANY_NAME].
+> Knowledge vault for [AGENT_NAME], AI Executive Assistant to [EXECUTIVE_NAME] at [COMPANY_NAME].
 
 ---
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tasks.sh — Task management CLI for CoS Agent (SQLite version)
+# tasks.sh — Task management CLI for EA Agent (SQLite version)
 # Usage: tasks.sh <command> [options]
 
 set -euo pipefail

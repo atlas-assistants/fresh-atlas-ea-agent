@@ -59,11 +59,6 @@ for template in "$PACKAGE_DIR"/core/workspace/*-template.md; do
     fi
 done
 
-# Copy VERSION.md to workspace root
-if [ ! -f "$WORKSPACE/VERSION.md" ] || [ "$FORCE" = true ]; then
-    cp "$PACKAGE_DIR/VERSION.md" "$WORKSPACE/VERSION.md" && echo "  ✓ VERSION.md"
-fi
-
 echo "  ✓ Workspace files ready"
 
 # ──────────────────────────────────────

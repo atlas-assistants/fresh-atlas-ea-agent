@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/providers";
 import { theme, hexToRgba } from "@/lib/theme";
+import { ChangePasswordDialog } from "@/components/change-password-dialog";
 
 const nav = [
   { href: "/home", label: "Home", icon: "🏠" },
@@ -20,6 +22,7 @@ const nav = [
 export function Sidebar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
+  const [showChangePassword, setShowChangePassword] = useState(false);
 
   return (
     <aside className="w-56 glass-strong flex flex-col border-r border-[rgba(182,117,245,0.1)]">
@@ -54,17 +57,27 @@ export function Sidebar() {
           <p className="text-[11px] text-[rgba(240,238,255,0.3)] tracking-wide font-medium">Online</p>
         </div>
         {user && (
-          <div className="flex items-center justify-between">
+          <div className="space-y-1.5">
             <p className="text-[11px] text-[rgba(240,238,255,0.45)] truncate">{user.name || user.email}</p>
-            <button
-              onClick={() => signOut()}
-              className="text-[11px] text-[rgba(240,238,255,0.25)] hover:text-[#ff6680] transition-colors shrink-0 ml-2"
-            >
-              Sign out
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowChangePassword(true)}
+                className="text-[11px] text-[rgba(240,238,255,0.25)] hover:text-[#B675F5] transition-colors"
+              >
+                Password
+              </button>
+              <span className="text-[rgba(240,238,255,0.1)]">|</span>
+              <button
+                onClick={() => signOut()}
+                className="text-[11px] text-[rgba(240,238,255,0.25)] hover:text-[#ff6680] transition-colors"
+              >
+                Sign out
+              </button>
+            </div>
           </div>
         )}
       </div>
+      <ChangePasswordDialog open={showChangePassword} onClose={() => setShowChangePassword(false)} />
     </aside>
   );
 }

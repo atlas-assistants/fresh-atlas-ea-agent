@@ -62,3 +62,13 @@ export function deleteExpiredSessions(): void {
   const db = getAuthDb();
   db.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')").run();
 }
+
+export function getUserById(id: number): User | null {
+  const db = getAuthDb();
+  return db.prepare("SELECT * FROM users WHERE id = ?").get(id) as User | null;
+}
+
+export function updateUserPasswordHash(userId: number, newHash: string): void {
+  const db = getAuthDb();
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(newHash, userId);
+}

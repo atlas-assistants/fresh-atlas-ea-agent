@@ -37,6 +37,18 @@
             ]
           },
           {
+            "group": "How Your Agent Works",
+            "pages": [
+              "how-it-works/overview",
+              "how-it-works/memory-and-learning",
+              "how-it-works/knowledge-vault",
+              "how-it-works/skills-and-scheduling",
+              "how-it-works/context-and-continuity",
+              "how-it-works/tools-and-integrations",
+              "how-it-works/security-and-trust"
+            ]
+          },
+          {
             "group": "Daily Workflows",
             "pages": [
               "executives/start-of-day",
@@ -53,17 +65,6 @@
               "executives/dashboard-overview",
               "executives/big-three-and-sacred-six",
               "executives/kpis-and-metrics"
-            ]
-          },
-          {
-            "group": "How It Works",
-            "pages": [
-              "how-it-works/memory-and-learning",
-              "how-it-works/knowledge-vault",
-              "how-it-works/skills-and-scheduling",
-              "how-it-works/context-and-continuity",
-              "how-it-works/tools-and-integrations",
-              "how-it-works/security-and-trust"
             ]
           },
           {
@@ -90,6 +91,18 @@
             ]
           },
           {
+            "group": "How Your Agent Works",
+            "pages": [
+              "how-it-works/overview",
+              "how-it-works/memory-and-learning",
+              "how-it-works/knowledge-vault",
+              "how-it-works/skills-and-scheduling",
+              "how-it-works/context-and-continuity",
+              "how-it-works/tools-and-integrations",
+              "how-it-works/security-and-trust"
+            ]
+          },
+          {
             "group": "Working Together",
             "pages": [
               "ea/task-collaboration",
@@ -112,17 +125,6 @@
               "ea/schedule-and-cron",
               "ea/integration-management",
               "ea/permission-tiers"
-            ]
-          },
-          {
-            "group": "How It Works",
-            "pages": [
-              "how-it-works/memory-and-learning",
-              "how-it-works/knowledge-vault",
-              "how-it-works/skills-and-scheduling",
-              "how-it-works/context-and-continuity",
-              "how-it-works/tools-and-integrations",
-              "how-it-works/security-and-trust"
             ]
           },
           {

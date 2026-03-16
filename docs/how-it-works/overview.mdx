@@ -1,0 +1,102 @@
+---
+title: Agent Overview
+description: The three layers that power your AI Executive Assistant
+---
+
+Your AI Executive Assistant is built on three layers that work together — an open-source runtime engine, an operational layer designed specifically for executive support, and a personalized workspace that's uniquely yours.
+
+## The Three Layers
+
+```
+┌─────────────────────────────────────────┐
+│  Your Personalized Workspace            │
+│  Your identity, knowledge, memory,      │
+│  relationships, and preferences         │
+├─────────────────────────────────────────┤
+│  Atlas EA Layer                         │
+│  Skills, workflows, dashboard,          │
+│  task system, and reporting             │
+├─────────────────────────────────────────┤
+│  OpenClaw Runtime                       │
+│  Message gateway, tools, scheduling,    │
+│  memory search, file operations         │
+└─────────────────────────────────────────┘
+```
+
+### Layer 1: OpenClaw Runtime
+
+The foundation. [OpenClaw](https://docs.openclaw.ai) is an open-source AI agent framework that provides the core infrastructure your agent runs on:
+
+- **Message Gateway** — Connects to Slack (or other platforms) so you can chat with your agent naturally
+- **Scheduling Engine** — Runs your agent's automated workflows at the right times, in your timezone
+- **Memory Search** — Indexes your agent's knowledge and memory so it can find relevant context when it needs it
+- **Built-In Tools** — File operations, web search, web browsing, and shell access that your agent uses to get things done
+- **Session Management** — Handles conversations, context windows, and continuity between sessions
+
+Think of OpenClaw as the engine — it's powerful but general-purpose. It doesn't know anything about executive workflows, task management, or meeting prep. That's where the next layer comes in.
+
+### Layer 2: Atlas EA Layer
+
+The operational intelligence. This is what Atlas builds on top of OpenClaw to turn a general-purpose AI agent into an executive assistant:
+
+- **7 Automated Skills** — Start of Day, End of Day, Inbox Triage, Meeting Prep, Meeting Debrief, Weekly Review, and Knowledge Audit. Each is a carefully designed workflow that runs on schedule.
+- **Task Management System** — Projects, tasks, Sacred Six weekly priorities, Big Three strategic goals, activity logging, and the full task lifecycle
+- **Executive Dashboard** — A web-based command center showing your priorities, tasks, meetings, KPIs, and agent activity at a glance
+- **Knowledge Vault Structure** — A structured system for company context, team profiles, meeting history, project plans, and decision logs
+- **Memory Architecture** — A four-layer memory system that compounds learning over time (see [Memory & Learning](/how-it-works/memory-and-learning))
+- **Multi-User Coordination** — Permission tiers and role management so you, your EA, and Atlas support can all work with the agent appropriately
+- **Integration Layer** — Google Calendar, Gmail, Fathom meeting transcripts, and more
+
+This layer is the same across all Atlas clients — it's the playbook, the workflows, and the systems that make the agent useful for executive support specifically.
+
+### Layer 3: Your Personalized Workspace
+
+What makes the agent *yours*. During onboarding, this layer is populated with everything specific to you:
+
+- **Your Identity** — The agent's personality, name, and communication style, configured to match how you work
+- **Your Profile** — Your role, company, work style, decision-making style, communication preferences
+- **Your Goals** — Big Three strategic priorities that anchor daily reports, task recommendations, and weekly reviews
+- **Your Team** — Who does what, reporting lines, working styles — used for meeting prep and people context
+- **Your Company Context** — Mission, products, market position — so the agent speaks your language
+- **Your Workflows** — Custom processes, escalation procedures, and operational preferences
+- **Your Relationships** — People profiles that deepen over time through meeting debriefs and your feedback
+
+This is the layer that grows. On day one, it has what you provided during onboarding. By month three, it has hundreds of meeting debriefs, refined people profiles, recorded decisions, learned preferences, and institutional knowledge that no new hire could build that fast.
+
+## Why Three Layers Matter
+
+This architecture means:
+
+- **Reliability** — The runtime engine is battle-tested open-source software, continuously improved by a community
+- **Best practices** — The Atlas layer encodes proven executive support workflows, refined across clients
+- **Personalization** — Your workspace is uniquely yours. No other client's data touches it, and everything is tailored to how you work
+
+It also means your agent can be updated without disrupting your experience. Improvements to skills, workflows, or the runtime can be rolled out without losing any of your personalized context, memory, or preferences.
+
+## What Happens Each Day
+
+Here's how the three layers work together in a typical morning:
+
+1. **7:00 AM** — The scheduling engine (Layer 1) fires the Start of Day skill
+2. The skill loads your bootstrap context — identity, goals, preferences (Layer 3)
+3. It pulls today's calendar via Google Calendar and checks email via Gmail (Layer 2 integrations)
+4. It searches your knowledge vault for relevant meeting history and people context (Layer 3, searched by Layer 1)
+5. It formats everything into your preferred report style (Layer 3 preferences) using the SOD template (Layer 2 skill logic)
+6. The report is delivered to your Slack DM (Layer 1 message gateway)
+
+The result: a morning briefing that knows your goals, your style, your relationships, and your schedule — delivered before you've had your first coffee.
+
+<CardGroup cols={2}>
+  <Card title="Memory & Learning" icon="brain" href="/how-it-works/memory-and-learning">
+    How your agent remembers and compounds knowledge over time.
+  </Card>
+  <Card title="Skills & Scheduling" icon="clock" href="/how-it-works/skills-and-scheduling">
+    Your agent's automated workflows and how they run.
+  </Card>
+  <Card title="Tools & Integrations" icon="plug" href="/how-it-works/tools-and-integrations">
+    What your agent can access and connect to.
+  </Card>
+  <Card title="Security & Trust" icon="shield" href="/how-it-works/security-and-trust">
+    How your data is protected.
+  </Card>
+</CardGroup>

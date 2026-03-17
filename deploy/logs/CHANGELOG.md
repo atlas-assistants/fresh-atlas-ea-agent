@@ -4,6 +4,24 @@ Changes to the shared EA agent template and deployment scripts that affect all f
 
 ---
 
+## 2026-03-17
+
+### `deploy/deploy-client.sh`
+- **Security fix: bound Docker ports to `127.0.0.1`** — gateway and bridge ports were previously bound to `0.0.0.0`, exposing them to the public internet. Docker's `-p` port publishing bypasses UFW/iptables, so host firewall rules had no effect. Ports are now `127.0.0.1:HOST:CONTAINER` and only reachable via Tailscale or localhost (Caddy reverse proxy). Discoverable by Shodan before this fix.
+- **Added `cap_drop` and `no-new-privileges` to gateway service** — drops NET_RAW and NET_ADMIN capabilities and prevents privilege escalation, matching the hardening already on the CLI service.
+
+### `deploy/DEPLOYMENT-PLAYBOOK.md`
+- **Added Docker/UFW bypass warning** to Phase 2 firewall section — documents that Docker's iptables rules bypass UFW and all port bindings must use `127.0.0.1`.
+- **Added security note to Appendix D (Port Allocation)** — documents localhost-only binding requirement.
+
+### `CLAUDE.md`
+- **Added Docker port binding security note** to Firewall section.
+
+### Existing client deployments patched
+- `silas-kim-zen`, `zion-kim-atlas`, `russel-jesus-nyx` — docker-compose.yml updated and containers restarted with localhost-only port bindings + gateway hardening.
+
+---
+
 ## 2026-03-16
 
 ### `deploy/config-defaults-features.json`

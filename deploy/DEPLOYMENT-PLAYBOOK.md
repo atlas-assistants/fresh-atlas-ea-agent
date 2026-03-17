@@ -286,6 +286,11 @@ sudo ufw allow 443/tcp   # Caddy HTTPS (dashboard access)
 sudo ufw allow in on tailscale0
 sudo ufw enable
 
+# IMPORTANT: Docker's -p port publishing bypasses UFW entirely by inserting
+# its own iptables rules. UFW alone does NOT protect container ports.
+# All Docker port bindings MUST use 127.0.0.1 prefix (e.g., 127.0.0.1:19100:18789)
+# to prevent public exposure. This is enforced in deploy-client.sh.
+
 # Clone Atlas EA agent package
 git clone https://github.com/colin-atlas/atlas-ea-agent.git ~/atlas-ea-agent
 ```
@@ -970,6 +975,8 @@ Support:
 | N | 19100+(N-1)*10 | +1 | +2 |
 
 `deploy-client.sh` auto-assigns ports. Override with `--gateway-port`.
+
+**Security:** All gateway and bridge ports bind to `127.0.0.1` only (not `0.0.0.0`). This prevents public internet exposure since Docker's `-p` flag bypasses UFW. Ports remain accessible via Tailscale and localhost (Caddy reverse proxy).
 
 ---
 

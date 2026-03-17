@@ -221,6 +221,8 @@ import /etc/caddy/clients/*.caddy
 
 Ports open: SSH, 80 (HTTP/Let's Encrypt), 443 (HTTPS/dashboards), tailscale0 interface.
 
+**IMPORTANT:** All Docker container ports (gateway, bridge) MUST bind to `127.0.0.1` to prevent public exposure. Docker's `-p` port publishing bypasses host firewall rules (UFW/iptables). Use `127.0.0.1:HOST_PORT:CONTAINER_PORT` format in docker-compose.yml — never `HOST_PORT:CONTAINER_PORT` alone.
+
 ---
 
 ## Deploy Scripts Reference

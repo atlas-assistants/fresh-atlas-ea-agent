@@ -190,8 +190,13 @@ services:
       - ${CLIENT_WORKSPACE_DIR}:/home/node/.openclaw/workspace
       - ${QMD_PATH:-/home/deploy/.local/lib/qmd-node24}:/opt/qmd:ro
     ports:
-      - "${CLIENT_GATEWAY_PORT:-19100}:18789"
-      - "${CLIENT_BRIDGE_PORT:-19101}:18790"
+      - "127.0.0.1:${CLIENT_GATEWAY_PORT:-19100}:18789"
+      - "127.0.0.1:${CLIENT_BRIDGE_PORT:-19101}:18790"
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
     init: true
     restart: unless-stopped
     command:

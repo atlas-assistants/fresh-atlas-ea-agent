@@ -7,14 +7,15 @@
 ## Task Lifecycle
 
 ```
-Backlog → In Progress → Needs Review → Done
-                ↓
-             Blocked                   Archive
+Backlog → Today → In Progress → Needs Review → Done
+                       ↓
+                    Blocked                   Archive
 ```
 
 | Status | Meaning |
 |--------|---------|
 | **Backlog** | Task exists, not yet started |
+| **Today** | Locked in as a daily priority during SOD — drives dashboard Today's Focus |
 | **In Progress** | Plan aligned, actively being worked on |
 | **Blocked** | Can't proceed — blocker documented in task notes |
 | **Needs Review** | Work complete, awaiting reviewer sign-off with summary |
@@ -132,6 +133,51 @@ When a task is blocked:
 3. Document in task notes: what's blocking, who can unblock, and what's needed
 4. Surface to the executive in the next briefing or proactively if urgent
 5. Check blocked tasks daily — don't let them rot
+
+---
+
+## Today's Focus — SOD Lock-In Workflow
+
+The `today` status is the bridge between the morning SOD lock-in and the dashboard.
+
+### How it works
+1. During the **Start of Day** workflow, the executive's Top 3 and the agent's Top 3 are proposed and reviewed.
+2. Once the executive or EA confirms the SOD, the confirmed Top 3 tasks move to `today`.
+3. Stale `today` items from the previous day that aren't part of today's lock-in get moved back to `backlog` or `in_progress` as appropriate.
+4. Items already marked `done` are skipped — they don't move back to `today`.
+5. If a confirmed priority doesn't exist as a task yet, create it before syncing.
+
+### Why it matters
+- The dashboard's **Today's Focus** widget reads from `status = 'today'`.
+- If the task board isn't updated after SOD, the dashboard shows stale priorities.
+- SOD is not considered complete until the task board reflects the lock-in.
+
+### Rules
+- Only the SOD lock-in workflow should bulk-set tasks to `today`.
+- Moving a task to `in_progress` when actively working on it is fine — it stays visible.
+- At EOD, any `today` items not started can be flagged as carryovers.
+
+---
+
+## Sacred Six — Weekly Priority Workflow
+
+Sacred Six = the **executive's** top 6 priorities for the week. It is NOT a team-wide list.
+
+### How it works
+1. Sacred Six is set during **Weekly Review/Planning** or at the start of the week.
+2. Once confirmed, each item must exist as a task in `db/tasks.db` and be tagged `sacred-six`.
+3. Old `sacred-six` tags from the prior week's completed items are removed first.
+4. Items already completed at lock-in time are tagged but left as `done`.
+
+### Why it matters
+- The dashboard's **Sacred Six** widget reads from the `sacred-six` tag.
+- If the tag isn't applied, the dashboard shows stale or empty data.
+- Sacred Six lock-in is not complete until the task board is updated.
+
+### Accountability
+- The agent and EA track Sacred Six progress and ensure the executive completes them week over week.
+- Daily SODs should reference Sacred Six alignment when proposing the executive's Top 3.
+- Weekly Review should assess: how many of the 6 were completed? What carried over? Why?
 
 ---
 

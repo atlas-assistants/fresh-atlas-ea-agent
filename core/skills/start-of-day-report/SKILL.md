@@ -26,6 +26,10 @@ It is not a recap workflow. Its job is to align today's priorities, ownership, d
 **Skip write when:** If nobody confirms, leave `reports/sod-state.json` in draft/pending state only. Do not write the daily report, task updates, or morning log.
 **Authority:** [EXECUTIVE_FIRST_NAME] can confirm or modify everything. [EA_FIRST_NAME] can confirm operationally on [EXECUTIVE_FIRST_NAME]'s behalf. If [EA_FIRST_NAME] confirms, log it explicitly as "Confirmed by [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf."
 
+## Before You Begin
+
+Read `brain/knowledge/task-management-protocol.md` for the full task operating standard — especially the **Today's Focus** and **Sacred Six** sections. SOD lock-in is responsible for keeping both in sync with the task board.
+
 ## Workflow
 
 ### Step 0: Preflight

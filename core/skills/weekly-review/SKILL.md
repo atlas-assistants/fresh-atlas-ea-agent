@@ -33,6 +33,10 @@ This workflow should run with **full main-session context**. Do **not** use `lig
 **Skip write when:** If nobody confirms, leave `reports/weekly-review-state.json` in draft/pending state only. Do not write the weekly report, Sacred Six updates, MEMORY active focus refresh, dashboard updates, checkpoint, or promotions.
 **Authority:** [EXECUTIVE_FIRST_NAME] can confirm or modify everything. [EA_FIRST_NAME] can confirm operationally on [EXECUTIVE_FIRST_NAME]'s behalf. If [EA_FIRST_NAME] confirms, log it explicitly as "Confirmed by [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf."
 
+## Before You Begin
+
+Read `brain/knowledge/task-management-protocol.md` for the full task operating standard — especially the **Sacred Six** and **Today's Focus** sections. Weekly review is responsible for setting the Sacred Six for the coming week.
+
 ## Workflow
 
 ### Step 0: Preflight

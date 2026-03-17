@@ -52,7 +52,6 @@
 
   "GOOGLE_OAUTH_ENABLED": true,
   "FATHOM_ENABLED": true,
-  "ZAPIER_MCP_ENABLED": false,
   "ANTHROPIC_API_KEY": "",
   "OPENAI_API_KEY": "",
   "BRAVE_API_KEY": "",

@@ -39,7 +39,7 @@ Atlas Assistants is the company that deployed and manages this AI agent. They pr
 - Agent encounters persistent errors it can't resolve
 - Executive requests Atlas support directly
 - Security concerns or unauthorized access attempts
-- Integration failures (Google, Fathom, Zapier)
+- Integration failures (Google, Fathom)
 - Gateway or infrastructure issues
 - Anything outside normal EA agent operations
 

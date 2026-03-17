@@ -43,14 +43,15 @@ Your agent reads your calendar to power several workflows:
 Calendar access is **read-only**. Your agent can see your schedule but cannot create, modify, or delete calendar events.
 </Note>
 
-### Gmail (Read-Only)
-Your agent reads your inbox to power the Inbox Triage skill:
+### Gmail (Read + Label Management)
+Your agent reads your inbox and manages labels to power the Inbox Triage skill:
 - Categorizes emails into priority labels (Needs Attention, FYI, Low Priority, etc.)
+- Automatically applies Gmail labels based on classification
 - Flags urgent items for your Start of Day report
 - Identifies emails requiring your response
 
 <Note>
-Gmail access is **read-only**. Your agent reads and categorizes but never sends, deletes, or modifies emails. Labeling is handled through a separate integration (Zapier).
+Gmail access is **read + labels only**. Your agent reads, categorizes, and applies labels but never sends, deletes, or drafts emails. All labeling is done directly via the Google API — no third-party integrations required.
 </Note>
 
 ### Fathom (Meeting Transcripts)
@@ -58,9 +59,6 @@ If you use Fathom to record meetings, your agent automatically processes new tra
 - Generates structured debriefs (summary, decisions, action items, people insights)
 - Creates follow-up tasks from action items
 - Stores debrief in the knowledge vault for future meeting prep
-
-### Zapier
-Powers the email labeling workflow — when Inbox Triage categorizes an email, Zapier applies the corresponding Gmail label. This keeps the categorization visible in your actual inbox.
 
 ### Knowledge Base (Mintlify)
 Your agent can search the Atlas knowledge base documentation (the site you're reading now) to answer questions about how it works, what it can do, and how to use specific features.
@@ -71,7 +69,7 @@ Being clear about limitations builds trust:
 
 | It Can't | Why |
 |----------|-----|
-| Send emails on your behalf | Gmail access is read-only by design |
+| Send emails on your behalf | Gmail access is read + labels only by design |
 | Create or modify calendar events | Calendar access is read-only |
 | Make phone calls or send texts | No telephony integration |
 | Access your computer or screen | Runs in its own isolated environment |

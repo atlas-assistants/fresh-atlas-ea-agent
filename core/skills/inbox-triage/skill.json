@@ -1,7 +1,7 @@
 {
   "id": "inbox-triage",
   "name": "Inbox Triage",
-  "description": "Scan inbox, classify emails into label system, auto-apply labels via Zapier MCP",
+  "description": "Scan inbox, classify emails into label system, auto-apply labels via Google API",
   "category": "core",
   "session": "isolated",
   "payload_kind": "agentTurn",
@@ -29,7 +29,7 @@
   },
   "model_tier": "standard",
   "timeout_seconds": 180,
-  "integrations": ["google-gmail", "zapier-mcp"],
+  "integrations": ["google-gmail"],
   "client_facing": true,
   "enabled_by_default": true,
   "intake_flag": "SKILL_INBOX_TRIAGE",

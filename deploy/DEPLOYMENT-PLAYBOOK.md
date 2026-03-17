@@ -608,10 +608,9 @@ sg docker -c "docker compose restart openclaw-gateway"
 
 > With v2 architecture, meeting debriefs write to `brain/meetings/debriefs/` as markdown files (indexed by QMD) and people insights to `memory/people/`. No meetings.db needed.
 
-### Zapier MCP (Optional — Inbox Triage Auto-Labeling)
+### Gmail Label Management (Inbox Triage)
 
-1. Help client set up Zapier MCP server with Gmail label actions
-2. Configure via agent
+Gmail label management is handled directly via Google API (gmail.modify scope). No separate Zapier integration needed — labels are applied by `scripts/google-api.sh` using the same OAuth token as read access. Ensure the client granted `gmail.modify` scope during intake (or re-auth via `scripts/google-reauth.sh`).
 
 ---
 

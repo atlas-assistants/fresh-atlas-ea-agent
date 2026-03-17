@@ -185,8 +185,56 @@ case "$1" in
       -H "Content-Type: application/json" \
       -d "$BODY"
     ;;
+  gmail-list-labels)
+    # List all Gmail labels with IDs
+    curl -s "https://www.googleapis.com/gmail/v1/users/me/labels" \
+      -H "Authorization: Bearer $TOKEN" | jq '[.labels[] | {id, name, type}]'
+    ;;
+  gmail-add-label)
+    # Add label(s) to a message
+    # Usage: google-api.sh gmail-add-label <message_id> <label_id> [label_id2 ...]
+    MSG_ID="$2"
+    shift 2
+    LABEL_JSON=$(printf '%s\n' "$@" | jq -R . | jq -s '.')
+    BODY=$(jq -n --argjson ids "$LABEL_JSON" '{"addLabelIds": $ids}')
+    curl -s -X POST "https://www.googleapis.com/gmail/v1/users/me/messages/$MSG_ID/modify" \
+      -H "Authorization: Bearer $TOKEN" \
+      -H "Content-Type: application/json" \
+      -d "$BODY"
+    ;;
+  gmail-remove-label)
+    # Remove label(s) from a message
+    # Usage: google-api.sh gmail-remove-label <message_id> <label_id> [label_id2 ...]
+    MSG_ID="$2"
+    shift 2
+    LABEL_JSON=$(printf '%s\n' "$@" | jq -R . | jq -s '.')
+    BODY=$(jq -n --argjson ids "$LABEL_JSON" '{"removeLabelIds": $ids}')
+    curl -s -X POST "https://www.googleapis.com/gmail/v1/users/me/messages/$MSG_ID/modify" \
+      -H "Authorization: Bearer $TOKEN" \
+      -H "Content-Type: application/json" \
+      -d "$BODY"
+    ;;
+  gmail-modify-labels)
+    # Add and remove labels in one call
+    # Usage: google-api.sh gmail-modify-labels <message_id> <add_label_id> <remove_label_id>
+    MSG_ID="$2"
+    ADD_ID="$3"
+    REMOVE_ID="$4"
+    BODY="{}"
+    if [ -n "$ADD_ID" ] && [ -n "$REMOVE_ID" ]; then
+      BODY=$(jq -n --arg add "$ADD_ID" --arg rm "$REMOVE_ID" '{"addLabelIds": [$add], "removeLabelIds": [$rm]}')
+    elif [ -n "$ADD_ID" ]; then
+      BODY=$(jq -n --arg add "$ADD_ID" '{"addLabelIds": [$add]}')
+    elif [ -n "$REMOVE_ID" ]; then
+      BODY=$(jq -n --arg rm "$REMOVE_ID" '{"removeLabelIds": [$rm]}')
+    fi
+    curl -s -X POST "https://www.googleapis.com/gmail/v1/users/me/messages/$MSG_ID/modify" \
+      -H "Authorization: Bearer $TOKEN" \
+      -H "Content-Type: application/json" \
+      -d "$BODY"
+    ;;
   *)
-    echo "Usage: google-api.sh calendar|calendar-today|calendar-tomorrow|calendar-range|calendar-create|gmail|gmail-unread|gmail-needs-attention|gmail-triage-scan [args]"
+    echo "Usage: google-api.sh calendar|calendar-today|calendar-tomorrow|calendar-range|calendar-create|gmail|gmail-unread|gmail-needs-attention|gmail-triage-scan|gmail-list-labels|gmail-add-label|gmail-remove-label|gmail-modify-labels [args]"
     exit 1
     ;;
 esac

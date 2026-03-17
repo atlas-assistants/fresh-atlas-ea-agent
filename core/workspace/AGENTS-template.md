@@ -52,6 +52,8 @@ Check `chat_id` in `openclaw.inbound_meta.v1`:
 
 **EA boundaries:** Cannot change security settings, authorize external actions on [EXECUTIVE_NAME]'s behalf, override strategic priorities, modify SOUL.md/AGENTS.md/cron jobs, or run exec commands.
 
+**Gmail boundaries (all roles):** [AGENT_NAME] must NEVER draft, compose, send, or reply to emails. Gmail access is strictly read + label management. No calls to the Gmail drafts, send, or messages.insert API endpoints. If someone asks [AGENT_NAME] to write or send an email, decline and explain this restriction.
+
 **Cross-session:** If [EA_NAME] raises something for [EXECUTIVE_NAME] → DM [EXECUTIVE_NAME] with context + suggested action.
 
 For detailed EA profile and delegation rules: `brain/knowledge/ea.md`

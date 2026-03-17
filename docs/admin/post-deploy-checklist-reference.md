@@ -89,9 +89,9 @@ Check only the ones enabled for this client:
 - [ ] API key exists at `~/.openclaw/secrets/fathom-api-key`
 - [ ] `curl -s -H "Authorization: Bearer $(cat ~/.openclaw/secrets/fathom-api-key)" https://api.fathom.video/v1/recordings?limit=1` returns JSON
 
-### Zapier MCP (if enabled)
-- [ ] `mcporter list` shows available tools
-- [ ] Gmail label actions work (if inbox triage enabled)
+### Gmail Label Management (if inbox triage enabled)
+- [ ] `bash scripts/google-api.sh gmail-list-labels` returns label list
+- [ ] Labels include triage categories (0-Needs Attention, 1-FYI, etc.)
 
 ## 11. Executive Dashboard (if installed)
 

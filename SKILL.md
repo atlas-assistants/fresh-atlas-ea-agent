@@ -20,7 +20,7 @@ This agent is deployed by Atlas Assistants using a structured pipeline:
 1. **Client fills out intake form** → generates `intake-values.json`
 2. **Atlas Ops runs `install-a.sh`** → installs template workspace files, skills, scripts, databases
 3. **Atlas Ops runs `generate-config.sh intake-values.json`** → replaces template tokens with client data, generates cron config and dashboard state
-4. **Integrations configured** → Google OAuth, channel adapter, optional Fathom/Zapier
+4. **Integrations configured** → Google OAuth (gmail.modify for labels), channel adapter, optional Fathom
 5. **Cron jobs registered** → `register-crons.sh` runs automatically inside the container
 6. **Smoke test + handoff** → validate everything works, train client + EA
 

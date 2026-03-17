@@ -49,7 +49,7 @@
 - **Model Tier:** Standard
 - **Schedule:** AM (default 8am) + PM (default 1pm), weekdays
 - **Delivers to:** None (feeds into SOD/EOD)
-- **Integrations:** Google Gmail, Zapier MCP (for auto-labeling)
+- **Integrations:** Google Gmail (gmail.modify scope for read + label management)
 - **Files:** `skills/inbox-triage/SKILL.md`
 - **Note:** Runs with stripped bootstrap context; SKILL.md is self-contained
 
@@ -116,15 +116,15 @@
 
 ## Integration Matrix
 
-| Skill | Google Calendar | Google Gmail | Fathom | Zapier MCP |
-|-------|:-:|:-:|:-:|:-:|
-| Start of Day Report | Required | Required | -- | -- |
-| End of Day Report | Required | -- | -- | -- |
-| Weekly Review | Required | -- | -- | -- |
-| Inbox Triage | -- | Required | -- | Optional |
-| Meeting Prep | Required | -- | -- | -- |
-| Meeting Debrief | -- | -- | Required | -- |
-| Knowledge Audit | -- | -- | -- | -- |
+| Skill | Google Calendar | Google Gmail | Fathom |
+|-------|:-:|:-:|:-:|
+| Start of Day Report | Required | Required | -- |
+| End of Day Report | Required | -- | -- |
+| Weekly Review | Required | -- | -- |
+| Inbox Triage | -- | Required (gmail.modify) | -- |
+| Meeting Prep | Required | -- | -- |
+| Meeting Debrief | -- | -- | Required |
+| Knowledge Audit | -- | -- | -- |
 
 **Minimum viable setup:** Google Calendar + Gmail → enables 5 of 7 client-facing skills
 **Full setup:** All integrations → enables all 7 client-facing skills

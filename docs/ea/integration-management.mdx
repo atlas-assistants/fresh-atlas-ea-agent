@@ -9,10 +9,9 @@ Your agent connects to external services to power its workflows.
 
 | Integration | Used By | Access Level |
 |-------------|---------|-------------|
-| Google Calendar | SOD, EOD, Meeting Prep | Read-only |
-| Gmail | Inbox Triage, SOD | Read-only |
+| Google Calendar | SOD, EOD, Meeting Prep | Read (+ write if granted) |
+| Gmail | Inbox Triage, SOD | Read + label management (gmail.modify) |
 | Fathom | Meeting Debrief | Read-only |
-| Zapier (optional) | Inbox Triage | Email labeling |
 
 ## Google OAuth
 
@@ -21,6 +20,7 @@ Calendar and Gmail access is managed through Google OAuth2. The token auto-refre
 **Signs of a token issue:**
 - Morning briefing missing calendar data
 - Inbox triage reports "no new emails" unexpectedly
+- Inbox triage reports "Gmail modify access unavailable — labels not applied"
 
 **To fix:** Contact Atlas support to reauthorize the Google connection.
 
@@ -29,7 +29,3 @@ Calendar and Gmail access is managed through Google OAuth2. The token auto-refre
 Meeting debriefs require a Fathom subscription. The agent polls for new transcripts every 15 minutes during business hours.
 
 **To enable:** Provide your Fathom API credentials during onboarding or contact Atlas support.
-
-## Zapier (Optional)
-
-Zapier can automatically apply Gmail labels based on the agent's triage categories. This is optional — the agent works without it.

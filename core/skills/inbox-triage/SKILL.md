@@ -1,6 +1,6 @@
 ---
 name: inbox-triage
-description: "Scan [EXECUTIVE_FIRST_NAME]'s inbox, classify emails into the label system, auto-apply labels via Zapier MCP, and log results for Morning Briefing and EOD Report to reference."
+description: "Scan [EXECUTIVE_FIRST_NAME]'s inbox, classify emails into the label system, auto-apply labels via Google API, and log results for Morning Briefing and EOD Report to reference."
 ---
 
 # Inbox Triage
@@ -11,7 +11,7 @@ description: "Scan [EXECUTIVE_FIRST_NAME]'s inbox, classify emails into the labe
 |--------|--------|------|
 | **Primary:** Triage log | `inbox-triage/YYYY-MM-DD-[am|pm].md` | Every run |
 | **Secondary:** Pattern capture | `memory/patterns.md` (append) | Only when 2+ runs show same pattern |
-| **External:** Label application | Gmail labels via Zapier MCP | High/Medium confidence emails |
+| **External:** Label application | Gmail labels via Google API | High/Medium confidence emails |
 
 **Naming:** Log file: `YYYY-MM-DD-[am|pm].md`. Pattern entry: `## [YYYY-MM-DD] Email pattern: {description}`.
 **Skip write when:** Inbox clean and 0-Needs-Attention empty — write one line log only. No pattern entry.
@@ -31,8 +31,10 @@ Automated triage of [EXECUTIVE_FIRST_NAME]'s Gmail inbox. Runs twice daily. Clas
 
 ## Setup
 
-- **Read emails:** `scripts/google-api.sh gmail-triage-scan` (gmail.readonly)
-- **Apply labels:** `mcporter call zapier.gmail_add_label_to_email` / `gmail_remove_label_from_email`
+- **Read emails:** `scripts/google-api.sh gmail-triage-scan` (gmail.modify)
+- **Add label:** `scripts/google-api.sh gmail-add-label <message_id> <label_id>`
+- **Remove label:** `scripts/google-api.sh gmail-remove-label <message_id> <label_id>`
+- **Add + remove in one call:** `scripts/google-api.sh gmail-modify-labels <message_id> <add_label_id> <remove_label_id>`
 - **Label rules:** `skills/inbox-triage/references/triage-rules.md`
 - **Output log:** `inbox-triage/YYYY-MM-DD-[am|pm].md`
 
@@ -98,22 +100,27 @@ For existing `0-Needs Attention` re-evaluation:
 - Still needs [EXECUTIVE_FIRST_NAME] -> keep, no label change
 - No longer needs [EXECUTIVE_FIRST_NAME] -> reassign to most fitting label
 
-### Step 3: Apply labels via Zapier MCP
+### Step 3: Apply labels via Google API
 
 **Auto-apply High and Medium confidence classifications.**
 **Low confidence -> assign `3-Delegated` regardless of original classification.**
 
 For each email to label:
 ```bash
-mcporter call zapier.gmail_add_label_to_email \
-  --args "{\"instructions\": \"Add label [LABEL_NAME] to this email\", \"message_id\": \"[MESSAGE_ID]\", \"new_label_ids\": [\"[LABEL_NAME]\"]}"
+bash scripts/google-api.sh gmail-add-label [MESSAGE_ID] [LABEL_ID]
 ```
 
 For `0-Needs Attention` removals (re-evaluated as no longer needed):
 ```bash
-mcporter call zapier.gmail_remove_label_from_email \
-  --args "{\"instructions\": \"Remove 0-Needs Attention label from this email\", \"message_id\": \"[MESSAGE_ID]\", \"label_ids\": [\"0-Needs Attention\"]}"
+bash scripts/google-api.sh gmail-remove-label [MESSAGE_ID] Label_3291938398857867514
 ```
+
+For re-evaluated emails that need a new label AND `0-Needs Attention` removed:
+```bash
+bash scripts/google-api.sh gmail-modify-labels [MESSAGE_ID] [NEW_LABEL_ID] Label_3291938398857867514
+```
+
+**Use the label IDs from `references/triage-rules.md`**, not label names.
 
 Process one at a time. Track successes and failures.
 
@@ -166,21 +173,7 @@ After writing the log, check for patterns worth capturing in `memory/patterns.md
 
 ## Error Handling
 
-- **Zapier unavailable:** Log "Zapier MCP unavailable — labels not applied" in errors section. Still write the classification log (useful for Morning Briefing/EOD even without applied labels).
+- **Google API error (403/401):** Log "Gmail modify access unavailable — labels not applied" in errors section. Still write the classification log (useful for Morning Briefing/EOD even without applied labels). May indicate token needs re-auth — see `scripts/google-reauth.sh`.
 - **Label application fails:** Note failure, continue with remaining emails. List in Errors section.
 - **0 emails found:** Write log: "Inbox clean — nothing to triage."
 - **Large volume (30+):** Process all, but note volume in summary.
-
----
-
-## mcporter config
-
-mcporter is configured with the `zapier` server. Verify it's available:
-```bash
-mcporter list zapier 2>&1 | grep gmail_add_label
-```
-
-If not available, skip label application and note in log.
-
-## References
-- `references/triage-rules.md`

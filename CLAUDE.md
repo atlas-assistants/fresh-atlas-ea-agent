@@ -379,7 +379,7 @@ Each skill has a `SKILL.md` (behavior) + `skill.json` (schedule, delivery, sessi
 | `start-of-day-report` | Main | No | Weekday 7am | Google Calendar, Gmail |
 | `end-of-day-report` | Main | No | Mon-Thu 4pm | Google Calendar |
 | `weekly-review` | Main | No | Friday 4pm | Google Calendar |
-| `inbox-triage` | Isolated | **Yes** | 8am + 1pm weekdays | Gmail, Zapier MCP |
+| `inbox-triage` | Isolated | **Yes** | 8am + 1pm weekdays | Gmail (gmail.modify) |
 | `meeting-prep` | Main | No | 3pm weekdays | Google Calendar |
 | `meeting-debrief` | Main | No | Every 15min, 7am-6pm | Fathom |
 | `knowledge-audit` | Main | No | Friday 5pm | None (audits workspace) |

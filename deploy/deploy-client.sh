@@ -384,6 +384,61 @@ docker run --rm \
 echo "  ✓ Permissions synced"
 
 # ══════════════════════════════════════
+# Phase 5b: Write Google OAuth Credentials
+# ══════════════════════════════════════
+# google-api.sh inside the container reads from ~/.openclaw/secrets/
+# Two files needed:
+#   google-credentials.json — Atlas GCP OAuth client (same for all clients)
+#   google-tokens.json      — Client's refresh token from intake OAuth flow
+#
+# Atlas GCP credentials come from env vars (set on the deploy host):
+#   ATLAS_GOOGLE_CLIENT_ID, ATLAS_GOOGLE_CLIENT_SECRET
+# Client tokens come from intake-values.json:
+#   GOOGLE_REFRESH_TOKEN, GOOGLE_OAUTH_EMAIL, GOOGLE_OAUTH_SCOPES
+
+GOOGLE_REFRESH_TOKEN=$(jq -r '.GOOGLE_REFRESH_TOKEN // ""' "$INTAKE_FILE")
+
+if [ -n "$GOOGLE_REFRESH_TOKEN" ]; then
+    echo "▸ Phase 5b: Writing Google OAuth credentials..."
+
+    SECRETS_DIR="$CONFIG_DIR/secrets"
+    mkdir -p "$SECRETS_DIR"
+
+    # Atlas GCP client credentials (env vars on deploy host)
+    if [ -z "${ATLAS_GOOGLE_CLIENT_ID:-}" ] || [ -z "${ATLAS_GOOGLE_CLIENT_SECRET:-}" ]; then
+        echo "  ⚠ ATLAS_GOOGLE_CLIENT_ID and/or ATLAS_GOOGLE_CLIENT_SECRET not set"
+        echo "    Google API will not work until these are provided."
+        echo "    Set them and re-run, or manually create $SECRETS_DIR/google-credentials.json"
+    else
+        jq -n \
+            --arg cid "$ATLAS_GOOGLE_CLIENT_ID" \
+            --arg csec "$ATLAS_GOOGLE_CLIENT_SECRET" \
+            '{ installed: { client_id: $cid, client_secret: $csec } }' \
+            > "$SECRETS_DIR/google-credentials.json"
+        echo "  ✓ google-credentials.json written (Atlas GCP client)"
+    fi
+
+    # Client's refresh token (from intake OAuth flow)
+    GOOGLE_OAUTH_EMAIL=$(jq -r '.GOOGLE_OAUTH_EMAIL // ""' "$INTAKE_FILE")
+    GOOGLE_OAUTH_SCOPES=$(jq -c '.GOOGLE_OAUTH_SCOPES // []' "$INTAKE_FILE")
+
+    jq -n \
+        --arg rt "$GOOGLE_REFRESH_TOKEN" \
+        --arg email "$GOOGLE_OAUTH_EMAIL" \
+        --argjson scopes "$GOOGLE_OAUTH_SCOPES" \
+        '{ refresh_token: $rt, access_token: "", email: $email, scopes: $scopes }' \
+        > "$SECRETS_DIR/google-tokens.json"
+    echo "  ✓ google-tokens.json written (client refresh token)"
+    echo "  ✓ Google account: $GOOGLE_OAUTH_EMAIL"
+    echo "  ✓ Scopes: $(echo "$GOOGLE_OAUTH_SCOPES" | jq -r 'map(split("/")[-1]) | join(", ")')"
+else
+    echo "▸ Phase 5b: Google OAuth — skipped (no GOOGLE_REFRESH_TOKEN in intake)"
+    echo "  · Google Calendar/Gmail integrations will not be available"
+    echo "  · To add later: run the intake OAuth flow, then manually create"
+    echo "    $CONFIG_DIR/secrets/google-{credentials,tokens}.json"
+fi
+
+# ══════════════════════════════════════
 # Phase 6: Start container
 # ══════════════════════════════════════
 echo "▸ Phase 6: Starting container..."

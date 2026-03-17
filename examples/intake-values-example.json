@@ -51,6 +51,13 @@
   "INTEGRATIONS_USED": ["google-workspace", "fathom", "slack"],
 
   "GOOGLE_OAUTH_ENABLED": true,
+  "GOOGLE_REFRESH_TOKEN": "1//0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "GOOGLE_OAUTH_EMAIL": "john@acmecorp.com",
+  "GOOGLE_OAUTH_SCOPES": [
+    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/calendar.events",
+    "https://www.googleapis.com/auth/gmail.modify"
+  ],
   "FATHOM_ENABLED": true,
   "ANTHROPIC_API_KEY": "",
   "OPENAI_API_KEY": "",

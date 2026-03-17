@@ -588,16 +588,31 @@ sg docker -c "docker compose restart openclaw-gateway"
 
 ### Google Calendar + Gmail (Required)
 
-1. Create Google Cloud project (or use client's existing one)
-2. Enable Calendar API + Gmail API
-3. Create OAuth2 credentials (desktop app type)
-4. Run OAuth flow — **requires client to click "Allow"** (screen share or send URL)
-5. Store tokens in workspace secrets directory
+Google OAuth is handled automatically during deployment:
+
+1. **During intake:** Client connects their Google account via the intake form's OAuth flow. They choose which permissions to grant (calendar read/write, gmail read/labels/send). The refresh token is stored in Supabase.
+2. **During deploy:** `deploy-client.sh` Phase 5b reads `GOOGLE_REFRESH_TOKEN` from the exported intake JSON and writes credential files to the container's `~/.openclaw/secrets/` directory.
+3. **Scope awareness:** If the client didn't grant `gmail.modify`, `generate-config.sh` automatically disables `inbox-triage` (which requires label management).
+
+**Prerequisites (deploy host env vars):**
+```bash
+export ATLAS_GOOGLE_CLIENT_ID="your-atlas-gcp-client-id.apps.googleusercontent.com"
+export ATLAS_GOOGLE_CLIENT_SECRET="your-atlas-gcp-client-secret"
+```
 
 **Verify:**
 ```bash
 # Via TUI or DM: "What's on my calendar today?"
 # Via TUI or DM: "Check my inbox"
+```
+
+**If client didn't complete OAuth during intake:**
+```bash
+# Manually create secrets inside container:
+# 1. Run intake OAuth flow separately, get refresh token
+# 2. Write files:
+#    ~/.openclaw/secrets/google-credentials.json  (Atlas GCP client_id + client_secret)
+#    ~/.openclaw/secrets/google-tokens.json        (client's refresh_token)
 ```
 
 ### Fathom (Optional — Meeting Debriefs)

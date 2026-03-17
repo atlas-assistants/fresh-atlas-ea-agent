@@ -40,6 +40,7 @@ sg docker -c "bash deploy/deploy-client.sh path/to/intake-values.json"
 | 3 | Pull image, `openclaw setup`, merge config defaults (security + features), patch gateway | Yes |
 | 4 | Overlay template (`install-a.sh --force`) — identity, skills, brain/, memory/, cron-manifest, DBs, dashboard | Yes |
 | 5 | Personalize (`generate-config.sh`) — 32+ token replacements, `register-crons.sh`, dashboard state | Yes |
+| 5b | Write Google OAuth credentials to container secrets (if present in intake) | Yes |
 | 6 | Start container + health check (up to 60s) | Yes |
 | 7 | Model configuration (API key) | Interactive (manual if no TTY) |
 | 8 | Cron registration (`register-crons.sh` inside container) | Yes |
@@ -271,6 +272,12 @@ Makes dashboard accessible. Takes `<agent-name> [workspace-path] [port]`. 4 phas
 **Optional keys from intake:**
 - `BRAVE_API_KEY` → `tools.web.search.apiKey`
 - `OPENAI_API_KEY` → `agents.defaults.memorySearch.embedding`
+
+**Google OAuth (Phase 5b):**
+- Reads `GOOGLE_REFRESH_TOKEN`, `GOOGLE_OAUTH_EMAIL`, `GOOGLE_OAUTH_SCOPES` from intake JSON
+- Writes `google-credentials.json` + `google-tokens.json` to `~/.openclaw/secrets/` inside container
+- **Deploy host env vars required:** `ATLAS_GOOGLE_CLIENT_ID`, `ATLAS_GOOGLE_CLIENT_SECRET`
+- Scope-aware: auto-disables `inbox-triage` if `gmail.modify` not in granted scopes
 
 ---
 

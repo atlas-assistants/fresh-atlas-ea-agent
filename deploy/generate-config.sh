@@ -230,6 +230,25 @@ AGENT_NAME_VAL=$(jq -r '.AGENT_NAME // "Agent"' "$INTAKE_FILE")
 # Atlas monitoring channel (optional — for atlas-health-check and security-maintenance skills)
 ATLAS_SLACK_CH=$(jq -r '.ATLAS_SLACK_CHANNEL_ID // ""' "$INTAKE_FILE")
 
+# Google OAuth scope awareness: auto-disable skills that require ungranted scopes
+# inbox-triage requires gmail.modify — if scopes are present but gmail.modify isn't, disable it
+GOOGLE_SCOPES=$(jq -c '.GOOGLE_OAUTH_SCOPES // []' "$INTAKE_FILE")
+HAS_GMAIL_MODIFY=$(echo "$GOOGLE_SCOPES" | jq 'map(select(test("gmail.modify"))) | length > 0')
+SKILL_INBOX_FROM_INTAKE=$(jq -r '.SKILL_INBOX_TRIAGE // ""' "$INTAKE_FILE")
+
+if [ "$GOOGLE_SCOPES" != "[]" ] && [ "$HAS_GMAIL_MODIFY" = "false" ]; then
+    # Client connected Google but didn't grant gmail.modify — force-disable inbox-triage
+    if [ "$SKILL_INBOX_FROM_INTAKE" != "false" ]; then
+        echo "  ⚠ gmail.modify scope not granted — inbox-triage will be disabled"
+        echo "    (inbox-triage requires label management permissions)"
+    fi
+    # Create a temp intake override file with SKILL_INBOX_TRIAGE=false
+    INTAKE_FILE_ORIG="$INTAKE_FILE"
+    INTAKE_FILE="$(mktemp)"
+    jq '.SKILL_INBOX_TRIAGE = false' "$INTAKE_FILE_ORIG" > "$INTAKE_FILE"
+    INTAKE_TEMP_OVERRIDE=true
+fi
+
 # Delivery target: always the executive's 1:1 DM by default.
 # Group DM delivery (exec + EA + agent) is configured manually post-deploy
 # if the client has an EA and wants a shared channel.
@@ -684,3 +703,8 @@ echo "  • .env.local — Dashboard theme config"
 echo ""
 echo "Next: Run register-crons.sh inside the OpenClaw container to register jobs."
 echo ""
+
+# Clean up temp intake override file if created (scope-awareness)
+if [ "${INTAKE_TEMP_OVERRIDE:-false}" = "true" ] && [ -f "$INTAKE_FILE" ]; then
+    rm -f "$INTAKE_FILE"
+fi

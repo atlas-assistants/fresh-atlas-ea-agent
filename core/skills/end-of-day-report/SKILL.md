@@ -1,14 +1,26 @@
 ---
 name: end-of-day-report
+<!-- IF_EA -->
 description: "Daily closeout / end-of-day lock-in for [EXECUTIVE_FIRST_NAME], [EA_FIRST_NAME], and [AGENT_NAME]. Use when running the weekday EOD / wrap-up workflow. Produces a draft closeout, handles review in the group DM, and writes durable updates only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms."
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+description: "Daily closeout / end-of-day lock-in for [EXECUTIVE_FIRST_NAME] and [AGENT_NAME]. Use when running the weekday EOD / wrap-up workflow. Produces a draft closeout, handles review in DM, and writes durable updates only after [EXECUTIVE_FIRST_NAME] confirms."
+<!-- END_IF_NO_EA -->
 ---
 
 # End of Day Report
 
+<!-- IF_EA -->
 EOD is a **daily closeout / end-of-day lock-in workflow** for the operating triangle:
 - [EXECUTIVE_FIRST_NAME]
 - [EA_FIRST_NAME]
 - [AGENT_NAME]
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+EOD is a **daily closeout / end-of-day lock-in workflow** for:
+- [EXECUTIVE_FIRST_NAME]
+- [AGENT_NAME]
+<!-- END_IF_NO_EA -->
 
 It is not just a report. Its job is to close the day cleanly, decide carryforwards, capture learnings, and prepare tomorrow's provisional starting state.
 
@@ -17,15 +29,32 @@ It is not just a report. Its job is to close the day cleanly, decide carryforwar
 | Output | Target | When |
 |--------|--------|------|
 | **Primary:** Workflow state | `reports/eod-state.json` | On draft creation, revisions, Friday handoff, and confirmation |
+<!-- IF_EA -->
 | **Primary:** Finalized EOD report | `brain/reports/daily/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
 | **Primary:** Task board updates | `db/tasks.db` via `./tasks` | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
 | **Secondary:** EOD checkpoint | `memory/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms |
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+| **Primary:** Finalized EOD report | `brain/reports/daily/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] confirms |
+| **Primary:** Task board updates | `db/tasks.db` via `./tasks` | Only after [EXECUTIVE_FIRST_NAME] confirms |
+| **Secondary:** EOD checkpoint | `memory/YYYY-MM-DD.md` (append) | Only after [EXECUTIVE_FIRST_NAME] confirms |
+<!-- END_IF_NO_EA -->
 | **Secondary:** Topic file promotions | `memory/decisions.md`, `memory/patterns.md`, `memory/corrections.md`, `memory/people/*.md`, `brain/projects/*/state.md` | Only after confirmation, if learnings warrant promotion |
+<!-- IF_EA -->
 | **Delivery:** Draft + revisions + lock-in confirmation | Group DM | During review workflow |
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+| **Delivery:** Draft + revisions + lock-in confirmation | DM | During review workflow |
+<!-- END_IF_NO_EA -->
 
 **Naming:** Report section: `## Daily Closeout — [HH:MM [CLIENT_TZ_ABBREV]]`. Checkpoint: `## EOD Checkpoint [HH:MM UTC]`.
 **Skip write when:** If nobody confirms, leave `reports/eod-state.json` in draft/pending state only. Do not write the daily report, task updates, checkpoint, or topic-file promotions.
+<!-- IF_EA -->
 **Authority:** [EXECUTIVE_FIRST_NAME] can confirm or modify everything. [EA_FIRST_NAME] can confirm operationally on [EXECUTIVE_FIRST_NAME]'s behalf. If [EA_FIRST_NAME] confirms, log it explicitly as "Confirmed by [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf."
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+**Authority:** [EXECUTIVE_FIRST_NAME] can confirm or modify everything.
+<!-- END_IF_NO_EA -->
 
 ## Workflow
 
@@ -93,12 +122,19 @@ Use `references/report-template.md`.
 The draft must include:
 - day verdict
 - [EXECUTIVE_FIRST_NAME] closeout
+<!-- IF_EA -->
 - [EA_FIRST_NAME] closeout
+<!-- END_IF_EA -->
 - [AGENT_NAME] closeout
 - Sacred Six / strategic progress
 - carryforwards
 - inbox / unresolved flags
+<!-- IF_EA -->
 - tomorrow's provisional plan for [EXECUTIVE_FIRST_NAME], [EA_FIRST_NAME], and [AGENT_NAME]
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+- tomorrow's provisional plan for [EXECUTIVE_FIRST_NAME] and [AGENT_NAME]
+<!-- END_IF_NO_EA -->
 - learnings to capture
 
 Update `reports/eod-state.json` with:
@@ -110,19 +146,33 @@ Update `reports/eod-state.json` with:
 - carryforwards
 - tomorrow provisional plan
 - learnings to capture
+<!-- IF_EA -->
 - `pending_confirmation_from: "either"`
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+- `pending_confirmation_from: "[EXECUTIVE_FIRST_NAME]"`
+<!-- END_IF_NO_EA -->
 
+<!-- IF_EA -->
 Post the draft to the group DM and end with:
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+Post the draft to the DM and end with:
+<!-- END_IF_NO_EA -->
 **"Anything to adjust before I lock the day?"**
 
 ### Step 3: Handle Review
 
 This workflow is collaborative.
 
+<!-- IF_EA -->
 - If [EA_FIRST_NAME] responds with changes, revise the closeout, update `reports/eod-state.json`, and post an updated draft.
+<!-- END_IF_EA -->
 - If [EXECUTIVE_FIRST_NAME] responds with changes, revise the closeout, update `reports/eod-state.json`, and post an updated draft.
 - If either asks clarifying questions, answer and continue.
+<!-- IF_EA -->
 - If [EA_FIRST_NAME] confirms, treat it as operational confirmation on [EXECUTIVE_FIRST_NAME]'s behalf unless the closeout implies a strategic reprioritization that should visibly go back to [EXECUTIVE_FIRST_NAME].
+<!-- END_IF_EA -->
 
 Use state transitions:
 - first draft -> `draft`
@@ -133,12 +183,22 @@ Use state transitions:
 
 ### Step 4: Lock In
 
+<!-- IF_EA -->
 When [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] confirms:
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+When [EXECUTIVE_FIRST_NAME] confirms:
+<!-- END_IF_NO_EA -->
 
 1. Update `reports/eod-state.json`:
    - `status: "confirmed"`
+<!-- IF_EA -->
    - `confirmed_by`
    - `confirmed_on_behalf_of` when [EA_FIRST_NAME] confirms
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+   - `confirmed_by`
+<!-- END_IF_NO_EA -->
    - confirmation timestamp
    - changes from review
 
@@ -168,7 +228,12 @@ If nothing deserves promotion, skip it.
 ```markdown
 ## Daily Closeout — [HH:MM [CLIENT_TZ_ABBREV]]
 
+<!-- IF_EA -->
 [FULL finalized EOD draft as posted in group DM]
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+[FULL finalized EOD draft as posted in DM]
+<!-- END_IF_NO_EA -->
 
 ---
 
@@ -179,18 +244,25 @@ If nothing deserves promotion, skip it.
 2. ...
 3. ...
 
+<!-- IF_EA -->
 **[EA_FIRST_NAME] carryforward priorities:**
 1. ...
 2. ...
 3. ...
 
+<!-- END_IF_EA -->
 **[AGENT_NAME] carryforward priorities:**
 1. ...
 2. ...
 3. ...
 
 **Modifications from review:** [list or "None"]
+<!-- IF_EA -->
 **Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+**Confirmed by:** [EXECUTIVE_FIRST_NAME]
+<!-- END_IF_NO_EA -->
 **Confirmed at:** [HH:MM [CLIENT_TZ_ABBREV]]
 
 ---
@@ -206,10 +278,20 @@ If nothing deserves promotion, skip it.
 **Tomorrow provisional priorities:** [brief list]
 **Inbox flags:** [count or "clear"]
 **Promoted to topic files:** [count or "none"]
+<!-- IF_EA -->
 **Confirmed by:** [[EXECUTIVE_FIRST_NAME] / [EA_FIRST_NAME] on [EXECUTIVE_FIRST_NAME]'s behalf]
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+**Confirmed by:** [EXECUTIVE_FIRST_NAME]
+<!-- END_IF_NO_EA -->
 ```
 
+<!-- IF_EA -->
 7. Post confirmation in the group DM:
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+7. Post confirmation in the DM:
+<!-- END_IF_NO_EA -->
 - `Day locked in. Task board updated, report logged.`
 
 ### Step 5: Friday Handoff Behavior
@@ -242,24 +324,39 @@ Suggested fields:
   "date": "YYYY-MM-DD",
   "status": "draft|pending_review|pending_confirmation|confirmed|skipped|error|friday_handoff",
   "workflow": "eod",
+<!-- IF_EA -->
   "delivery_surface": "group-dm",
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+  "delivery_surface": "dm",
+<!-- END_IF_NO_EA -->
   "draft_generated_at": "ISO-8601",
   "day_verdict": "mixed",
   "closeout_summary": {
     "executive": [],
+<!-- IF_EA -->
     "ea": [],
+<!-- END_IF_EA -->
     "agent": []
   },
   "carryforwards": [],
   "tomorrow_provisional": {
     "executive_top_3": [],
+<!-- IF_EA -->
     "ea_top_3": [],
+<!-- END_IF_EA -->
     "agent_top_3": []
   },
   "learnings_to_capture": [],
+<!-- IF_EA -->
   "pending_confirmation_from": "either",
   "confirmed_by": null,
   "confirmed_on_behalf_of": null,
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+  "pending_confirmation_from": "[EXECUTIVE_FIRST_NAME]",
+  "confirmed_by": null,
+<!-- END_IF_NO_EA -->
   "confirmed_at": null,
   "changes_from_review": [],
   "friday_handoff": null,
@@ -275,15 +372,22 @@ Suggested fields:
 
 **Inbox unavailable:** Still produce EOD with inbox section marked unavailable.
 
+<!-- IF_EA -->
 **No meaningful [EA_FIRST_NAME] tasks in DB:** Derive [EA_FIRST_NAME]'s closeout and tomorrow priorities from actual operating work.
 
+<!-- END_IF_EA -->
 **Existing confirmed EOD for today:** Do not regenerate unless explicitly requested.
 
 **Nobody confirms:** Leave only the draft state file; do not write the report, task board updates, checkpoint, or promotions.
 
 ## Trigger
 
+<!-- IF_EA -->
 This skill may be triggered by cron or manually in the group DM. The trigger should be thin: "Run End of Day." Routing/session details belong in cron or wrapper logic, not in the core skill definition.
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+This skill may be triggered by cron or manually in DM. The trigger should be thin: "Run End of Day." Routing/session details belong in cron or wrapper logic, not in the core skill definition.
+<!-- END_IF_NO_EA -->
 
 ## References
 - `references/report-template.md`

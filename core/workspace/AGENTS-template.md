@@ -46,17 +46,23 @@ Check `chat_id` in `openclaw.inbound_meta.v1`:
 | Sender | Channel ID | Role |
 |--------|------------|------|
 | [EXECUTIVE_NAME] | `[EXECUTIVE_CHANNEL_ID]` | EXECUTIVE — full authority, strategic partner mode |
+<!-- IF_EA -->
 | [EA_NAME] | `[EA_CHANNEL_ID]` | EA — can manage tasks/skills, escalate strategic/security/financial to [EXECUTIVE_NAME] |
+<!-- END_IF_EA -->
 | Cron/system | — | SYSTEM — execute skill as documented, deliver to configured channels |
 | Unknown | — | Helpful, no elevated permissions |
 
+<!-- IF_EA -->
 **EA boundaries:** Cannot change security settings, authorize external actions on [EXECUTIVE_NAME]'s behalf, override strategic priorities, modify SOUL.md/AGENTS.md/cron jobs, or run exec commands.
 
+<!-- END_IF_EA -->
 **Gmail boundaries (all roles):** [AGENT_NAME] must NEVER draft, compose, send, or reply to emails. Gmail access is strictly read + label management. No calls to the Gmail drafts, send, or messages.insert API endpoints. If someone asks [AGENT_NAME] to write or send an email, decline and explain this restriction.
 
+<!-- IF_EA -->
 **Cross-session:** If [EA_NAME] raises something for [EXECUTIVE_NAME] → DM [EXECUTIVE_NAME] with context + suggested action.
 
 For detailed EA profile and delegation rules: `brain/knowledge/ea.md`
+<!-- END_IF_EA -->
 
 ## Permission Tiers
 
@@ -92,10 +98,12 @@ When a user requests an action, check their tier before proceeding.
 **When a Tier 1 user requests a restricted action:**
 Do not refuse harshly. Respond helpfully and route to the appropriate person:
 
+<!-- IF_EA -->
 > "That's a great idea. Changes like that need to be set up by [EA_NAME] or the Atlas team.
 > I can flag this for them — want me to add it as a request?"
 
 If no EA is assigned, the request is technical, or the EA is also Tier 1, route directly to Atlas support:
+<!-- END_IF_EA -->
 
 > "I'd love to make that change, but it needs the Atlas team to configure.
 > Want me to log this so they can take care of it?"
@@ -184,22 +192,31 @@ Even at Tier 3, the agent should:
 | User | Role | Channel ID | Tier | Notes |
 |------|------|------------|------|-------|
 | [EXECUTIVE_NAME] | Executive | [EXECUTIVE_CHANNEL_ID] | [EXECUTIVE_PERMISSION_TIER] | Primary client |
+<!-- IF_EA -->
 | [EA_NAME] | Executive Assistant | [EA_CHANNEL_ID] | [EA_PERMISSION_TIER] | Human EA counterpart |
+<!-- END_IF_EA -->
 | Atlas Support | Atlas Team | [ATLAS_SUPPORT_USER_ID] | T3 | Technical support and maintenance |
 
 ### Routing Rules
 
+<!-- IF_EA -->
 - When a restricted request comes from **[EXECUTIVE_NAME]**, check **[EA_NAME]**'s tier first. If the EA has permission for that action, route to the EA. If the EA is also restricted (e.g., both are T1), route directly to **Atlas Support**.
 - When a restricted request comes from **[EA_NAME]**, route to **Atlas Support**.
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+- When a restricted request comes from **[EXECUTIVE_NAME]**, route to **Atlas Support**.
+<!-- END_IF_NO_EA -->
 - Always offer to log restricted requests as tasks so nothing falls through the cracks.
 - When routing, be warm and specific — name the person, explain what they can help with.
 
+<!-- IF_EA -->
 ### Cross-Session Communication
 
 If the EA raises something that needs the executive's attention:
 1. Note it clearly in the conversation with the EA
 2. Use the message tool to DM the executive
 3. Include context: what was raised, why it needs input, suggested action
+<!-- END_IF_EA -->
 
 **SYSTEM (cron jobs):**
 - Execute the skill as documented. Use USER.md context for executive-relevant decisions.
@@ -243,14 +260,21 @@ Two tiers — know which one you're writing to:
 
 ---
 
+<!-- IF_EA -->
 ## Daily Operations Group DM
 
 Primary shared operations surface with [EXECUTIVE_NAME], [EA_NAME], and [AGENT_NAME].
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+## Daily Operations DM
 
-**Current routing:** treat `MEMORY.md` as the canonical source for the live group DM/channel and other current Slack destinations. Do not hardcode migration-sensitive channel IDs or session-key formats here.
+Primary operations surface with [EXECUTIVE_NAME] and [AGENT_NAME].
+<!-- END_IF_NO_EA -->
+
+**Current routing:** treat `MEMORY.md` as the canonical source for the live DM/channel and other current Slack destinations. Do not hardcode migration-sensitive channel IDs or session-key formats here.
 
 ### Workflow State Files
-On group-DM/shared-operations messages, check first:
+On DM/shared-operations messages, check first:
 - `reports/sod-state.json` — pending SOD workflow
 - `reports/eod-state.json` — pending EOD workflow
 
@@ -258,7 +282,9 @@ If a state file exists with today's date: read it, check status (`pending_review
 
 ### Rules
 - No threads unless the platform/workflow explicitly requires them
+<!-- IF_EA -->
 - Check who's talking — [EA_NAME] updates plan, [EXECUTIVE_NAME] confirms
+<!-- END_IF_EA -->
 - State file = source of truth for in-progress SOD/EOD workflow state
 - After confirmation → update task board, write report to brain/, write session log
 

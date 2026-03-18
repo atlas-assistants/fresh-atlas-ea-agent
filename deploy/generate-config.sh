@@ -196,6 +196,53 @@ done
 echo "  ✓ Replaced tokens in $SKILL_FILE_COUNT skill files"
 
 # ──────────────────────────────────────
+# Phase 1d: EA Conditional Block Processing
+# ──────────────────────────────────────
+# Templates use <!-- IF_EA -->...<!-- END_IF_EA --> and <!-- IF_NO_EA -->...<!-- END_IF_NO_EA -->
+# markers to support deployments with or without a human EA.
+# If EA_NAME is empty: strip IF_EA blocks entirely, unwrap IF_NO_EA markers (keep content).
+# If EA_NAME is present: strip IF_NO_EA blocks entirely, unwrap IF_EA markers (keep content).
+echo ""
+echo "▸ Phase 1d: Processing EA conditional blocks..."
+
+EA_NAME_CHECK=$(jq -r '.EA_NAME // ""' "$INTAKE_FILE")
+EA_PROCESSED=0
+
+# Collect all files that might contain conditional markers
+EA_TARGET_FILES=()
+for f in "$WORKSPACE"/skills/*/SKILL.md "$WORKSPACE"/*.md; do
+    [ -f "$f" ] || continue
+    if grep -q '<!-- IF_EA -->\|<!-- IF_NO_EA -->' "$f" 2>/dev/null; then
+        EA_TARGET_FILES+=("$f")
+    fi
+done
+
+if [ ${#EA_TARGET_FILES[@]} -eq 0 ]; then
+    echo "  · No conditional EA markers found, skipping"
+else
+    if [ -z "$EA_NAME_CHECK" ]; then
+        echo "  No EA configured — stripping IF_EA blocks, keeping IF_NO_EA content"
+        for f in "${EA_TARGET_FILES[@]}"; do
+            # Strip IF_EA blocks (remove markers + content between them)
+            perl -0777 -pi -e 's/<!-- IF_EA -->.*?<!-- END_IF_EA -->\n?//gs' "$f"
+            # Unwrap IF_NO_EA markers (keep the content inside)
+            perl -0777 -pi -e 's/<!-- IF_NO_EA -->\n?//g; s/<!-- END_IF_NO_EA -->\n?//g' "$f"
+            EA_PROCESSED=$((EA_PROCESSED + 1))
+        done
+    else
+        echo "  EA configured ($EA_NAME_CHECK) — stripping IF_NO_EA blocks, keeping IF_EA content"
+        for f in "${EA_TARGET_FILES[@]}"; do
+            # Strip IF_NO_EA blocks (remove markers + content between them)
+            perl -0777 -pi -e 's/<!-- IF_NO_EA -->.*?<!-- END_IF_NO_EA -->\n?//gs' "$f"
+            # Unwrap IF_EA markers (keep the content inside)
+            perl -0777 -pi -e 's/<!-- IF_EA -->\n?//g; s/<!-- END_IF_EA -->\n?//g' "$f"
+            EA_PROCESSED=$((EA_PROCESSED + 1))
+        done
+    fi
+    echo "  ✓ Processed $EA_PROCESSED files"
+fi
+
+# ──────────────────────────────────────
 # Phase 2: Generate register-crons.sh
 # ──────────────────────────────────────
 # Reads cron-manifest.json (central source of truth for all skill schedules)

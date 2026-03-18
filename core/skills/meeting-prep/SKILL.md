@@ -1,6 +1,11 @@
 ---
 name: meeting-prep
+<!-- IF_EA -->
 description: "Create meeting prep briefs for upcoming meetings. Use when preparing [EXECUTIVE_FIRST_NAME]'s meetings, reviewing tomorrow's calendar, generating prep notes for [EA_FIRST_NAME], or when asked to 'meeting prep', 'prep my meetings', 'prep for tomorrow', or 'prep for today'."
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+description: "Create meeting prep briefs for upcoming meetings. Use when preparing [EXECUTIVE_FIRST_NAME]'s meetings, reviewing tomorrow's calendar, or when asked to 'meeting prep', 'prep my meetings', 'prep for tomorrow', or 'prep for today'."
+<!-- END_IF_NO_EA -->
 ---
 
 # Meeting Prep
@@ -235,7 +240,7 @@ For each meeting (or batch of back-to-backs), create a 15-minute calendar event:
 ```bash
 ./scripts/google-api.sh calendar-create '{
   "summary": "Prep: [Meeting names]",
-  "description": "Meeting prep briefs posted in the group DM",
+  "description": "Meeting prep briefs posted in DM",
   "start": {"dateTime": "[start_iso]", "timeZone": "[CLIENT_TIMEZONE]"},
   "end": {"dateTime": "[end_iso]", "timeZone": "[CLIENT_TIMEZONE]"},
   "reminders": {"useDefault": false, "overrides": [{"method": "popup", "minutes": 5}]}
@@ -282,7 +287,12 @@ brain/meetings/prep/YYYY-MM-DD.md
 
 Only when one of these is true:
 - the meeting is strategic/high-stakes (investor, advisory, major client issue, key hiring, board-level, major partnership)
+<!-- IF_EA -->
 - [EXECUTIVE_FIRST_NAME] or [EA_FIRST_NAME] explicitly asks to save the prep
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+- [EXECUTIVE_FIRST_NAME] explicitly asks to save the prep
+<!-- END_IF_NO_EA -->
 - you are intentionally building a calibration set for improving prep quality
 
 ---

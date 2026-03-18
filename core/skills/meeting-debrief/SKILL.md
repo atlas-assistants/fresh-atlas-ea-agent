@@ -1,11 +1,21 @@
 ---
 name: meeting-debrief
+<!-- IF_EA -->
 description: "Poll Fathom for new meeting transcripts, generate structured debrief markdown files, write people observations to memory/people/, create tasks for [EXECUTIVE_FIRST_NAME]'s action items, and deliver the debriefs to the group DM."
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+description: "Poll Fathom for new meeting transcripts, generate structured debrief markdown files, write people observations to memory/people/, create tasks for [EXECUTIVE_FIRST_NAME]'s action items, and deliver the debriefs to DM."
+<!-- END_IF_NO_EA -->
 ---
 
 # Meeting Debrief
 
+<!-- IF_EA -->
 Polls Fathom for unprocessed meetings, analyzes transcripts, extracts decisions/actions/people insights, saves canonical markdown debriefs to `brain/meetings/debriefs/`, writes people insights to `memory/people/`, creates action-item tasks, and delivers debriefs to the group DM.
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+Polls Fathom for unprocessed meetings, analyzes transcripts, extracts decisions/actions/people insights, saves canonical markdown debriefs to `brain/meetings/debriefs/`, writes people insights to `memory/people/`, creates action-item tasks, and delivers debriefs to DM.
+<!-- END_IF_NO_EA -->
 
 Runs every 15 min during work hours (Mon-Fri, 7am-6pm local) via cron. Exits silently if nothing new.
 
@@ -20,7 +30,12 @@ Runs every 15 min during work hours (Mon-Fri, 7am-6pm local) via cron. Exits sil
 | **Secondary:** People observations | `memory/people/{name}.md` (append or create) | Each attendee with insights |
 | **Secondary:** Decisions | `memory/decisions.md` (append) | Significant decisions only |
 | **Secondary:** Session log | `memory/YYYY-MM-DD.md` (append) | After all meetings processed |
+<!-- IF_EA -->
 | **Delivery:** Debrief message | Group DM | One message per meeting |
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+| **Delivery:** Debrief message | DM | One message per meeting |
+<!-- END_IF_NO_EA -->
 | **Archive:** Older debriefs | `brain/archive/meetings/debriefs/YYYY-MM/` | Moved after 30 days by archive workflow |
 
 **Naming:** Debrief files use `YYYY-MM-DD-{slug}.md`; people files use lowercase-hyphenated names (`first-last.md`). Task source: `meeting:{title}`.
@@ -125,7 +140,12 @@ Things others committed to that **materially affect the business or [EXECUTIVE_F
 
 **Extract:** deliverables that [EXECUTIVE_FIRST_NAME] is depending on, things that affect clients, hiring, strategy, or money, commitments made in response to a direct ask.
 
+<!-- IF_EA -->
 **Skip:** routine items ("I'll send you that doc by EOD"), things [EA_FIRST_NAME] will just handle, status updates that are already in motion.
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+**Skip:** routine items ("I'll send you that doc by EOD"), status updates that are already in motion.
+<!-- END_IF_NO_EA -->
 
 Format: `[Person]: [commitment] — due: [date or "TBD"]`
 
@@ -250,11 +270,20 @@ sqlite3 db/tasks.db "
 
 ---
 
+<!-- IF_EA -->
 ## Step 7: Deliver to Group DM
 
 Read `skills/meeting-debrief/references/debrief-template.md` for format.
 
 Deliver each debrief to the group DM. If multiple meetings were processed, send one message per meeting.
+<!-- END_IF_EA -->
+<!-- IF_NO_EA -->
+## Step 7: Deliver to DM
+
+Read `skills/meeting-debrief/references/debrief-template.md` for format.
+
+Deliver each debrief to the DM. If multiple meetings were processed, send one message per meeting.
+<!-- END_IF_NO_EA -->
 
 If the debrief is too long for one message (>3000 chars), split into multiple messages.
 
@@ -264,7 +293,7 @@ If the debrief is too long for one message (>3000 chars), split into multiple me
 
 After processing each meeting debrief (before moving to the next one):
 1. The transcript and analysis are now saved to the canonical debrief markdown file and `memory/people/` — you no longer need them in context
-2. If processing multiple meetings, do them one at a time: fetch transcript -> analyze -> save markdown + write-backs -> post to group DM -> then move to next meeting
+2. If processing multiple meetings, do them one at a time: fetch transcript -> analyze -> save markdown + write-backs -> post to DM -> then move to next meeting
 3. Do NOT hold multiple transcripts in context simultaneously
 
 After all meetings are processed, check your context usage with `session_status`. If above 50%, run a checkpoint:

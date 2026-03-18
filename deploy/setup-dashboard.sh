@@ -125,7 +125,7 @@ if [ "$USER_COUNT" -eq 0 ]; then
     echo ""
     read -rp "  Executive display name: " EXEC_NAME
 
-    EXEC_HASH=$("$NODE_BIN" -e "require('bcryptjs').hash(process.argv[1], 12).then(h => console.log(h))" "$EXEC_PASSWORD")
+    EXEC_HASH=$(cd "$DASHBOARD_DEST" && "$NODE_BIN" -e "require('bcryptjs').hash(process.argv[1], 12).then(h => console.log(h))" "$EXEC_PASSWORD")
     sqlite3 "$AUTH_DB" "INSERT INTO users (email, password_hash, full_name, role) VALUES ('$(echo "$EXEC_EMAIL" | sed "s/'/''/g")', '$EXEC_HASH', '$(echo "$EXEC_NAME" | sed "s/'/''/g")', 'admin');"
     echo "  ✓ Created executive account: $EXEC_EMAIL"
 
@@ -136,7 +136,7 @@ if [ "$USER_COUNT" -eq 0 ]; then
         echo ""
         read -rp "  EA display name: " EA_NAME
 
-        EA_HASH=$("$NODE_BIN" -e "require('bcryptjs').hash(process.argv[1], 12).then(h => console.log(h))" "$EA_PASSWORD")
+        EA_HASH=$(cd "$DASHBOARD_DEST" && "$NODE_BIN" -e "require('bcryptjs').hash(process.argv[1], 12).then(h => console.log(h))" "$EA_PASSWORD")
         sqlite3 "$AUTH_DB" "INSERT INTO users (email, password_hash, full_name, role) VALUES ('$(echo "$EA_EMAIL" | sed "s/'/''/g")', '$EA_HASH', '$(echo "$EA_NAME" | sed "s/'/''/g")', 'viewer');"
         echo "  ✓ Created EA account: $EA_EMAIL"
     fi

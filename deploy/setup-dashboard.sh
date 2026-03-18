@@ -210,8 +210,12 @@ ExecStart=$(which npx) next start -p $PORT -H 127.0.0.1
 Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=production
+Environment=PORT=$PORT
 Environment=WORKSPACE_PATH=$WORKSPACE
 ${CLIENT_COMPOSE_DIR:+Environment=DOCKER_COMPOSE_DIR=$CLIENT_COMPOSE_DIR}
+Environment=SESSION_SECRET=$(grep '^SESSION_SECRET=' "$ENV_FILE" | cut -d= -f2-)
+Environment=SESSION_COOKIE_NAME=atlas-dashboard-session
+Environment=SESSION_DURATION_DAYS=30
 
 [Install]
 WantedBy=multi-user.target

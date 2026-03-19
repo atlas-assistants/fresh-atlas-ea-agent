@@ -359,6 +359,19 @@ if [ -f "$CONFIG_FILE" ]; then
     fi
 fi
 
+# Patch QMD index config: add brain/ vault collection for hybrid search
+QMD_INDEX="$CONFIG_DIR/agents/main/qmd/xdg-config/index.yml"
+if [ -f "$QMD_INDEX" ] && ! grep -q "brain-vault-main" "$QMD_INDEX"; then
+    cat >> "$QMD_INDEX" << 'QMDEOF'
+  brain-vault-main:
+    path: /home/node/.openclaw/workspace/brain
+    pattern: "**/*.md"
+QMDEOF
+    echo "  ✓ QMD index: brain/ vault collection added"
+elif [ -f "$QMD_INDEX" ]; then
+    echo "  · QMD index: brain/ vault collection already present"
+fi
+
 # ══════════════════════════════════════
 # Phase 4: Overlay Atlas EA Template
 # ══════════════════════════════════════

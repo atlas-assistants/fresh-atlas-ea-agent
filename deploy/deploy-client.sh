@@ -184,7 +184,7 @@ services:
       HOME: /home/node
       TERM: xterm-256color
       OPENCLAW_GATEWAY_TOKEN: ${CLIENT_GATEWAY_TOKEN}
-      PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/qmd/bin
+      PATH: /home/node/.openclaw/workspace/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/qmd/bin
     volumes:
       - ${CLIENT_CONFIG_DIR}:/home/node/.openclaw
       - ${CLIENT_WORKSPACE_DIR}:/home/node/.openclaw/workspace
@@ -449,6 +449,13 @@ if [ -n "$GOOGLE_REFRESH_TOKEN" ]; then
     echo "  ✓ google-tokens.json written (client refresh token)"
     echo "  ✓ Google account: $GOOGLE_OAUTH_EMAIL"
     echo "  ✓ Scopes: $(echo "$GOOGLE_OAUTH_SCOPES" | jq -r 'map(split("/")[-1]) | join(", ")')"
+
+    # Fix ownership: files created from host have host UID, but container runs as node (1000)
+    # Also fix directory ownership so google-api.sh can write .tmp files during token refresh
+    chown -R "$CONTAINER_UID:$CONTAINER_UID" "$SECRETS_DIR"
+    chmod 700 "$SECRETS_DIR"
+    chmod 600 "$SECRETS_DIR"/google-*.json
+    echo "  ✓ Secrets permissions fixed (owned by container UID $CONTAINER_UID)"
 else
     echo "▸ Phase 5b: Google OAuth — skipped (no GOOGLE_REFRESH_TOKEN in intake)"
     echo "  · Google Calendar/Gmail integrations will not be available"
@@ -482,6 +489,27 @@ done
 if [ $RETRIES -eq $MAX_RETRIES ]; then
     echo "  ⚠ Gateway didn't become healthy in time — check logs:"
     echo "    docker compose -f $CLIENT_DIR/docker-compose.yml logs openclaw-gateway"
+fi
+
+# Install jq inside container (required by google-api.sh for JSON parsing)
+# Place static binary on volume-mounted workspace so it survives container recreates
+echo "  → Installing jq in container..."
+JQ_BIN_DIR="$WORKSPACE_DIR/bin"
+if [ ! -f "$JQ_BIN_DIR/jq" ]; then
+    mkdir -p "$JQ_BIN_DIR"
+    JQ_ARCH=$(uname -m)
+    case "$JQ_ARCH" in
+        x86_64|amd64) JQ_URL="https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64" ;;
+        aarch64|arm64) JQ_URL="https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-arm64" ;;
+        *) echo "  ⚠ Unsupported arch $JQ_ARCH for jq download"; JQ_URL="" ;;
+    esac
+    if [ -n "$JQ_URL" ]; then
+        curl -fsSL "$JQ_URL" -o "$JQ_BIN_DIR/jq" && chmod +x "$JQ_BIN_DIR/jq" && \
+            echo "  ✓ jq binary installed to workspace/bin/ (persists across container recreates)" || \
+            echo "  ⚠ Failed to download jq — Google API calls will not work"
+    fi
+else
+    echo "  · jq already present in workspace/bin/"
 fi
 
 # ══════════════════════════════════════

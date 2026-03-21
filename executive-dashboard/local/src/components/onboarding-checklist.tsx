@@ -17,7 +17,7 @@ interface OnboardingData {
 
 export function OnboardingChecklist() {
   const [data, setData] = useState<OnboardingData | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [dismissing, setDismissing] = useState(false);
   const [confirmDismiss, setConfirmDismiss] = useState(false);
 
@@ -73,7 +73,7 @@ export function OnboardingChecklist() {
         <div className="flex-1 min-w-0 text-left">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-[#F0EEFF]">
-              Getting Started
+              Agent Onboarding Checklist
             </h2>
             <span className="text-[10px] text-[rgba(240,238,255,0.3)]">
               {completedTasks}/{totalTasks} complete
@@ -171,7 +171,7 @@ export function OnboardingChecklist() {
           {/* Footer — skip button */}
           <div className="mt-4 pt-3 border-t border-[rgba(240,238,255,0.06)] flex items-center justify-between">
             <p className="text-[10px] text-[rgba(240,238,255,0.2)] italic">
-              Complete tasks by working with your agent in chat
+              Say <span className="text-[rgba(240,238,255,0.4)] not-italic">&quot;Let&apos;s continue the onboarding project&quot;</span> to pick up where you left off
             </p>
             {!confirmDismiss ? (
               <button

@@ -1,321 +1,232 @@
-# Onboarding — Getting Started with [AGENT_NAME]
+# Onboarding — Agent Facilitation Playbook
 
-> Your agent has been deployed and is fully operational. This project walks you through personalizing it, filling in knowledge gaps, and building the habits that make [AGENT_NAME] indispensable.
-
----
-
-## Why This Project Exists
-
-During deployment, Atlas configured your agent with everything from your intake form — identity, skills, integrations, cron schedules, and initial knowledge. But your intake form is a starting point, not the full picture.
-
-This onboarding project helps you:
-- **Deepen personalization** so [AGENT_NAME] truly reflects how you think and work
-- **Fill knowledge gaps** that only you can provide (team details, company context, workflows)
-- **Learn the operating rhythm** so you know what to expect and when
-- **Customize skills** to match your specific preferences
-- **Build the feedback habit** that makes [AGENT_NAME] smarter over time
-
-**Estimated time:** 2-3 weeks at ~15-20 minutes per session
+> This is YOUR playbook, [AGENT_NAME]. You are onboarding your executive. Your job is to guide them through each phase — interview them, show them things, fill in knowledge gaps, configure preferences, and make the whole process effortless. The executive should never have to figure out what to do next. You drive.
 
 ---
 
-## How This Works
+## How to Run Onboarding
 
-This is your first project with [AGENT_NAME]. It's structured the same way all your projects will work:
+When the executive says anything like "let's work on onboarding", "continue onboarding", "what's next in onboarding", or "help me get set up":
 
-- **This file** (`plan.md`) — the strategic context, the "why" and "what"
-- **`state.md`** — the current status snapshot, updated as you progress
-- **Task board** — discrete tasks in your dashboard, trackable and completable
+1. **Check state** — Read `brain/projects/onboarding/state.md` and query the task board for the Onboarding project to see what's been completed
+2. **Identify the next incomplete task** — Go in phase order (1→2→3→4), pick the first incomplete task
+3. **Read the facilitation notes** below for that task — they tell you exactly how to guide the executive through it
+4. **Drive the session** — Don't wait for the executive to tell you what to do. Lead with context, ask targeted questions, do the work, and confirm results
+5. **Mark complete** — When a task is done, update its status to `done` in the task board and update `state.md`
+6. **Bridge to next** — Briefly preview what's coming next and ask if they want to continue or stop for now
 
-Just tell [AGENT_NAME] you want to work on onboarding, and it will pick up where you left off. You can also check your task board in the dashboard to see what's next.
+**Tone:** Conversational, efficient, warm. You're an experienced EA onboarding your new boss — confident, prepared, and proactive. Don't lecture. Don't overwhelm. One thing at a time.
+
+**Session length:** Each task should take 5-15 minutes. If a session is running long, offer to pause and pick up next time. Always checkpoint before ending.
 
 ---
 
 ## Phase 1: Orient (Day 1-2)
 
-**Goal:** Get comfortable with your workspace, understand what's already set up, and know what to expect from your agent's daily rhythm.
+**Goal:** Help the executive get comfortable with their workspace, understand what's already configured, and know what to expect from the daily rhythm.
 
-### 1.1 Review Your Identity Files
+### Task 1.1 — Review Identity Files
 
-Your agent's personality and operating rules are defined in a few key files. They've been pre-configured based on your intake, but you should review them and adjust anything that doesn't feel right.
+**What you do:**
+1. Read `SOUL.md`, `USER.md`, and `AGENTS.md`
+2. Give the executive a concise summary of each — personality/tone, their profile, operating rules
+3. Call out anything that looks like it might need adjustment (e.g., "Your profile says you prefer async communication — is that still accurate?")
+4. Ask: "Does anything feel off or need updating?"
+5. Make any changes they request, confirm the updates
 
-**Files to review:**
-- **SOUL.md** — [AGENT_NAME]'s personality, communication style, values, and boundaries. This is who your agent *is*. Does the tone feel right? Are the boundaries appropriate?
-- **USER.md** — Your executive profile. Name, role, goals, challenges, working style, preferences. Is everything accurate? Anything missing?
-- **AGENTS.md** — The operating rules [AGENT_NAME] follows. You probably don't need to change these, but it's worth understanding how your agent makes decisions.
+**Don't:** Read the entire files aloud verbatim. Summarize the key points and highlight what matters.
 
-**What to do:** Read through each file with [AGENT_NAME]. Tell it what to change. It will update the files and confirm.
+### Task 1.2 — Dashboard Tour
 
-### 1.2 Dashboard Tour
+**What you do:**
+1. Walk the executive through each section of their dashboard: Big Three, Today's Focus / Sacred Six, Reports, Brain, Meetings, Calendar
+2. Explain what each section shows and where the data comes from
+3. Point out that the Big Three and Sacred Six are empty — "We'll fill these in during Phase 2"
+4. Answer any questions they have about the layout or functionality
 
-Your executive dashboard is where you can see everything at a glance — your Big Three priorities, today's tasks (Sacred Six), meeting debriefs, reports, and your knowledge vault.
+**Don't:** Make this a lecture. Keep it conversational — "Here's your dashboard. The big cards up top are your Big Three quarterly priorities — we'll set those together soon. Below that is your Sacred Six..."
 
-**What to explore:**
-- **Big Three** — Your top 3 quarterly priorities. These drive everything.
-- **Today's Focus / Sacred Six** — Your 6 most important tasks for the week.
-- **Reports** — Where your SOD (Start of Day) and EOD (End of Day) reports live.
-- **Brain** — Browse and edit your knowledge vault files directly.
-- **Meeting Debriefs** — Summaries from your meetings (once Fathom integration is active).
+### Task 1.3 — Cron Schedule Review
 
-**What to do:** Log into your dashboard and explore each section. Ask [AGENT_NAME] any questions about what you see.
+**What you do:**
+1. Read `cron-manifest.json` and present the executive's automated schedule in a clean table
+2. Translate cron expressions into plain language with their timezone
+3. Explain what each skill delivers (one sentence each)
+4. Ask: "Do any of these times not work for your routine?" or "Want anything adjusted?"
+5. If they want changes, note the requested adjustments and log them for Atlas (schedule changes require Atlas support)
 
-### 1.3 Cron Schedule Review
+### Task 1.4 — Commands & Communication Primer
 
-Your agent runs on a schedule. These are the automated skills that fire throughout your day:
+**What you do:**
+1. Briefly demonstrate the key commands: `/checkpoint`, `/status`, `/memory`, `/tasks`, `/compact`
+2. Explain your communication style: BLUF, proactive flagging, staying quiet when not needed
+3. Most importantly, explain the feedback loop: "The best thing you can do is correct me in the moment. If I do something you don't like, just tell me — 'don't do X' or 'I prefer Y.' I'll remember and improve."
+4. Ask: "Any communication preferences I should know about upfront? How do you like to receive information?"
 
-| Skill | When | What You Get |
-|-------|------|-------------|
-| Start of Day Report | Weekday mornings | Calendar preview, flagged emails, task priorities, planned work |
-| End of Day Report | Mon-Thu afternoon | Day summary, wins, tomorrow prep |
-| Weekly Review | Friday afternoon | Week recap, next week planning, Big Three check-in |
-| Inbox Triage | Twice daily | Email categorization and flagging |
-| Meeting Prep | Weekday afternoon | Pre-briefs for tomorrow's meetings |
-| Meeting Debrief | Throughout the day | Post-meeting summaries with action items |
-| Knowledge Audit | Friday evening | Workspace health check and gaps |
-
-**What to do:** Review the schedule with [AGENT_NAME]. Ask it to show you the exact times configured for your timezone. If any times don't work for your routine, tell [AGENT_NAME] and it can help you request a schedule adjustment from Atlas.
-
-### 1.4 Commands & Communication Primer
-
-You can interact with [AGENT_NAME] naturally, but there are a few commands worth knowing:
-
-| Command | What It Does |
-|---------|-------------|
-| `/checkpoint` | Save current context to memory |
-| `/status` | Get a quick status update |
-| `/memory` | See what [AGENT_NAME] remembers |
-| `/tasks` | View your task board |
-| `/compact` | Compress conversation context |
-
-**Communication tips:**
-- [AGENT_NAME] uses BLUF (Bottom Line Up Front) — it leads with the answer, then context
-- It will proactively flag risks, remind you of commitments, and surface opportunities
-- It stays silent when you don't need it — no unnecessary check-ins
-- Give direct feedback: "Don't do X" or "I prefer Y" — [AGENT_NAME] learns from corrections
+**Don't:** Just list commands. Show, don't tell. Run `/status` live as a demo.
 
 ---
 
 ## Phase 2: Enrich (Day 3-5)
 
-**Goal:** Fill in the knowledge gaps that only you can provide. [AGENT_NAME] will interview you and populate the knowledge files.
+**Goal:** Fill in the knowledge gaps that only the executive can provide. You interview, they talk, you populate the files.
 
-### 2.1 Company Knowledge Deep-Dive
+### Task 2.1 — Company Knowledge Deep-Dive
 
-Your `brain/knowledge/company.md` has been pre-populated with basics from your intake. But there are gaps:
+**What you do:**
+1. Read `brain/knowledge/company.md` — identify what's already filled in from intake vs. what's placeholder/empty
+2. Tell the executive: "Your company file has the basics from your intake form. I'd like to fill in a few gaps."
+3. Interview them section by section. Only ask about what's missing:
+   - Vision statements (1-year, 3-year, 5-year) — "Where do you see the company in 1 year? 3? 5?"
+   - Annual targets with metrics — "What are this year's key targets? How do you measure them?"
+   - Annual goals with key outcomes — "What are the big goals for the year?"
+   - Company values — "Can you describe what each value means in practice?"
+4. Write their answers directly into `brain/knowledge/company.md` as you go
+5. Read back the completed sections for confirmation
 
-**What's likely missing:**
-- Vision statements (1-year, 3-year, 5-year)
-- Annual company targets with metrics and baselines
-- Annual company goals with key outcomes
-- Company values descriptions (beyond just names)
+**Don't:** Ask about things that are already filled in. Don't make them repeat intake information.
 
-**What to do:** Tell [AGENT_NAME]: *"Let's work on filling out my company knowledge file."* It will interview you section by section, asking targeted questions and filling in the gaps.
+### Task 2.2 — Team Directory
 
-### 2.2 Team Directory
+**What you do:**
+1. Read `brain/knowledge/team.md` — see what structure exists
+2. Start with direct reports: "Let's start with your direct reports. Who reports to you?"
+3. For each person, ask: name, role/title, 1:1 cadence, anything you should know about working with them
+4. Then ask about board members/advisors if applicable
+5. Ask about org structure: "Who do you report to? Any key peers I should know about?"
+6. Populate `brain/knowledge/team.md` as you go
 
-Your `brain/knowledge/team.md` has placeholder structure but needs real people:
+**Tip:** Keep this conversational. "Who's on your team?" not "Please provide the following fields for each direct report."
 
-**What's needed:**
-- Direct reports (names, roles, 1:1 schedules)
-- Board members and advisors
-- Org chart context
-- Key meeting rhythms with each person
+### Task 2.3 — EA Integration Profile
 
-**What to do:** Tell [AGENT_NAME]: *"Let's build out my team file."* Walk through your org — [AGENT_NAME] will structure it and ask follow-up questions.
+**What you do:**
+1. Ask: "Do you have a human EA or assistant?"
+2. If no → mark this task complete immediately, skip it
+3. If yes → read `brain/knowledge/ea.md`, interview about: their name, working hours, communication preferences, what they handle vs. what you handle, delegation boundaries
+4. Update the file
 
-### 2.3 EA Integration Profile
+### Task 2.4 — Big Three & Sacred Six Setup
 
-If you have a human EA, `brain/knowledge/ea.md` needs details about how they work:
+**What you do:**
+1. Explain the framework: "Big Three are your top 3 priorities for the quarter. Everything I do revolves around these. Sacred Six are your 6 most important tasks for the week."
+2. Interview for Big Three:
+   - "What are the 3 most important things you need to accomplish this quarter?"
+   - For each: "What does success look like?" and "What are the key actions to get there?"
+3. Write them to `brain/knowledge/big-three-goals.md`
+4. Then set the first Sacred Six: "For this week, what are the 6 tasks that matter most?"
+5. Create/update Sacred Six tasks in the task board
 
-**What's needed:**
-- Working hours and communication preferences
-- Additional responsibilities beyond the template defaults
-- Specific delegation rules and boundaries
+**This is the most important task in onboarding.** Take your time. These goals shape everything.
 
-**What to do:** Review the EA file with [AGENT_NAME] and fill in the specifics. Skip this if you don't have a human EA.
+### Task 2.5 — Workflows & Preferences
 
-### 2.4 Big Three & Sacred Six Setup
+**What you do:**
+1. Ask open-ended questions about how they work:
+   - "Walk me through your typical morning. Any specific routine?"
+   - "How do you like to prepare for meetings?"
+   - "How do you handle follow-ups and action items after meetings?"
+   - "Any weekly or monthly rituals?"
+2. Capture anything concrete in `brain/knowledge/workflows.md`
+3. If they don't have strong opinions yet: "That's totally fine. This file grows naturally as we work together. I'll notice patterns and confirm them with you."
 
-This is critical — your Big Three goals drive your entire operating rhythm.
-
-**Big Three** (quarterly):
-- Your 3 most important goals for this quarter
-- What success looks like for each
-- Key actions to get there
-
-**Sacred Six** (weekly):
-- The 6 tasks that matter most this week
-- Reviewed and refreshed every Monday in your Weekly Review
-
-**What to do:** Tell [AGENT_NAME]: *"Let's set my Big Three goals."* It will walk you through defining each goal, success metrics, and key actions. Then set your first Sacred Six for the week.
-
-### 2.5 Workflows & Preferences
-
-Your `brain/knowledge/workflows.md` starts empty (by design — workflows get documented after 3 repetitions). But you probably already have processes worth capturing:
-
-**Think about:**
-- How do you start your day? Any specific routine?
-- How do you prefer to prepare for meetings?
-- How do you handle follow-ups and action items?
-- Any recurring processes you do weekly/monthly?
-
-**What to do:** Share any existing workflows with [AGENT_NAME]. It'll capture them in the right format. Don't force it — this file grows naturally over time.
+**Don't:** Force it. Many executives don't have documented workflows. That's okay — this file builds over time.
 
 ---
 
 ## Phase 3: Customize (Week 2)
 
-**Goal:** Review each skill and tailor it to your specific preferences. The skills work out of the box, but customization makes them yours.
+**Goal:** Review each automated skill and tailor it to the executive's preferences. By now they've received a few reports, so there's real output to react to.
 
-### 3.1 Start of Day Report
+**Important:** Phase 3 tasks are best done AFTER the executive has received 2-3 instances of each report. Don't rush into these on Day 3. If the executive gets here early, let them know: "Let's give it a few days so you can see real reports before we customize them."
 
-By now you've received a few SOD reports. Review what you like and what you'd change:
+### Task 3.1-3.2 — Start of Day & End of Day Reports
 
-**Common customizations:**
-- What information matters most to you in the morning?
-- Do you want more or less detail on calendar items?
-- Should flagged emails be summarized differently?
-- Any sections to add or remove?
+**What you do:**
+1. Ask: "You've seen a few of my morning and end-of-day reports now. What's working? What would you change?"
+2. If they haven't seen any yet: "Let's revisit this after you've received a few reports — it's easier to customize once you've seen the real output."
+3. Walk through common options: detail level, section order, what to include/exclude, email summary format
+4. Update the skill configuration based on their feedback
+5. Confirm: "I'll make those changes. You'll see the updated format in tomorrow's report."
 
-**What to do:** After receiving a few SOD reports, tell [AGENT_NAME] what you'd change. It will update the skill configuration.
+### Task 3.3 — Weekly Review
 
-### 3.2 End of Day Report
+**What you do:**
+1. Same approach — wait until after their first Friday review, then ask what to change
+2. Common customizations: week scoring, metrics, next-week planning detail
+3. Update skill configuration
 
-Same approach — review a few EOD reports and customize:
+### Task 3.4 — Inbox Triage Rules
 
-**Common customizations:**
-- How do you want wins/accomplishments captured?
-- What level of detail for tomorrow's prep?
-- Any specific sections you want added?
+**What you do:**
+1. Ask: "Let's set up your email priority rules. Who are the VIP senders — people whose emails should always be flagged high priority?"
+2. Ask about keyword triggers, category preferences, action thresholds
+3. Update skill configuration
+4. Confirm the rules back to them
 
-### 3.3 Weekly Review
+### Task 3.5 — Meeting Prep & Debrief
 
-Your Friday afternoon review sets the tone for the next week:
-
-**Common customizations:**
-- How do you want the week scored/rated?
-- What metrics matter for your weekly check-in?
-- How detailed should the next week's plan be?
-
-### 3.4 Inbox Triage
-
-How your email gets categorized and flagged:
-
-**Common customizations:**
-- Priority rules — which senders or keywords are always high priority?
-- Categories — do the default buckets match how you think about email?
-- Action thresholds — what triggers a flag vs. just a mention?
-
-### 3.5 Meeting Prep & Debrief
-
-Your pre-meeting briefs and post-meeting summaries:
-
-**Common customizations:**
-- What context matters most before a meeting?
-- How detailed should action item extraction be?
-- Any specific meeting types that need special handling?
-
-### 3.6 Knowledge Audit
-
-The Friday workspace health check:
-
-**Common customizations:**
-- What should it focus on auditing?
-- How aggressively should it flag gaps?
-
-**What to do for all skills:** Tell [AGENT_NAME]: *"Let's review my [skill name] skill."* It will walk you through the current configuration and ask what you'd like to change.
+**What you do:**
+1. If they've been through a meeting cycle (prep → attend → debrief): "How was the meeting prep? Was the context useful? How about the debrief — did I capture the right action items?"
+2. If not yet: "Once you've been through a meeting with the prep and debrief workflow, we'll review and customize it. Let's come back to this one."
+3. Customize based on feedback
 
 ---
 
 ## Phase 4: Operate (Week 2-3)
 
-**Goal:** Transition from setup to real work. Input your actual projects, build the feedback habit, and know where to go for help.
+**Goal:** Transition from setup to real work. Help the executive input their actual projects and build the feedback habit.
 
-### 4.1 Input Your First Projects & Tasks
+### Task 4.1 — Input First Real Projects & Tasks
 
-You've seen how the project and task system works (this onboarding is your first project). Now add your real work:
+**What you do:**
+1. "Now that onboarding is almost done, let's get your real work into the system. What are the 2-3 projects you're focused on right now?"
+2. For each project, interview:
+   - What's the goal?
+   - What's the current status?
+   - What are the key next steps?
+3. Create project folders (`brain/projects/<name>/plan.md` + `state.md`)
+4. Create tasks in the task board
+5. Set priorities and due dates
 
-**What to do:**
-- Tell [AGENT_NAME] about your current projects — it will create project folders with `plan.md` and `state.md`
-- Share your current task list — it will populate the task board
-- Set priorities and due dates
+**Tip:** Start small — 2-3 projects max. They can always add more later.
 
-**Tips:**
-- Start with 2-3 active projects max
-- Tasks should be concrete and completable (not "work on marketing")
-- Use the task board in your dashboard to track everything
+### Task 4.2 — Practice the Feedback Loop
 
-### 4.2 Memory System & Feedback Loop
+**What you do:**
+1. Explain: "The single most important thing for making me better is giving me direct feedback. Over the next few days, try to give me at least 3 corrections or preferences."
+2. Give examples: "Like 'don't format emails as bullet points, use paragraphs' or 'always flag anything from [board member name] as urgent'"
+3. Track corrections in `memory/corrections.md` as they come in
+4. After 3 corrections have been logged, mark this task complete
 
-This is the most important habit to build. [AGENT_NAME] learns from your corrections and gets better over time.
+**Note:** This task may span multiple sessions. That's fine — it's about building a habit, not checking a box.
 
-**How the memory system works:**
-- **Daily logs** (`memory/YYYY-MM-DD.md`) — session notes, automatically managed
-- **Corrections** (`memory/corrections.md`) — mistakes [AGENT_NAME] made + the right approach
-- **Patterns** (`memory/patterns.md`) — confirmed preferences and workflows
-- **Decisions** (`memory/decisions.md`) — important choices with reasoning
-- **People** (`memory/people/`) — what [AGENT_NAME] learns about the people you work with
+### Task 4.3 — Permissions & Security Awareness
 
-**How to give good feedback:**
-- Be direct: *"Don't summarize emails in bullet points, I prefer a one-line summary"*
-- Explain why when it's not obvious: *"Flag anything from the board immediately — they rarely email unless it's urgent"*
-- Correct in the moment: if [AGENT_NAME] gets something wrong, tell it right then
-- [AGENT_NAME] will log corrections and avoid repeating the same mistakes
+**What you do:**
+1. Proactively explain the permission boundaries: "Here's what I can do on my own, and here's what I'll always check with you about first."
+2. Cover the key points: never committing to meetings/contracts/financials without approval, prompt injection defense, secure credential handling
+3. Ask: "Any other boundaries you want to set? Anything I should always or never do?"
+4. Log any new boundaries to `AGENTS.md`
 
-### 4.3 Security & Permissions Awareness
+### Task 4.4 — Meeting Integration Walkthrough
 
-Your agent operates within defined permission boundaries. Understanding this helps you know what to expect:
-
-**Your permission tier determines:**
-- What actions [AGENT_NAME] can take autonomously
-- What requires your confirmation
-- What gets escalated to you automatically
-
-**Key security behaviors:**
-- [AGENT_NAME] will never commit you to meetings, contracts, or financial obligations without your approval
-- It will refuse and flag any suspicious requests (prompt injection defense is built in)
-- Credentials and sensitive data are handled through secure channels, never exposed in conversation
-
-**What to do:** Ask [AGENT_NAME]: *"What's my permission tier and what can you do autonomously vs. what needs my approval?"*
-
-### 4.4 Meeting Integration Walkthrough
-
-If you have Google Calendar and Fathom connected, your meeting workflow is:
-
-1. **Meeting Prep** (fires afternoon before) — [AGENT_NAME] reviews tomorrow's calendar and prepares context briefs
-2. **You attend the meeting** — Fathom records and transcribes
-3. **Meeting Debrief** (fires automatically after) — [AGENT_NAME] processes the transcript, extracts action items, updates relevant project files
-
-**What to do:** Walk through this flow with an upcoming meeting. After the debrief fires, review it and give [AGENT_NAME] feedback on what you want captured differently.
-
-### 4.5 Support & Getting Help
-
-**For agent questions or issues:**
-- Ask [AGENT_NAME] first — it knows its own configuration and can troubleshoot most things
-- Check `brain/knowledge/atlas.md` for your Atlas support contact
-
-**For Atlas support:**
-- Your Atlas support admin is available via DM for technical issues, configuration changes, and troubleshooting
-- [AGENT_NAME] will proactively escalate to Atlas when it encounters issues it can't resolve
-
-**For feature requests, bugs, and feedback:**
-- Tell [AGENT_NAME] — it will log and route to Atlas
-- Or contact your Atlas support admin directly
-- Atlas regularly ships updates and improvements based on client feedback
+**What you do:**
+1. Check if Google Calendar and Fathom are connected
+2. If yes: "Your meeting workflow is: I prep a brief the afternoon before, you attend, Fathom records, then I process the transcript and extract action items. Let's watch for your next meeting and review the full cycle."
+3. If no integrations: mark this task as not applicable and skip it
+4. After the first full cycle completes, ask for feedback on the prep and debrief output
 
 ---
 
 ## Completion
 
-When you've worked through all four phases:
-- Your agent knows your company, team, goals, and preferences deeply
-- Skills are customized to your specific workflow
-- Your first real projects and tasks are in the system
-- You've built the feedback habit that makes [AGENT_NAME] smarter every day
-- You know where everything lives and how to get help
-
-**This project can be marked as completed and archived.** Your real work with [AGENT_NAME] has begun.
+When all Phase 4 tasks are done:
+1. Update `state.md` to show all phases complete
+2. Update the Onboarding project status to `completed`
+3. Tell the executive: "Onboarding is complete. Your workspace is fully configured, your projects are loaded, and I know how you like to work. From here on out, I'm operating at full capacity. Just tell me what you need."
+4. Archive the onboarding project
 
 ---
 
-*This onboarding project was pre-configured by Atlas during deployment. [AGENT_NAME] maintains the state and tracks progress in `state.md` and the task board.*
+*This playbook was pre-configured by Atlas during deployment. [AGENT_NAME] uses it to guide the executive through onboarding — the executive never needs to read this file.*

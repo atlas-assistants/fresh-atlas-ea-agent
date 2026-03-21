@@ -10,26 +10,26 @@
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| Phase 1: Orient | Not Started | Review identity files, dashboard tour, cron schedule, commands |
+| Phase 1: Orient | Not Started | Identity review, dashboard tour, cron schedule, commands |
 | Phase 2: Enrich | Not Started | Company knowledge, team, EA, Big Three, workflows |
-| Phase 3: Customize | Not Started | Review and customize each skill |
-| Phase 4: Operate | Not Started | First projects, feedback habits, support orientation |
+| Phase 3: Customize | Not Started | Customize skills based on real output feedback |
+| Phase 4: Operate | Not Started | Real projects, feedback habit, permissions, meeting cycle |
 
 ---
 
-## What's Next
+## How to Resume
 
-Start with **Phase 1.1 — Review Your Identity Files**. Tell [AGENT_NAME]: *"Let's start onboarding"* or *"Let's review my identity files."*
-
-Check the task board for individual onboarding tasks.
+When the executive asks to continue onboarding:
+1. Check the task board for the Onboarding project — find the next incomplete task
+2. Read `brain/projects/onboarding/plan.md` for facilitation instructions for that task
+3. Drive the session — lead, interview, update files, mark tasks done
+4. Update this file after each session
 
 ---
 
-## Notes
+## Session Log
 
-- Pre-populated by Atlas during deployment
-- Tasks are tracked in the task board under the "Onboarding" project
-- Update this file as phases are completed
+*Update this section after each onboarding session with what was covered and what's next.*
 
 ---
 

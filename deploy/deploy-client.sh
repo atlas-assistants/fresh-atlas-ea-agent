@@ -18,7 +18,7 @@
 #   5. Personalizes with intake data (generate-config.sh)
 #   6. Fixes known template bugs (rename, force-overwrite)
 #   7. Registers cron jobs from generated config
-#   8. Sets up Executive Dashboard (systemd + Tailscale Funnel + Auth.js)
+#   8. Prints setup-dashboard.sh command (Caddy reverse proxy + email/password auth)
 #   9. Runs health check + smoke test
 
 set -euo pipefail
@@ -85,6 +85,22 @@ done
 
 if ! docker compose version &>/dev/null; then
     echo "ERROR: Docker Compose v2 is required"
+    exit 1
+fi
+
+# Validate QMD installation (memory search engine)
+QMD_DEFAULT_PATH="${HOME}/.local/lib/qmd-node24"
+if [ ! -d "$QMD_DEFAULT_PATH" ] || [ ! -f "$QMD_DEFAULT_PATH/node_modules/.package-lock.json" ]; then
+    echo "ERROR: QMD not found at $QMD_DEFAULT_PATH"
+    echo ""
+    echo "QMD is required for hybrid memory search. Install it (compiled for the container's Node version):"
+    echo ""
+    echo "  docker run --rm -u root \\"
+    echo "    -v \$HOME/.local/lib/qmd-node24:/opt/qmd \\"
+    echo "    ghcr.io/openclaw/openclaw:latest \\"
+    echo "    sh -c \"cd /opt/qmd && npm init -y && npm install @tobilu/qmd\""
+    echo ""
+    echo "See DEPLOYMENT-PLAYBOOK.md section 2.2 for details."
     exit 1
 fi
 
@@ -339,11 +355,15 @@ if [ -f "$CONFIG_FILE" ]; then
     }' "$MERGED" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
     echo "  ✓ Gateway config patched (mode=local, auth=token, Docker UI fallback)"
 
-    # Optional: Brave API key for web search (Atlas-managed)
-    BRAVE_API_KEY=$(jq -r '.BRAVE_API_KEY // ""' "$INTAKE_FILE")
-    if [ -n "$BRAVE_API_KEY" ]; then
-        jq --arg key "$BRAVE_API_KEY" '.tools.web.search.apiKey = $key' "$MERGED" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
-        echo "  ✓ Brave Search API key configured"
+    # Optional: Gemini API key for web search (uses Google Search grounding)
+    GEMINI_API_KEY=$(jq -r '.GEMINI_API_KEY // ""' "$INTAKE_FILE")
+    if [ -n "$GEMINI_API_KEY" ]; then
+        jq --arg key "$GEMINI_API_KEY" '
+          .tools.web.search.provider = "google"
+          | .plugins.entries.google.config.webSearch.apiKey = $key
+          | .plugins.entries.google.config.webSearch.model = "gemini-2.5-flash"
+        ' "$MERGED" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$MERGED"
+        echo "  ✓ Gemini web search configured (Google Search grounding)"
     fi
 
     # Optional: OpenAI API key for memory embeddings

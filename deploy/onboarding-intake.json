@@ -105,7 +105,7 @@
         { "key": "GOOGLE_OAUTH_ENABLED", "label": "Google Calendar + Gmail?", "type": "boolean", "default": true, "note": "Required for SOD, EOD, inbox triage (gmail.modify for labels), meeting prep" },
         { "key": "FATHOM_ENABLED", "label": "Fathom (meeting transcripts)?", "type": "boolean", "default": false, "note": "Required for meeting debrief skill" },
         { "key": "OPENAI_API_KEY", "label": "OpenAI API key (for memory embeddings)", "type": "text", "required": false, "note": "Enables hybrid memory search with embeddings. Falls back to keyword search if not provided." },
-        { "key": "BRAVE_API_KEY", "label": "Brave Search API key (Atlas-managed)", "type": "text", "required": false, "note": "Enables web search for the agent. Typically provided by Atlas, not the client." }
+        { "key": "GEMINI_API_KEY", "label": "Gemini API key (for web search)", "type": "text", "required": false, "note": "Enables web search via Google Search grounding. Most clients already have Google Workspace — create a Gemini API key at aistudio.google.com." }
       ]
     },
     {

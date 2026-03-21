@@ -4,6 +4,41 @@ Changes to the shared EA agent template and deployment scripts that affect all f
 
 ---
 
+## 2026-03-21
+
+### `deploy/deploy-client.sh`
+- **Switched web search from Brave to Gemini** — replaced `BRAVE_API_KEY` block with `GEMINI_API_KEY`. Now sets `tools.web.search.provider: "google"` and configures `plugins.entries.google.config.webSearch` with API key + `gemini-2.5-flash` model. Easier for clients already on Google Workspace.
+- **Added QMD pre-flight check** — validates QMD is installed at `~/.local/lib/qmd-node24` before deployment starts. Prints install instructions on failure. Prevents the `spawn qmd ENOENT` runtime error discovered during 2026-03-16 Silas Kim deploy.
+- **Fixed header comment** — updated from "Tailscale Funnel + Auth.js" to "Caddy reverse proxy + email/password auth" to reflect actual architecture.
+
+### `deploy/config-defaults-features.json`
+- **Added `tools.web.search.provider: "google"`** — sets Gemini as the default web search provider for all new deployments.
+
+### `deploy/onboarding-intake.json`
+- **Replaced `BRAVE_API_KEY` with `GEMINI_API_KEY`** — updated label and note to reference Google Workspace and aistudio.google.com.
+
+### `deploy/DEPLOYMENT-PLAYBOOK.md`
+- **Added QMD installation to one-time VPS setup (section 2.2)** — documents `docker run` command that compiles QMD inside the container image for correct Node ABI. Previously discovered ad-hoc during deployment.
+- **Fixed dashboard domain references** — standardized from `vps1.dashboard.atlasassistants.com` to `atlas-dashboards.com` (matching production Caddy config).
+- **Updated all Brave references to Gemini** across intake field tables, Phase 3 description, and config key documentation.
+
+### `CLAUDE.md`
+- **Fixed heartbeat documentation** — was incorrectly documented as `"0m"` (disabled), actual config is `"30m"`.
+- **Updated search key reference** — `BRAVE_API_KEY` → `GEMINI_API_KEY` with correct config path.
+
+### `.gitignore`
+- **Broadened intake file pattern** — `intake-values.json` → `*intake*.json` (with exception for `deploy/onboarding-intake.json` schema). Prevents accidental commit of client intake files with credentials (e.g., `my-client-intake.json` containing Slack tokens).
+- **Added SQLite temp files** — `*.db-journal`, `*.db-wal`.
+- **Added credential file patterns** — `google-credentials.json`, `google-tokens.json`.
+
+### `examples/intake-values-example.json`
+- **Replaced `BRAVE_API_KEY` with `GEMINI_API_KEY`**.
+
+### `VERSION.md`
+- **Bumped to 1.3.0-alpha** with changelog covering all changes in this release.
+
+---
+
 ## 2026-03-17
 
 ### `deploy/deploy-client.sh`

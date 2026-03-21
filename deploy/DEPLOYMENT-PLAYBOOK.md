@@ -84,7 +84,7 @@ The client can also pre-fill fields from uploaded documents (PDF/DOCX/MD/TXT) vi
 
 **What's client-facing vs admin-only:**
 - Client provides: executive profile, company context, goals, agent name, EA info, communication platform + tools, AI provider choice + auth method (OAuth/API key) + model assignment preference, skill preferences + schedule
-- Admin fills (before deploy): Atlas Slack fields (`ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID`, `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`), Permission Tiers, `BRAVE_API_KEY`, model slot overrides (if atlas-optimized)
+- Admin fills (before deploy): Atlas Slack fields (`ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID`, `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN`), Permission Tiers, `GEMINI_API_KEY`, model slot overrides (if atlas-optimized)
 - Admin fills (during/after config call): `EXECUTIVE_CHANNEL_ID` (required — exec's platform user ID for DM delivery), `EA_CHANNEL_ID` (if applicable), API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) — these require the client's accounts to be set up first
 
 ### Permission Tiers
@@ -138,7 +138,7 @@ See `examples/intake-values-example.json` for the full example. Field sources:
 | `ATLAS_SUPPORT_NAME`, `ATLAS_SUPPORT_USER_ID` | Admin: Atlas Support | Before deploy |
 | `ATLAS_SLACK_CHANNEL_ID`, `ATLAS_SLACK_APP_TOKEN`, `ATLAS_SLACK_BOT_TOKEN` | Admin: Atlas Slack adapter | Before deploy |
 | `EXECUTIVE_PERMISSION_TIER`, `EA_PERMISSION_TIER`, `ATLAS_SUPPORT_PERMISSION_TIER` | Admin: Permission Tiers | Before deploy |
-| `BRAVE_API_KEY` | Admin: Atlas-managed keys | Before deploy |
+| `GEMINI_API_KEY` | Admin/Client: Gemini API key (aistudio.google.com) | Before deploy |
 | `EXECUTIVE_CHANNEL_ID`, `EA_CHANNEL_ID` | Admin: Client Channel | During/after config call |
 
 ### Discovery Call Script (Future — External Sales)
@@ -268,7 +268,7 @@ sudo apt update && sudo apt install -y caddy
 sudo mkdir -p /etc/caddy/clients
 sudo tee /etc/caddy/Caddyfile > /dev/null << 'EOF'
 # Atlas EA Agent — Dashboard Reverse Proxy
-# Each client gets a subdomain: {name}.vps1.dashboard.atlasassistants.com
+# Each client gets a subdomain: {name}.atlas-dashboards.com
 import /etc/caddy/clients/*.caddy
 EOF
 sudo systemctl reload caddy
@@ -293,10 +293,20 @@ sudo ufw enable
 
 # Clone Atlas EA agent package
 git clone https://github.com/colin-atlas/atlas-ea-agent.git ~/atlas-ea-agent
+
+# QMD (memory search engine — compiled for container's Node version, not host)
+# Must be built inside the OpenClaw container image so native modules (better-sqlite3)
+# match the container's Node ABI. See deploy log 2026-03-16 issue #4 for context.
+docker pull ghcr.io/openclaw/openclaw:latest
+docker run --rm -u root \
+  -v $HOME/.local/lib/qmd-node24:/opt/qmd \
+  ghcr.io/openclaw/openclaw:latest \
+  sh -c "cd /opt/qmd && npm init -y && npm install @tobilu/qmd"
+# Verify: ls ~/.local/lib/qmd-node24/node_modules/.package-lock.json
 ```
 
 > **DNS Setup (once per VPS):** Add a wildcard A record:
-> `*.vps1.dashboard.atlasassistants.com` → VPS public IP.
+> `*.atlas-dashboards.com` → VPS public IP.
 > Caddy auto-provisions Let's Encrypt certs per subdomain.
 
 ### 2.3 Create Communication Channel App
@@ -360,7 +370,7 @@ sg docker -c "bash deploy/deploy-client.sh path/to/intake-values.json"
 
 1. **Creates client directory** → `~/clients/<agent-name>/`
 2. **Generates Docker Compose** → `docker-compose.yml` + `.env` with `CLIENT_` prefixed vars
-3. **Pulls image + bootstraps** → `openclaw setup`, merges `config-defaults-security.json` + `config-defaults-features.json` into `openclaw.json`, patches gateway (mode, auth, Docker UI), optionally configures Brave Search + OpenAI embedding keys from intake
+3. **Pulls image + bootstraps** → `openclaw setup`, merges `config-defaults-security.json` + `config-defaults-features.json` into `openclaw.json`, patches gateway (mode, auth, Docker UI), optionally configures Gemini web search + OpenAI embedding keys from intake
 4. **Overlays template** → `install-a.sh --force` installs:
    - 7 workspace identity templates (SOUL, AGENTS, USER, MEMORY, IDENTITY, TOOLS, HEARTBEAT)
    - 9 skills (7 client-facing + 2 ops, each with SKILL.md + skill.json)
@@ -436,7 +446,7 @@ Two JSON files are deep-merged into `openclaw.json` after `openclaw setup`:
 - Temporal decay (30-day half-life) weights recent content higher
 
 **Optional keys from intake (conditional, client-provided):**
-- `BRAVE_API_KEY` → `tools.web.search.apiKey` (client-provided, optional — enables Brave Search API for real-time web search)
+- `GEMINI_API_KEY` → `plugins.entries.google.config.webSearch.apiKey` + `tools.web.search.provider: "google"` (client-provided, optional — enables Gemini web search with Google Search grounding)
 - `OPENAI_API_KEY` → `agents.defaults.memorySearch.embedding` (client-provided, recommended — enables vector embeddings for hybrid memory search; falls back to keyword search without it)
 
 ---
@@ -644,7 +654,7 @@ Gmail label management is handled directly via Google API (gmail.modify scope). 
 
 > **Architecture:** Dashboard runs on the host (not in container) and reads the bind-mounted
 > workspace. Caddy reverse proxy provides subdomain routing with auto-SSL via Let's Encrypt.
-> Each client gets: `{agent-name}.vps1.dashboard.atlasassistants.com`
+> Each client gets: `{agent-name}.atlas-dashboards.com`
 
 ### 6.1 Run `setup-dashboard.sh`
 
@@ -671,7 +681,7 @@ bash ~/atlas-ea-agent/deploy/setup-dashboard.sh \
 
 Written to `/etc/caddy/clients/{agent-name}.caddy`:
 ```
-{agent-name}.vps1.dashboard.atlasassistants.com {
+{agent-name}.atlas-dashboards.com {
     reverse_proxy localhost:{dashboard-port}
 }
 ```
@@ -949,7 +959,7 @@ Support:
 | 2 | `CLIENT_` prefixed env vars | Avoids conflicts with host OpenClaw environment variables. |
 | 3 | Model config stays manual | Requires API key input — can't be automated safely. |
 | 4 | Channel app creation semi-automated | Slack manifest (`deploy/slack-app-manifest.json`) pre-configures scopes, events, and Socket Mode. Only app-level token generation remains manual. Telegram/WhatsApp/Discord still manual. |
-| 5 | Caddy reverse proxy for dashboard | Subdomain routing (`{name}.vps1.dashboard.atlasassistants.com`), auto-SSL via Let's Encrypt, scales to dozens of clients per VPS. Replaces Tailscale Funnel (port limits, odd URLs). |
+| 5 | Caddy reverse proxy for dashboard | Subdomain routing (`{name}.atlas-dashboards.com`), auto-SSL via Let's Encrypt, scales to dozens of clients per VPS. Replaces Tailscale Funnel (port limits, odd URLs). |
 | 6 | Email/password for dashboard auth | Users seeded at deploy time via bcryptjs. No external OAuth dependency. Simple, self-contained. |
 | 7 | Official OpenClaw Docker image | No custom Dockerfiles — pin version tags for stability. |
 | 8 | Host bind mounts for persistence | Data survives container restart + image upgrade. |

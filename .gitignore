@@ -1,7 +1,12 @@
 node_modules/
 .next/
 *.db
+*.db-journal
+*.db-wal
 .env
 .env.local
-intake-values.json
+*intake*.json
+!deploy/onboarding-intake.json
 dashboard-state.json
+google-credentials.json
+google-tokens.json

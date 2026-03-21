@@ -46,7 +46,8 @@
   "tools": {
     "web": {
       "search": {
-        "enabled": true
+        "enabled": true,
+        "provider": "google"
       },
       "fetch": {
         "enabled": true

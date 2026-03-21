@@ -266,13 +266,13 @@ Makes dashboard accessible. Takes `<agent-name> [workspace-path] [port]`. 4 phas
 **`config-defaults-features.json`** — Feature parity:
 - `memorySearch`: hybrid (MMR lambda=0.7, temporal decay 30-day half-life), `extraPaths` includes `brain/` for QMD indexing
 - `compaction`: preserve 5 recent turns, memory flush on compaction
-- `heartbeat`: disabled by default (`every: "0m"`) — all scheduled work is via crons
+- `heartbeat`: every 30 minutes (`every: "30m"`) — periodic context check-ins
 - `web`: search + fetch enabled
 - `sessions.visibility`: all
 - `hooks`: boot-md, bootstrap-extra-files, session-memory enabled
 
 **Optional keys from intake:**
-- `BRAVE_API_KEY` → `tools.web.search.apiKey`
+- `GEMINI_API_KEY` → `plugins.entries.google.config.webSearch.apiKey` + `tools.web.search.provider: "google"`
 - `OPENAI_API_KEY` → `agents.defaults.memorySearch.embedding`
 
 **Google OAuth (Phase 5b):**

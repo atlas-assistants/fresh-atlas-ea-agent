@@ -1,11 +1,20 @@
 # Atlas EA Agent — Version
 
 **Package:** atlas-ea-agent
-**Version:** 1.2.0-alpha
-**Updated:** 2026-03-04
+**Version:** 1.3.0-alpha
+**Updated:** 2026-03-21
 **Tier:** AI Executive Assistant (Tier 1)
 
 ## Changelog
+
+### 1.3.0-alpha (2026-03-21)
+- **Switched web search from Brave to Gemini** — uses Google Search grounding via `plugins.entries.google` config. Easier for clients already on Google Workspace (no separate Brave subscription needed). Updated deploy script, intake form, feature defaults, playbook, and CLAUDE.md.
+- **Added QMD pre-flight check** to `deploy-client.sh` — validates QMD is installed at `~/.local/lib/qmd-node24` before starting deployment. Prints install instructions if missing.
+- **Added QMD installation to VPS setup docs** — `DEPLOYMENT-PLAYBOOK.md` section 2.2 now includes QMD install step (compiled inside container image for correct Node ABI).
+- **Hardened `.gitignore`** — broadened intake file pattern (`*intake*.json`), added SQLite temp files (`*.db-journal`, `*.db-wal`), added credential file patterns (`google-credentials.json`, `google-tokens.json`).
+- **Fixed domain references** — standardized all dashboard domain references to `atlas-dashboards.com` (was inconsistently `vps1.dashboard.atlasassistants.com` in playbook).
+- **Fixed heartbeat docs** — CLAUDE.md incorrectly stated heartbeat was disabled (`0m`), actual config is `30m`.
+- **Fixed deploy script header** — updated comment from "Tailscale Funnel + Auth.js" to "Caddy reverse proxy + email/password auth".
 
 ### 1.2.0-alpha (2026-03-04)
 - **Three-path deployment model**

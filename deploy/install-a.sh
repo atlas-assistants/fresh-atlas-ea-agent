@@ -173,6 +173,19 @@ if [ -f "$PROJ_SRC" ]; then
     fi
 fi
 
+# brain/projects/onboarding/ — pre-built onboarding project
+ONBOARD_SRC="$PACKAGE_DIR/core/brain/projects/onboarding"
+ONBOARD_DST="$WORKSPACE/brain/projects/onboarding"
+if [ -d "$ONBOARD_SRC" ]; then
+    if [ -d "$ONBOARD_DST" ] && [ "$FORCE" = false ]; then
+        echo "  · brain/projects/onboarding/ already exists, skipping"
+    else
+        mkdir -p "$ONBOARD_DST"
+        cp "$ONBOARD_SRC"/*.md "$ONBOARD_DST/"
+        echo "  ✓ brain/projects/onboarding/ (plan.md + state.md)"
+    fi
+fi
+
 echo "  ✓ Brain knowledge vault ready"
 
 # 6b: Copy memory/ scaffold files (decisions.md, patterns.md, corrections.md, people/)

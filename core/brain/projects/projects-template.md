@@ -2,7 +2,7 @@
 
 ## Active
 
-- [[project-name/plan]] | [[project-name/state]] — Brief description of the project and current status
+- [[onboarding/plan]] | [[onboarding/state]] — Get started with [AGENT_NAME]: personalize identity, enrich knowledge, customize skills, begin operating
 
 ## Paused
 

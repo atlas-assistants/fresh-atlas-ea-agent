@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers";
 import { AddTaskDialog } from "@/components/add-task-dialog";
+import { OnboardingChecklist } from "@/components/onboarding-checklist";
 
 interface BigThreeGoal {
   id: string;
@@ -199,6 +200,9 @@ export default function DashboardPage() {
           <p className="text-[10px] text-[rgba(240,238,255,0.3)] uppercase tracking-wider">saved / week</p>
         </button>
       </div>
+
+      {/* Onboarding Checklist — auto-hides when complete or dismissed */}
+      <OnboardingChecklist />
 
       {/* Row 1: Big Three + Sacred Six */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

@@ -59,3 +59,40 @@ Client fills form → Atlas admin reviews + exports → intake-values.json → d
 `generate-config.sh` reads the intake JSON and replaces placeholder tokens (`[EXECUTIVE_NAME]`, `[COMPANY_NAME]`, etc.) in all workspace template files. It also configures cron schedules, model selection, and skill enablement based on the intake values.
 
 See `core/workspace/TOKENS.md` for the placeholder reference and `examples/intake-values-example.json` for a fully annotated example.
+
+## Post-Deploy: Agent-Driven Onboarding
+
+After deployment, the agent guides the executive through a structured onboarding project. This is separate from the intake form — it's a 4-phase, 14-task process facilitated by the agent in conversation.
+
+### What Gets Seeded
+
+During `install-a.sh` (Phase 4) and database initialization:
+
+| Component | Location | Purpose |
+|-----------|----------|---------|
+| `tasks.db` — Onboarding project + 14 tasks | `workspace/db/tasks.db` | Pre-populated project with tasks across 4 phases, status tracking |
+| `plan.md` — Facilitation playbook | `workspace/brain/projects/onboarding/plan.md` | Agent's guide for driving each onboarding task |
+| `state.md` — Progress tracker | `workspace/brain/projects/onboarding/state.md` | Phase status and session log |
+
+### The 4 Phases
+
+| Phase | When | Tasks | What Happens |
+|-------|------|-------|-------------|
+| 1: Orient | Day 1-2 | 4 | Identity review, dashboard tour, cron schedule, commands |
+| 2: Enrich | Day 3-5 | 5 | Company knowledge, team directory, EA profile, Big Three & Sacred Six, workflows |
+| 3: Customize | Week 2 | 4 | Customize SOD/EOD, weekly review, inbox triage, meeting skills |
+| 4: Operate | Week 2-3 | 4 | Real projects, feedback loop, permissions, meeting cycle |
+
+### Dashboard Checklist
+
+The executive dashboard displays an onboarding checklist widget (component: `onboarding-checklist.tsx`) that:
+
+- Queries `/api/onboarding` for task progress (polls every 30s)
+- Shows a progress bar and tasks grouped by phase
+- Prompts the executive to start or continue the onboarding project
+- Auto-hides when 100% complete
+- Includes a "Skip onboarding" button that archives remaining tasks and marks the project completed
+
+### Skipping Onboarding
+
+If the executive clicks "Skip onboarding" on the dashboard (or the project is dismissed via the API), the Onboarding project status is set to `completed` and all incomplete tasks are archived. The agent can still configure everything manually through conversation.

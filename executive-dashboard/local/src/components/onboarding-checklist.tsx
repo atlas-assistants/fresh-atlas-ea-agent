@@ -102,6 +102,17 @@ export function OnboardingChecklist() {
         </span>
       </button>
 
+      {/* Prompt hint — always visible */}
+      <div className="px-5 pb-3">
+        <p className="text-[11px] text-[rgba(240,238,255,0.45)]">
+          {completedTasks === 0 ? (
+            <>Tell your agent <span className="text-[#07BEB8] font-medium">&quot;Let&apos;s start the onboarding project&quot;</span> to begin your onboarding.</>
+          ) : (
+            <>Tell your agent <span className="text-[#07BEB8] font-medium">&quot;Let&apos;s continue the onboarding project&quot;</span> to pick up where you left off.</>
+          )}
+        </p>
+      </div>
+
       {/* Body — collapsible */}
       {!collapsed && (
         <div className="px-5 pb-5">
@@ -169,10 +180,7 @@ export function OnboardingChecklist() {
           </div>
 
           {/* Footer — skip button */}
-          <div className="mt-4 pt-3 border-t border-[rgba(240,238,255,0.06)] flex items-center justify-between">
-            <p className="text-[10px] text-[rgba(240,238,255,0.2)] italic">
-              Say <span className="text-[rgba(240,238,255,0.4)] not-italic">&quot;Let&apos;s continue the onboarding project&quot;</span> to pick up where you left off
-            </p>
+          <div className="mt-4 pt-3 border-t border-[rgba(240,238,255,0.06)] flex items-center justify-end">
             {!confirmDismiss ? (
               <button
                 onClick={() => setConfirmDismiss(true)}

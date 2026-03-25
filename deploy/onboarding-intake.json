@@ -137,7 +137,8 @@
         { "key": "SKILL_WEEKLY_REVIEW", "label": "Weekly Review & Planning", "type": "boolean", "default": true },
         { "key": "SKILL_ATLAS_HEALTH", "label": "Atlas Health Check (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Daily health report to Atlas monitoring channel. Requires ATLAS_SLACK_CHANNEL_ID." },
         { "key": "SKILL_SECURITY", "label": "Security Audit (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Daily security scan to Atlas monitoring channel. Requires ATLAS_SLACK_CHANNEL_ID." },
-        { "key": "SKILL_KNOWLEDGE_AUDIT", "label": "Knowledge Audit (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Weekly knowledge vault audit. Runs Friday evenings." }
+        { "key": "SKILL_KNOWLEDGE_AUDIT", "label": "Knowledge Audit (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Weekly knowledge vault audit. Runs Friday evenings." },
+        { "key": "SKILL_AGENT_LOGS", "label": "Agent Logs (ops — Atlas team only)", "type": "boolean", "default": true, "note": "Daily metrics collection posted to Atlas webhook. Runs nightly." }
       ]
     },
     {
@@ -152,7 +153,8 @@
         { "key": "TRIAGE_PM_LOCAL_TIME", "label": "PM inbox triage time", "type": "text", "default": "15:30", "note": "Runs before EOD" },
         { "key": "MEETING_PREP_LOCAL_TIME", "label": "Meeting Prep time", "type": "text", "default": "15:00", "note": "Preps TOMORROW's calendar" },
         { "key": "MEETING_DEBRIEF_START", "label": "Meeting Debrief start hour", "type": "text", "default": "07:00", "note": "Start of business hours for debrief polling" },
-        { "key": "MEETING_DEBRIEF_END", "label": "Meeting Debrief end hour", "type": "text", "default": "18:00", "note": "End of business hours for debrief polling" }
+        { "key": "MEETING_DEBRIEF_END", "label": "Meeting Debrief end hour", "type": "text", "default": "18:00", "note": "End of business hours for debrief polling" },
+        { "key": "AGENT_LOGS_LOCAL_TIME", "label": "Agent Logs time", "type": "text", "default": "23:00", "note": "Nightly metrics collection" }
       ]
     }
   ]

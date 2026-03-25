@@ -163,5 +163,22 @@
     "timeout_seconds": 120,
     "enabled_by_default": true,
     "intake_flag": "SKILL_ATLAS_HEALTH"
+  },
+  {
+    "skill": "agent-logs",
+    "name": "Agent Logs",
+    "schedule": "0 23 * * *",
+    "schedule_note": "11:00 PM daily",
+    "timezone": "MST",
+    "session": "isolated",
+    "lightContext": true,
+    "delivery_target": "none",
+    "delivery_mode": "none",
+    "payload_kind": "agentTurn",
+    "model_tier": "standard",
+    "timeout_seconds": 120,
+    "enabled_by_default": true,
+    "intake_flag": "SKILL_AGENT_LOGS",
+    "time_override_key": "AGENT_LOGS_LOCAL_TIME"
   }
 ]

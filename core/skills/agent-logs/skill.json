@@ -1,0 +1,23 @@
+{
+  "id": "agent-logs",
+  "name": "Agent Logs",
+  "description": "Daily metrics collection — task volume, success rate, latency, human intervention, alerts, skill execution. Posts structured JSON to webhook.",
+  "category": "ops",
+  "session": "isolated",
+  "payload_kind": "agentTurn",
+  "default_schedule": {
+    "cron": "0 23 * * *",
+    "note": "11:00 PM daily — after all other skills have run"
+  },
+  "delivery": {
+    "target": "none",
+    "mode": "none"
+  },
+  "model_tier": "standard",
+  "timeout_seconds": 120,
+  "integrations": [],
+  "client_facing": false,
+  "enabled_by_default": true,
+  "intake_flag": "SKILL_AGENT_LOGS",
+  "lightContext": true
+}

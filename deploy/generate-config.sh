@@ -79,7 +79,7 @@ echo "  Skipped (no matches): $SKIPPED"
 #   Legacy: ATLAS_SUPPORT_NAME + ATLAS_SUPPORT_CHANNEL_ID (single contact)
 # Both are normalized to an array, then rendered into template markers.
 
-HAS_CONTACTS_ARRAY=$(jq 'has("ATLAS_SUPPORT_CONTACTS") and (.ATLAS_SUPPORT_CONTACTS | type == "array") and (.ATLAS_SUPPORT_CONTACTS | length > 0)' "$INTAKE_FILE")
+HAS_CONTACTS_ARRAY=$(jq 'has("ATLAS_SUPPORT_CONTACTS") and (.ATLAS_SUPPORT_CONTACTS | type == "array") and (.ATLAS_SUPPORT_CONTACTS | length > 0) and (.ATLAS_SUPPORT_CONTACTS[0] | has("name"))' "$INTAKE_FILE")
 
 if [ "$HAS_CONTACTS_ARRAY" = "true" ]; then
     # New format: read array directly
@@ -90,8 +90,8 @@ else
     LEGACY_NAME=$(jq -r '.ATLAS_SUPPORT_NAME // ""' "$INTAKE_FILE")
     LEGACY_ID=$(jq -r '.ATLAS_SUPPORT_CHANNEL_ID // .ATLAS_SUPPORT_USER_ID // ""' "$INTAKE_FILE")
     if [ -n "$LEGACY_NAME" ] && [ -n "$LEGACY_ID" ]; then
-        CONTACTS_JSON=$(jq -n --arg name "$LEGACY_NAME" --arg cid "$LEGACY_ID" \
-            '[{"name": $name, "channel_id": $cid, "role": "Primary"}]')
+        CONTACTS_JSON=$(jq -n --arg name "$LEGACY_NAME" --arg uid "$LEGACY_ID" \
+            '[{"name": $name, "user_id": $uid}]')
         echo "  ✓ Legacy support contact: $LEGACY_NAME → converted to array"
     else
         CONTACTS_JSON="[]"
@@ -106,9 +106,8 @@ if [ -f "$ATLAS_BRAIN" ] && grep -q '<!-- ATLAS_SUPPORT_CONTACTS -->' "$ATLAS_BR
     CONTACT_COUNT=$(echo "$CONTACTS_JSON" | jq 'length')
     for cidx in $(seq 0 $((CONTACT_COUNT - 1))); do
         C_NAME=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].name")
-        C_ID=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].channel_id")
-        C_ROLE=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].role // \"Support\"")
-        CONTACT_BLOCK="${CONTACT_BLOCK}- **${C_NAME}** — ${C_ROLE}\n  - Channel User ID: ${C_ID}\n  - Contact: Available via DM\n"
+        C_ID=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].user_id")
+        CONTACT_BLOCK="${CONTACT_BLOCK}- **${C_NAME}** — Atlas Support\n  - User ID: ${C_ID}\n  - Contact: Available via DM\n"
     done
     # Use awk for safe multi-line replacement
     awk -v block="$(printf '%b' "$CONTACT_BLOCK")" \
@@ -124,9 +123,8 @@ if [ -f "$AGENTS_MD" ] && grep -q '<!-- ATLAS_SUPPORT_ROWS -->' "$AGENTS_MD"; th
     CONTACT_COUNT=$(echo "$CONTACTS_JSON" | jq 'length')
     for cidx in $(seq 0 $((CONTACT_COUNT - 1))); do
         C_NAME=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].name")
-        C_ID=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].channel_id")
-        C_ROLE=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].role // \"Support\"")
-        TABLE_ROWS="${TABLE_ROWS}| ${C_NAME} | Atlas Team (${C_ROLE}) | ${C_ID} | T3 | Technical support and maintenance |\n"
+        C_ID=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].user_id")
+        TABLE_ROWS="${TABLE_ROWS}| ${C_NAME} | Atlas Support | ${C_ID} | T3 | Technical support and maintenance |\n"
     done
     awk -v rows="$(printf '%b' "$TABLE_ROWS")" \
         '{gsub(/<!-- ATLAS_SUPPORT_ROWS -->/, rows)}1' \

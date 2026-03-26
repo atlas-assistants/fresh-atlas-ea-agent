@@ -28,7 +28,7 @@
   "EA_TIMEZONE": "EST (UTC-5)",
 
   "ATLAS_SUPPORT_CONTACTS": [
-    { "name": "Colin Pal", "channel_id": "U0ZZZZZZZZZZ", "role": "Primary" }
+    { "name": "Colin Pal", "user_id": "U0ZZZZZZZZZZ" }
   ],
   "ATLAS_SLACK_CHANNEL_ID": "",
 

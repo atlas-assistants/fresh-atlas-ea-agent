@@ -51,7 +51,7 @@
 | `<!-- ATLAS_SUPPORT_CONTACTS -->` | Block marker — replaced with rendered contact list | brain/knowledge/atlas.md | (dynamic) |
 | `<!-- ATLAS_SUPPORT_ROWS -->` | Block marker — replaced with user directory table rows | AGENTS.md | (dynamic) |
 
-**Intake format (new):** `ATLAS_SUPPORT_CONTACTS` array of `{ name, channel_id, role }` objects.
+**Intake format (new):** `ATLAS_SUPPORT_CONTACTS` array of `{ name, user_id }` objects.
 **Intake format (legacy):** `ATLAS_SUPPORT_NAME` + `ATLAS_SUPPORT_CHANNEL_ID` — auto-converted to single-element array.
 
 ## Goals & Projects

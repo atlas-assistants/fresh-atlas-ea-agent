@@ -59,15 +59,14 @@
           "label": "Support contacts",
           "type": "array",
           "required": true,
-          "note": "One or more Atlas team members who support this client. First entry is the primary contact.",
+          "note": "One or more Atlas team members who support this client.",
           "items": {
             "name": { "label": "Full name", "type": "text", "required": true, "example": "Colin Pal" },
-            "channel_id": { "label": "Channel user ID", "type": "text", "required": true, "example": "U0XXXXXXXXXX" },
-            "role": { "label": "Role/responsibility", "type": "text", "required": false, "default": "Support", "example": "Primary" }
+            "user_id": { "label": "Slack user ID", "type": "text", "required": true, "example": "U0XXXXXXXXXX" }
           },
           "example": [
-            { "name": "Colin Pal", "channel_id": "U0XXXXXXXXXX", "role": "Primary" },
-            { "name": "Paolo S", "channel_id": "U0YYYYYYYYYY", "role": "Technical" }
+            { "name": "Colin Pal", "user_id": "U0XXXXXXXXXX" },
+            { "name": "Paolo S", "user_id": "U0YYYYYYYYYY" }
           ]
         },
         { "key": "ATLAS_SLACK_CHANNEL_ID", "label": "Atlas monitoring Slack channel ID", "type": "text", "required": false, "example": "C0AAAAAAAAAA", "note": "The #client-{name} channel in Atlas workspace where health checks and security audits are delivered. Set up during deployment Phase 4.5." }

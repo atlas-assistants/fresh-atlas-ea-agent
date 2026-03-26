@@ -435,8 +435,10 @@ echo "  ✓ Permissions synced"
 #   GOOGLE_REFRESH_TOKEN, GOOGLE_OAUTH_EMAIL, GOOGLE_OAUTH_SCOPES
 
 GOOGLE_REFRESH_TOKEN=$(jq -r '.GOOGLE_REFRESH_TOKEN // ""' "$INTAKE_FILE")
+GOOGLE_ACCOUNTS=$(jq -c '.GOOGLE_ACCOUNTS // []' "$INTAKE_FILE")
+GOOGLE_ACCOUNTS_LEN=$(echo "$GOOGLE_ACCOUNTS" | jq 'length')
 
-if [ -n "$GOOGLE_REFRESH_TOKEN" ]; then
+if [ "$GOOGLE_ACCOUNTS_LEN" -gt 0 ] || [ -n "$GOOGLE_REFRESH_TOKEN" ]; then
     echo "▸ Phase 5b: Writing Google OAuth credentials..."
 
     SECRETS_DIR="$CONFIG_DIR/secrets"
@@ -456,19 +458,35 @@ if [ -n "$GOOGLE_REFRESH_TOKEN" ]; then
         echo "  ✓ google-credentials.json written (Atlas GCP client)"
     fi
 
-    # Client's refresh token (from intake OAuth flow)
-    GOOGLE_OAUTH_EMAIL=$(jq -r '.GOOGLE_OAUTH_EMAIL // ""' "$INTAKE_FILE")
-    GOOGLE_OAUTH_SCOPES=$(jq -c '.GOOGLE_OAUTH_SCOPES // []' "$INTAKE_FILE")
+    # Client's refresh token(s) — supports multi-account (GOOGLE_ACCOUNTS array)
+    # and legacy single-account (GOOGLE_REFRESH_TOKEN string)
+    if [ "$GOOGLE_ACCOUNTS_LEN" -gt 0 ]; then
+        # Multi-account format: GOOGLE_ACCOUNTS is an array of {email, refresh_token, scopes, label}
+        # First account gets id "primary", rest get sanitized email prefix as id
+        echo "$GOOGLE_ACCOUNTS" | jq '
+          { accounts: [to_entries[] | .value + {
+              id: (if .key == 0 then "primary" else (.value.email | split("@")[0] | gsub("[^a-zA-Z0-9]"; "-")) end),
+              access_token: ""
+          }]}' > "$SECRETS_DIR/google-tokens.json"
 
-    jq -n \
-        --arg rt "$GOOGLE_REFRESH_TOKEN" \
-        --arg email "$GOOGLE_OAUTH_EMAIL" \
-        --argjson scopes "$GOOGLE_OAUTH_SCOPES" \
-        '{ refresh_token: $rt, access_token: "", email: $email, scopes: $scopes }' \
-        > "$SECRETS_DIR/google-tokens.json"
-    echo "  ✓ google-tokens.json written (client refresh token)"
-    echo "  ✓ Google account: $GOOGLE_OAUTH_EMAIL"
-    echo "  ✓ Scopes: $(echo "$GOOGLE_OAUTH_SCOPES" | jq -r 'map(split("/")[-1]) | join(", ")')"
+        echo "  ✓ google-tokens.json written (multi-account: $GOOGLE_ACCOUNTS_LEN accounts)"
+        echo "$GOOGLE_ACCOUNTS" | jq -r '.[] | "  ✓ Account: \(.email) — \(.label // "unlabeled")"'
+        echo "  ✓ Scopes: $(echo "$GOOGLE_ACCOUNTS" | jq -r '.[0].scopes | map(split("/")[-1]) | join(", ")')"
+    else
+        # Legacy single-account format — wrap in accounts array for forward compatibility
+        GOOGLE_OAUTH_EMAIL=$(jq -r '.GOOGLE_OAUTH_EMAIL // ""' "$INTAKE_FILE")
+        GOOGLE_OAUTH_SCOPES=$(jq -c '.GOOGLE_OAUTH_SCOPES // []' "$INTAKE_FILE")
+
+        jq -n \
+            --arg rt "$GOOGLE_REFRESH_TOKEN" \
+            --arg email "$GOOGLE_OAUTH_EMAIL" \
+            --argjson scopes "$GOOGLE_OAUTH_SCOPES" \
+            '{ accounts: [{ id: "primary", refresh_token: $rt, access_token: "", email: $email, scopes: $scopes }] }' \
+            > "$SECRETS_DIR/google-tokens.json"
+        echo "  ✓ google-tokens.json written (single account)"
+        echo "  ✓ Google account: $GOOGLE_OAUTH_EMAIL"
+        echo "  ✓ Scopes: $(echo "$GOOGLE_OAUTH_SCOPES" | jq -r 'map(split("/")[-1]) | join(", ")')"
+    fi
 
     # Fix ownership: files created from host have host UID, but container runs as node (1000)
     # Also fix directory ownership so google-api.sh can write .tmp files during token refresh
@@ -477,7 +495,7 @@ if [ -n "$GOOGLE_REFRESH_TOKEN" ]; then
     chmod 600 "$SECRETS_DIR"/google-*.json
     echo "  ✓ Secrets permissions fixed (owned by container UID $CONTAINER_UID)"
 else
-    echo "▸ Phase 5b: Google OAuth — skipped (no GOOGLE_REFRESH_TOKEN in intake)"
+    echo "▸ Phase 5b: Google OAuth — skipped (no GOOGLE_REFRESH_TOKEN or GOOGLE_ACCOUNTS in intake)"
     echo "  · Google Calendar/Gmail integrations will not be available"
     echo "  · To add later: run the intake OAuth flow, then manually create"
     echo "    $CONFIG_DIR/secrets/google-{credentials,tokens}.json"

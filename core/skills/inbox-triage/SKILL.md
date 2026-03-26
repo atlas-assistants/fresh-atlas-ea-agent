@@ -31,10 +31,10 @@ Automated triage of [EXECUTIVE_FIRST_NAME]'s Gmail inbox. Runs twice daily. Clas
 
 ## Setup
 
-- **Read emails:** `scripts/google-api.sh gmail-triage-scan` (gmail.modify)
-- **Add label:** `scripts/google-api.sh gmail-add-label <message_id> <label_id>`
-- **Remove label:** `scripts/google-api.sh gmail-remove-label <message_id> <label_id>`
-- **Add + remove in one call:** `scripts/google-api.sh gmail-modify-labels <message_id> <add_label_id> <remove_label_id>`
+- **Read emails:** `scripts/google-api.sh --all gmail-triage-scan` (gmail.modify) — aggregates across all connected Google accounts. Each message includes `_account_email` to identify its source.
+- **Add label:** `scripts/google-api.sh --account <email> gmail-add-label <message_id> <label_id>` — use the `_account_email` from the message
+- **Remove label:** `scripts/google-api.sh --account <email> gmail-remove-label <message_id> <label_id>`
+- **Add + remove in one call:** `scripts/google-api.sh --account <email> gmail-modify-labels <message_id> <add_label_id> <remove_label_id>`
 - **Label rules:** `skills/inbox-triage/references/triage-rules.md`
 - **Output log:** `inbox-triage/YYYY-MM-DD-[am|pm].md`
 
@@ -55,14 +55,14 @@ LOG_FILE="inbox-triage/${DATE}-${SLOT}.md"
 
 Fetch recent emails:
 ```bash
-bash scripts/google-api.sh gmail-triage-scan 24 40
+bash scripts/google-api.sh --all gmail-triage-scan 24 40
 ```
 
-This returns emails from the last 24 hours with: `id`, `snippet`, `labelIds`, and headers `From`, `Subject`, `Date`.
+This returns emails from the last 24 hours with: `id`, `snippet`, `labelIds`, `_account_email`, and headers `From`, `Subject`, `Date`. Each message includes `_account_email` identifying which Google account it belongs to — use this value with `--account` when applying labels.
 
 Also fetch emails currently labeled `0-Needs Attention` for re-evaluation:
 ```bash
-bash scripts/google-api.sh gmail "label:0-Needs-Attention" 20
+bash scripts/google-api.sh --all gmail "label:0-Needs-Attention" 20
 ```
 
 Parse the response. For each email, extract:
@@ -107,17 +107,17 @@ For existing `0-Needs Attention` re-evaluation:
 
 For each email to label:
 ```bash
-bash scripts/google-api.sh gmail-add-label [MESSAGE_ID] [LABEL_ID]
+bash scripts/google-api.sh --account [ACCOUNT_EMAIL] gmail-add-label [MESSAGE_ID] [LABEL_ID]
 ```
 
 For `0-Needs Attention` removals (re-evaluated as no longer needed):
 ```bash
-bash scripts/google-api.sh gmail-remove-label [MESSAGE_ID] Label_3291938398857867514
+bash scripts/google-api.sh --account [ACCOUNT_EMAIL] gmail-remove-label [MESSAGE_ID] Label_3291938398857867514
 ```
 
 For re-evaluated emails that need a new label AND `0-Needs Attention` removed:
 ```bash
-bash scripts/google-api.sh gmail-modify-labels [MESSAGE_ID] [NEW_LABEL_ID] Label_3291938398857867514
+bash scripts/google-api.sh --account [ACCOUNT_EMAIL] gmail-modify-labels [MESSAGE_ID] [NEW_LABEL_ID] Label_3291938398857867514
 ```
 
 **Use the label IDs from `references/triage-rules.md`**, not label names.

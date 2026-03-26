@@ -1,141 +1,114 @@
 #!/bin/bash
-# Google OAuth re-auth helper
-# Generates consent URL and exchanges auth code for refresh token
+# Google OAuth re-auth helper (v2 — uses intake app callback)
+#
+# Generates a client-facing auth link and retrieves tokens after authorization.
+# No more localhost redirects or copy-pasting URLs.
 #
 # Usage:
-#   Step 1: Generate URL to send to client
-#     bash google-reauth.sh url
+#   Step 1: Generate link to send to client
+#     bash google-reauth.sh url <client-name>
 #
-#   Step 2: After client authorizes and sends back the redirect URL
-#     bash google-reauth.sh exchange "<full redirect URL or just the code>"
+#   Step 2: After client authorizes (check for success), fetch tokens
+#     bash google-reauth.sh fetch <client-name>
 #
-#   Step 3 (optional): Write credentials to a client container
+#   Step 3: Write tokens to a client container
 #     bash google-reauth.sh write <client-dir> <refresh-token> <email> <scopes-json>
 #
-# Requires: ATLAS_GOOGLE_CLIENT_ID, ATLAS_GOOGLE_CLIENT_SECRET env vars
-#   (or pass --client-id and --client-secret flags)
+# Requires env vars:
+#   ATLAS_GOOGLE_CLIENT_ID       — GCP OAuth client ID
+#   ATLAS_GOOGLE_CLIENT_SECRET   — GCP OAuth client secret
+#   ATLAS_INTAKE_APP_URL         — Intake app URL (e.g., https://intake.example.com)
 
 set -euo pipefail
 
 # --- Defaults ---
 CLIENT_ID="${ATLAS_GOOGLE_CLIENT_ID:-}"
 CLIENT_SECRET="${ATLAS_GOOGLE_CLIENT_SECRET:-}"
-REDIRECT_URI="http://localhost:3000/api/google/callback"
-
-# Default scopes for full EA agent functionality
-DEFAULT_SCOPES="https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.modify"
+INTAKE_URL="${ATLAS_INTAKE_APP_URL:-}"
 
 usage() {
   echo "Usage:"
-  echo "  $0 url [--scopes \"scope1 scope2\"]"
-  echo "  $0 exchange <redirect-url-or-code>"
+  echo "  $0 url <client-name>                          — Generate auth link for client"
+  echo "  $0 fetch <client-name>                        — Fetch tokens after client authorizes"
   echo "  $0 write <client-dir> <refresh-token> <email> '[\"scope1\",\"scope2\"]'"
   echo ""
-  echo "Environment: ATLAS_GOOGLE_CLIENT_ID, ATLAS_GOOGLE_CLIENT_SECRET"
+  echo "Environment:"
+  echo "  ATLAS_GOOGLE_CLIENT_ID       — GCP OAuth client ID"
+  echo "  ATLAS_GOOGLE_CLIENT_SECRET   — GCP OAuth client secret"
+  echo "  ATLAS_INTAKE_APP_URL         — Intake app URL (e.g., https://intake.example.com)"
   exit 1
 }
 
 # --- Command: url ---
 cmd_url() {
-  local scopes="${1:-$DEFAULT_SCOPES}"
+  local client_name="$1"
 
-  if [ -z "$CLIENT_ID" ]; then
-    echo "ERROR: ATLAS_GOOGLE_CLIENT_ID not set" >&2
+  if [ -z "$INTAKE_URL" ]; then
+    echo "ERROR: ATLAS_INTAKE_APP_URL not set" >&2
     exit 1
   fi
 
-  local encoded_scopes
-  encoded_scopes=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$scopes'))")
-  local encoded_redirect
-  encoded_redirect=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$REDIRECT_URI'))")
-
-  local url="https://accounts.google.com/o/oauth2/v2/auth?client_id=${CLIENT_ID}&redirect_uri=${encoded_redirect}&response_type=code&scope=${encoded_scopes}&access_type=offline&prompt=consent"
+  local url="${INTAKE_URL}/api/google/reauth?client=${client_name}"
 
   echo ""
-  echo "=== Google OAuth Authorization URL ==="
+  echo "=== Google OAuth Re-Auth Link ==="
   echo ""
-  echo "Send this URL to the client. After they authorize, their browser will redirect to"
-  echo "a localhost URL that won't load. Ask them to copy the FULL URL from their browser"
-  echo "address bar and send it back to you."
+  echo "Send this to the client:"
   echo ""
-  echo "URL:"
+  echo "  $url"
   echo ""
-  echo "$url"
-  echo ""
-  echo "Scopes requested:"
-  for s in $scopes; do
-    echo "  - $s"
-  done
-  echo ""
-  echo "After receiving the redirect URL, run:"
-  echo "  $0 exchange \"<redirect-url>\""
+  echo "After they click and authorize, they'll see a success page."
+  echo "Then run:"
+  echo "  $0 fetch \"$client_name\""
   echo ""
 }
 
-# --- Command: exchange ---
-cmd_exchange() {
-  local input="$1"
+# --- Command: fetch ---
+cmd_fetch() {
+  local client_name="$1"
 
-  if [ -z "$CLIENT_ID" ] || [ -z "$CLIENT_SECRET" ]; then
-    echo "ERROR: ATLAS_GOOGLE_CLIENT_ID and ATLAS_GOOGLE_CLIENT_SECRET must be set" >&2
+  if [ -z "$INTAKE_URL" ] || [ -z "$CLIENT_SECRET" ]; then
+    echo "ERROR: ATLAS_INTAKE_APP_URL and ATLAS_GOOGLE_CLIENT_SECRET must be set" >&2
     exit 1
   fi
 
-  # Extract code from URL or use raw code
-  local code
-  if [[ "$input" == *"code="* ]]; then
-    code=$(echo "$input" | sed -n 's/.*code=\([^&]*\).*/\1/p')
-    # URL-decode the code
-    code=$(python3 -c "import urllib.parse; print(urllib.parse.unquote('$code'))")
-  else
-    code="$input"
-  fi
-
-  if [ -z "$code" ]; then
-    echo "ERROR: Could not extract authorization code" >&2
-    exit 1
-  fi
-
-  echo "Exchanging authorization code for tokens..."
+  echo "Fetching tokens for client: $client_name ..."
 
   local response
-  response=$(curl -s -X POST https://oauth2.googleapis.com/token \
-    -d "client_id=$CLIENT_ID" \
-    -d "client_secret=$CLIENT_SECRET" \
-    -d "code=$code" \
-    -d "grant_type=authorization_code" \
-    -d "redirect_uri=$REDIRECT_URI")
+  response=$(curl -s -w "\n%{http_code}" \
+    -H "Authorization: Bearer $CLIENT_SECRET" \
+    "${INTAKE_URL}/api/google/reauth/tokens?client=${client_name}")
 
-  local refresh_token
-  refresh_token=$(echo "$response" | jq -r '.refresh_token // empty')
-  local access_token
-  access_token=$(echo "$response" | jq -r '.access_token // empty')
-  local scope
-  scope=$(echo "$response" | jq -r '.scope // empty')
+  local http_code
+  http_code=$(echo "$response" | tail -1)
+  local body
+  body=$(echo "$response" | sed '$d')
 
-  if [ -z "$refresh_token" ] || [ -z "$access_token" ]; then
-    echo "ERROR: Token exchange failed:" >&2
-    echo "$response" | jq . >&2
+  if [ "$http_code" = "404" ]; then
+    echo ""
+    echo "No pending tokens for '$client_name'."
+    echo "Has the client completed the auth flow yet?"
     exit 1
   fi
 
-  # Get the user's email
-  local email
-  email=$(curl -s "https://gmail.googleapis.com/gmail/v1/users/me/profile" \
-    -H "Authorization: Bearer $access_token" | jq -r '.emailAddress // "unknown"')
+  if [ "$http_code" != "200" ]; then
+    echo "ERROR: API returned $http_code" >&2
+    echo "$body" >&2
+    exit 1
+  fi
+
+  local refresh_token email scopes_json
+  refresh_token=$(echo "$body" | jq -r '.refresh_token')
+  email=$(echo "$body" | jq -r '.email')
+  scopes_json=$(echo "$body" | jq -c '.scopes')
 
   echo ""
-  echo "=== Token Exchange Successful ==="
+  echo "=== Tokens Retrieved ==="
   echo ""
   echo "Email:         $email"
   echo "Refresh Token: $refresh_token"
-  echo "Scopes:        $scope"
+  echo "Scopes:        $scopes_json"
   echo ""
-
-  # Convert scope string to JSON array
-  local scopes_json
-  scopes_json=$(echo "$scope" | tr ' ' '\n' | jq -R . | jq -s '.')
-
   echo "To write credentials to a client container, run:"
   echo "  $0 write <client-dir> \"$refresh_token\" \"$email\" '$scopes_json'"
   echo ""
@@ -194,18 +167,12 @@ shift
 
 case "$CMD" in
   url)
-    SCOPES="$DEFAULT_SCOPES"
-    while [ $# -gt 0 ]; do
-      case "$1" in
-        --scopes) SCOPES="$2"; shift 2 ;;
-        *) SCOPES="$1"; shift ;;
-      esac
-    done
-    cmd_url "$SCOPES"
-    ;;
-  exchange)
     [ $# -lt 1 ] && usage
-    cmd_exchange "$1"
+    cmd_url "$1"
+    ;;
+  fetch)
+    [ $# -lt 1 ] && usage
+    cmd_fetch "$1"
     ;;
   write)
     [ $# -lt 4 ] && usage

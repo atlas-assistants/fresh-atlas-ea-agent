@@ -73,7 +73,7 @@ Before gathering anything:
 
 Fetch today's calendar:
 ```bash
-./scripts/google-api.sh calendar
+./scripts/google-api.sh --all calendar
 ```
 
 Scan today's calendar for **actual meetings/calls only**.
@@ -125,7 +125,7 @@ cat inbox-triage/$(TZ="[CLIENT_TIMEZONE]" date +%Y-%m-%d)-am.md 2>/dev/null
 ```
 Fallback:
 ```bash
-./scripts/google-api.sh gmail "label:0-Needs-Attention" 5
+./scripts/google-api.sh --all gmail "label:0-Needs-Attention" 5
 ```
 Only surface items that matter today.
 

@@ -86,8 +86,8 @@ Also identify:
 
 #### 1b. Calendar context
 ```bash
-./scripts/google-api.sh calendar-today
-./scripts/google-api.sh calendar-tomorrow
+./scripts/google-api.sh --all calendar-today
+./scripts/google-api.sh --all calendar-tomorrow
 ```
 Use today for closeout context and tomorrow for provisional planning / prep flags.
 
@@ -98,7 +98,7 @@ cat inbox-triage/$(TZ="[CLIENT_TIMEZONE]" date +%Y-%m-%d)-pm.md 2>/dev/null
 ```
 Fallbacks:
 - `-am.md`
-- `./scripts/google-api.sh gmail "label:0-Needs-Attention" 5`
+- `./scripts/google-api.sh --all gmail "label:0-Needs-Attention" 5`
 Only surface what still matters after today.
 
 #### 1d. Team injects

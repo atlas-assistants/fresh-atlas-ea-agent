@@ -41,10 +41,10 @@ Use the configured planning window. By default for the scheduled cron run, prepa
 
 ```bash
 # Scheduled run default
-./scripts/google-api.sh calendar-tomorrow
+./scripts/google-api.sh --all calendar-tomorrow
 
 # Manual same-day prep variant when explicitly requested
-# ./scripts/google-api.sh calendar-today
+# ./scripts/google-api.sh --all calendar-today
 ```
 
 Extract each event:

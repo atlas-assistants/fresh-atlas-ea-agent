@@ -27,8 +27,9 @@
   "EA_CHANNEL_ID": "U0YYYYYYYYYY",
   "EA_TIMEZONE": "EST (UTC-5)",
 
-  "ATLAS_SUPPORT_NAME": "Colin Pal",
-  "ATLAS_SUPPORT_CHANNEL_ID": "U0ZZZZZZZZZZ",
+  "ATLAS_SUPPORT_CONTACTS": [
+    { "name": "Colin Pal", "channel_id": "U0ZZZZZZZZZZ", "role": "Primary" }
+  ],
   "ATLAS_SLACK_CHANNEL_ID": "",
 
   "EXECUTIVE_PERMISSION_TIER": "T1",

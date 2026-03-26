@@ -48,9 +48,11 @@
 ## Atlas Support
 | Token | Description | Used In | Example |
 |-------|-------------|---------|---------|
-| `[ATLAS_SUPPORT_NAME]` | Atlas support contact name | workspace, brain | Colin Pal |
-| `[ATLAS_SUPPORT_CHANNEL_ID]` | Atlas support Channel user ID (legacy alias for ATLAS_SUPPORT_USER_ID) | workspace | U0XXXXXXXXXX |
-| `[ATLAS_SUPPORT_USER_ID]` | Atlas support user ID (preferred) | brain/knowledge | U0XXXXXXXXXX |
+| `<!-- ATLAS_SUPPORT_CONTACTS -->` | Block marker — replaced with rendered contact list | brain/knowledge/atlas.md | (dynamic) |
+| `<!-- ATLAS_SUPPORT_ROWS -->` | Block marker — replaced with user directory table rows | AGENTS.md | (dynamic) |
+
+**Intake format (new):** `ATLAS_SUPPORT_CONTACTS` array of `{ name, channel_id, role }` objects.
+**Intake format (legacy):** `ATLAS_SUPPORT_NAME` + `ATLAS_SUPPORT_CHANNEL_ID` — auto-converted to single-element array.
 
 ## Goals & Projects
 | Token | Description | Used In | Example |

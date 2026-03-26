@@ -10,12 +10,9 @@ Atlas Assistants is the company that deployed and manages this AI agent. They pr
 
 ---
 
-## Atlas Support Admin
+## Atlas Support Team
 
-- **Name:** [ATLAS_SUPPORT_NAME]
-- **Role:** Atlas Support Admin — manages your agent deployment
-- **Channel User ID:** [ATLAS_SUPPORT_USER_ID]
-- **Contact:** Available via DM
+<!-- ATLAS_SUPPORT_CONTACTS -->
 
 ---
 

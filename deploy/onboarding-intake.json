@@ -51,13 +51,28 @@
     },
     {
       "id": "atlas_support",
-      "label": "Atlas Support Contact",
+      "label": "Atlas Support Contacts",
       "required": true,
       "fields": [
-        { "key": "ATLAS_SUPPORT_NAME", "label": "Atlas support contact name", "type": "text", "required": true, "example": "Colin Pal" },
-        { "key": "ATLAS_SUPPORT_CHANNEL_ID", "label": "Channel user ID of Atlas support contact", "type": "text", "required": true, "example": "U0XXXXXXXXXX" },
+        {
+          "key": "ATLAS_SUPPORT_CONTACTS",
+          "label": "Support contacts",
+          "type": "array",
+          "required": true,
+          "note": "One or more Atlas team members who support this client. First entry is the primary contact.",
+          "items": {
+            "name": { "label": "Full name", "type": "text", "required": true, "example": "Colin Pal" },
+            "channel_id": { "label": "Channel user ID", "type": "text", "required": true, "example": "U0XXXXXXXXXX" },
+            "role": { "label": "Role/responsibility", "type": "text", "required": false, "default": "Support", "example": "Primary" }
+          },
+          "example": [
+            { "name": "Colin Pal", "channel_id": "U0XXXXXXXXXX", "role": "Primary" },
+            { "name": "Paolo S", "channel_id": "U0YYYYYYYYYY", "role": "Technical" }
+          ]
+        },
         { "key": "ATLAS_SLACK_CHANNEL_ID", "label": "Atlas monitoring Slack channel ID", "type": "text", "required": false, "example": "C0AAAAAAAAAA", "note": "The #client-{name} channel in Atlas workspace where health checks and security audits are delivered. Set up during deployment Phase 4.5." }
-      ]
+      ],
+      "backwards_compat": "If ATLAS_SUPPORT_CONTACTS is absent, falls back to legacy ATLAS_SUPPORT_NAME + ATLAS_SUPPORT_CHANNEL_ID fields."
     },
     {
       "id": "permissions",

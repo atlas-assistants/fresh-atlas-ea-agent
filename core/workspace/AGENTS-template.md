@@ -195,7 +195,7 @@ Even at Tier 3, the agent should:
 <!-- IF_EA -->
 | [EA_NAME] | Executive Assistant | [EA_CHANNEL_ID] | [EA_PERMISSION_TIER] | Human EA counterpart |
 <!-- END_IF_EA -->
-| Atlas Support | Atlas Team | [ATLAS_SUPPORT_USER_ID] | T3 | Technical support and maintenance |
+<!-- ATLAS_SUPPORT_ROWS -->
 
 ### Routing Rules
 

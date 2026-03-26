@@ -73,19 +73,65 @@ echo ""
 echo "  Replaced: $REPLACED tokens"
 echo "  Skipped (no matches): $SKIPPED"
 
-# ── Alias handling: intake field names that don't match template tokens ──
-# ATLAS_SUPPORT_USER_ID (intake) → [ATLAS_SUPPORT_CHANNEL_ID] (template)
-ALIAS_VALUE=$(jq -r '.ATLAS_SUPPORT_USER_ID // ""' "$INTAKE_FILE")
-if [ -n "$ALIAS_VALUE" ]; then
-    found=$(grep -rl '\[ATLAS_SUPPORT_CHANNEL_ID\]' "$WORKSPACE"/*.md "$WORKSPACE"/brain/*.md "$WORKSPACE"/brain/knowledge/*.md "$WORKSPACE"/brain/projects/*.md 2>/dev/null || true)
-    if [ -n "$found" ]; then
-        escaped_alias=$(printf '%s\n' "$ALIAS_VALUE" | sed 's/[&/\]/\\&/g')
-        echo "$found" | while read -r file; do
-            sed -i "s/\[ATLAS_SUPPORT_CHANNEL_ID\]/$escaped_alias/g" "$file"
-        done
-        REPLACED=$((REPLACED + 1))
-        echo "  ✓ [ATLAS_SUPPORT_CHANNEL_ID] → $ALIAS_VALUE (via ATLAS_SUPPORT_USER_ID alias)"
+# ── Atlas Support Contacts (array or legacy single-contact) ──
+# Supports two intake formats:
+#   New:    ATLAS_SUPPORT_CONTACTS: [{ name, channel_id, role }, ...]
+#   Legacy: ATLAS_SUPPORT_NAME + ATLAS_SUPPORT_CHANNEL_ID (single contact)
+# Both are normalized to an array, then rendered into template markers.
+
+HAS_CONTACTS_ARRAY=$(jq 'has("ATLAS_SUPPORT_CONTACTS") and (.ATLAS_SUPPORT_CONTACTS | type == "array") and (.ATLAS_SUPPORT_CONTACTS | length > 0)' "$INTAKE_FILE")
+
+if [ "$HAS_CONTACTS_ARRAY" = "true" ]; then
+    # New format: read array directly
+    CONTACTS_JSON=$(jq -c '.ATLAS_SUPPORT_CONTACTS' "$INTAKE_FILE")
+    echo "  ✓ Found ATLAS_SUPPORT_CONTACTS array ($(echo "$CONTACTS_JSON" | jq 'length') contacts)"
+else
+    # Legacy format: build single-element array from old fields
+    LEGACY_NAME=$(jq -r '.ATLAS_SUPPORT_NAME // ""' "$INTAKE_FILE")
+    LEGACY_ID=$(jq -r '.ATLAS_SUPPORT_CHANNEL_ID // .ATLAS_SUPPORT_USER_ID // ""' "$INTAKE_FILE")
+    if [ -n "$LEGACY_NAME" ] && [ -n "$LEGACY_ID" ]; then
+        CONTACTS_JSON=$(jq -n --arg name "$LEGACY_NAME" --arg cid "$LEGACY_ID" \
+            '[{"name": $name, "channel_id": $cid, "role": "Primary"}]')
+        echo "  ✓ Legacy support contact: $LEGACY_NAME → converted to array"
+    else
+        CONTACTS_JSON="[]"
+        echo "  ⚠ No Atlas support contacts found in intake"
     fi
+fi
+
+# Render contacts into brain/knowledge/atlas.md (<!-- ATLAS_SUPPORT_CONTACTS --> marker)
+ATLAS_BRAIN="$WORKSPACE/brain/knowledge/atlas.md"
+if [ -f "$ATLAS_BRAIN" ] && grep -q '<!-- ATLAS_SUPPORT_CONTACTS -->' "$ATLAS_BRAIN"; then
+    CONTACT_BLOCK=""
+    CONTACT_COUNT=$(echo "$CONTACTS_JSON" | jq 'length')
+    for cidx in $(seq 0 $((CONTACT_COUNT - 1))); do
+        C_NAME=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].name")
+        C_ID=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].channel_id")
+        C_ROLE=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].role // \"Support\"")
+        CONTACT_BLOCK="${CONTACT_BLOCK}- **${C_NAME}** — ${C_ROLE}\n  - Channel User ID: ${C_ID}\n  - Contact: Available via DM\n"
+    done
+    # Use awk for safe multi-line replacement
+    awk -v block="$(printf '%b' "$CONTACT_BLOCK")" \
+        '{gsub(/<!-- ATLAS_SUPPORT_CONTACTS -->/, block)}1' \
+        "$ATLAS_BRAIN" > "${ATLAS_BRAIN}.tmp" && mv "${ATLAS_BRAIN}.tmp" "$ATLAS_BRAIN"
+    echo "  ✓ Rendered $CONTACT_COUNT support contact(s) into atlas.md"
+fi
+
+# Render contacts into AGENTS.md user directory (<!-- ATLAS_SUPPORT_ROWS --> marker)
+AGENTS_MD="$WORKSPACE/AGENTS.md"
+if [ -f "$AGENTS_MD" ] && grep -q '<!-- ATLAS_SUPPORT_ROWS -->' "$AGENTS_MD"; then
+    TABLE_ROWS=""
+    CONTACT_COUNT=$(echo "$CONTACTS_JSON" | jq 'length')
+    for cidx in $(seq 0 $((CONTACT_COUNT - 1))); do
+        C_NAME=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].name")
+        C_ID=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].channel_id")
+        C_ROLE=$(echo "$CONTACTS_JSON" | jq -r ".[$cidx].role // \"Support\"")
+        TABLE_ROWS="${TABLE_ROWS}| ${C_NAME} | Atlas Team (${C_ROLE}) | ${C_ID} | T3 | Technical support and maintenance |\n"
+    done
+    awk -v rows="$(printf '%b' "$TABLE_ROWS")" \
+        '{gsub(/<!-- ATLAS_SUPPORT_ROWS -->/, rows)}1' \
+        "$AGENTS_MD" > "${AGENTS_MD}.tmp" && mv "${AGENTS_MD}.tmp" "$AGENTS_MD"
+    echo "  ✓ Rendered $CONTACT_COUNT support row(s) into AGENTS.md user directory"
 fi
 
 # ── Special handling: TEAM_CONTEXT (multi-line safe) ──

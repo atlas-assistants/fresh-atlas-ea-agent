@@ -7,6 +7,9 @@
 
 set -euo pipefail
 
+# Add workspace/bin to PATH for jq/sqlite3 binaries installed by deploy script
+export PATH="$HOME/.openclaw/workspace/bin:$PATH"
+
 WORKSPACE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}"
 DB="${TASKS_DB:-$WORKSPACE/db/tasks.db}"
 WEBHOOK_URL="https://workflows.atlasassistants.com/webhook/agent-logs"

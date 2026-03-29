@@ -221,6 +221,40 @@ if command -v openclaw &>/dev/null; then
 fi
 
 # ──────────────────────────────────────
+# Query: Session/conversation activity
+# ──────────────────────────────────────
+# Daily memory log (indicates conversation happened)
+MEMORY_LOG="$WORKSPACE/memory/$TODAY.md"
+SESSION_LOG_EXISTS=false
+SESSION_LOG_SIZE=0
+SESSION_LOG_LINES=0
+if [ -f "$MEMORY_LOG" ]; then
+    SESSION_LOG_EXISTS=true
+    SESSION_LOG_SIZE=$(stat -c%s "$MEMORY_LOG" 2>/dev/null || stat -f%z "$MEMORY_LOG" 2>/dev/null || echo "0")
+    SESSION_LOG_LINES=$(wc -l < "$MEMORY_LOG" 2>/dev/null || echo "0")
+fi
+
+# Count skill executions today (from cron lastRunAtMs)
+TODAY_START_MS=$(date -d "$TODAY" +%s000 2>/dev/null || date -j -f "%Y-%m-%d" "$TODAY" +%s000 2>/dev/null || echo "0")
+TODAY_END_MS=$((TODAY_START_MS + 86400000))
+SKILLS_RAN_TODAY=0
+SKILLS_SUCCEEDED_TODAY=0
+SKILLS_FAILED_TODAY=0
+SKILLS_SKIPPED_TODAY=0
+if [ "$CRON_JOBS" != "[]" ]; then
+    SKILLS_RAN_TODAY=$(echo "$CRON_JOBS" | jq "[(.jobs // .)[] | select(.state.lastRunAtMs != null and .state.lastRunAtMs >= $TODAY_START_MS and .state.lastRunAtMs < $TODAY_END_MS)] | length" 2>/dev/null || echo "0")
+    SKILLS_SUCCEEDED_TODAY=$(echo "$CRON_JOBS" | jq "[(.jobs // .)[] | select(.state.lastRunAtMs != null and .state.lastRunAtMs >= $TODAY_START_MS and .state.lastRunAtMs < $TODAY_END_MS and .state.lastRunStatus == \"ok\")] | length" 2>/dev/null || echo "0")
+    SKILLS_FAILED_TODAY=$(echo "$CRON_JOBS" | jq "[(.jobs // .)[] | select(.state.lastRunAtMs != null and .state.lastRunAtMs >= $TODAY_START_MS and .state.lastRunAtMs < $TODAY_END_MS and .state.lastRunStatus == \"error\")] | length" 2>/dev/null || echo "0")
+    SKILLS_SKIPPED_TODAY=$(echo "$CRON_JOBS" | jq "[(.jobs // .)[] | select(.state.lastRunAtMs != null and .state.lastRunAtMs >= $TODAY_START_MS and .state.lastRunAtMs < $TODAY_END_MS and .state.lastRunStatus == \"skipped\")] | length" 2>/dev/null || echo "0")
+fi
+
+# Count reports generated today
+REPORTS_TODAY=0
+if [ -d "$WORKSPACE/brain/reports/daily" ]; then
+    REPORTS_TODAY=$(find "$WORKSPACE/brain/reports/daily" -name "${TODAY}*" -type f 2>/dev/null | wc -l)
+fi
+
+# ──────────────────────────────────────
 # Query: Task status distribution
 # ──────────────────────────────────────
 STATUS_DIST=$(sqlite3 -json "$DB" "
@@ -279,6 +313,14 @@ PAYLOAD=$(jq -n \
     --argjson cron_jobs "$CRON_JOBS" \
     --argjson status_distribution "$STATUS_DIST" \
     --argjson priority_distribution "$PRIORITY_DIST" \
+    --argjson session_log_exists "$SESSION_LOG_EXISTS" \
+    --arg session_log_size "$SESSION_LOG_SIZE" \
+    --arg session_log_lines "$SESSION_LOG_LINES" \
+    --arg skills_ran "$SKILLS_RAN_TODAY" \
+    --arg skills_succeeded "$SKILLS_SUCCEEDED_TODAY" \
+    --arg skills_failed "$SKILLS_FAILED_TODAY" \
+    --arg skills_skipped "$SKILLS_SKIPPED_TODAY" \
+    --arg reports_today "$REPORTS_TODAY" \
     '{
         client_name: $client_name,
         logs: {
@@ -298,6 +340,16 @@ PAYLOAD=$(jq -n \
                 human_actions: ($human_actions | tonumber),
                 human_intervention_rate: ($human_intervention_rate | tonumber),
                 by_action_and_actor: $activity
+            },
+            sessions: {
+                daily_log_exists: $session_log_exists,
+                daily_log_size_bytes: ($session_log_size | tonumber),
+                daily_log_lines: ($session_log_lines | tonumber),
+                skills_ran_today: ($skills_ran | tonumber),
+                skills_succeeded: ($skills_succeeded | tonumber),
+                skills_failed: ($skills_failed | tonumber),
+                skills_skipped: ($skills_skipped | tonumber),
+                reports_generated: ($reports_today | tonumber)
             },
             alerts: {
                 summary: ($alerts_summary | if type == "array" then .[0] // {} else {} end),

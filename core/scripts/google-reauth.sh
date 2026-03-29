@@ -21,6 +21,9 @@
 
 set -euo pipefail
 
+# Add workspace/bin to PATH for jq binary installed by deploy script
+export PATH="$HOME/.openclaw/workspace/bin:$PATH"
+
 # --- Defaults ---
 CLIENT_ID="${ATLAS_GOOGLE_CLIENT_ID:-}"
 CLIENT_SECRET="${ATLAS_GOOGLE_CLIENT_SECRET:-}"

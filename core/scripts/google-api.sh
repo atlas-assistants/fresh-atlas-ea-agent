@@ -12,6 +12,9 @@
 
 set -euo pipefail
 
+# Add workspace/bin to PATH for jq binary installed by deploy script
+export PATH="$HOME/.openclaw/workspace/bin:$PATH"
+
 SECRETS_DIR="$HOME/.openclaw/secrets"
 CREDS_FILE="$SECRETS_DIR/google-credentials.json"
 TOKENS_FILE="$SECRETS_DIR/google-tokens.json"

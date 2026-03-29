@@ -18,7 +18,7 @@ const CLI_ENV = {
  */
 export function openclawExec(
   args: string,
-  { timeout = 8000 }: { timeout?: number } = {}
+  { timeout = 15000 }: { timeout?: number } = {}
 ): string {
   const cmd = DOCKER_COMPOSE_DIR
     ? `docker compose -f ${DOCKER_COMPOSE_DIR}/docker-compose.yml exec -T openclaw-gateway openclaw ${args}`

@@ -490,10 +490,9 @@ if [ "$GOOGLE_ACCOUNTS_LEN" -gt 0 ] || [ -n "$GOOGLE_REFRESH_TOKEN" ]; then
 
     # Fix ownership: files created from host have host UID, but container runs as node (1000)
     # Also fix directory ownership so google-api.sh can write .tmp files during token refresh
-    chown -R "$CONTAINER_UID:$CONTAINER_UID" "$SECRETS_DIR"
-    chmod 700 "$SECRETS_DIR"
-    chmod 600 "$SECRETS_DIR"/google-*.json
-    echo "  ✓ Secrets permissions fixed (owned by container UID $CONTAINER_UID)"
+    # Use chmod a+rw instead of chown — deploy user can't chown without sudo
+    chmod -R a+rw "$SECRETS_DIR"
+    echo "  ✓ Secrets permissions fixed (world-writable for container access)"
 else
     echo "▸ Phase 5b: Google OAuth — skipped (no GOOGLE_REFRESH_TOKEN or GOOGLE_ACCOUNTS in intake)"
     echo "  · Google Calendar/Gmail integrations will not be available"

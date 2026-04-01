@@ -511,7 +511,7 @@ emit_cron_cmd() {
         # Atlas ops skills: read SKILL.md + post to Atlas channel
         printf ' \\\n  --message "Read skills/%s/SKILL.md and execute.' "$skill_name"
         [ -n "$job_suffix" ] && printf ' Run: %s.' "$job_suffix"
-        printf ' Post your report using the message tool (action=send, channel=slack, target=%s)."' "$resolved_target"
+        printf ' Post your report using the message tool (action=send, channel=slack, accountId=atlas-slack, target=%s)."' "$resolved_target"
     elif [ "$payload_kind" = "systemEvent" ] && [ "$delivery_mode" = "relay" ]; then
         # Main session relay: inject into executive's DM session via sessions_send
         printf ' \\\n  --system-event "Use sessions_send to send the following message to the DM session (session key: %s): '"'"'Read skills/%s/SKILL.md and execute.' "$DM_SESSION_KEY" "$skill_name"

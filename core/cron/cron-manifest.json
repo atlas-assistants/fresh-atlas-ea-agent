@@ -96,7 +96,7 @@
     "delivery_mode": "none",
     "payload_kind": "agentTurn",
     "model_tier": "standard",
-    "timeout_seconds": 180,
+    "timeout_seconds": 300,
     "enabled_by_default": true,
     "intake_flag": "SKILL_INBOX_TRIAGE",
     "jobs": [
@@ -144,7 +144,7 @@
     "delivery_mode": "announce",
     "payload_kind": "agentTurn",
     "model_tier": "standard",
-    "timeout_seconds": 180,
+    "timeout_seconds": 300,
     "enabled_by_default": true,
     "intake_flag": "SKILL_SECURITY"
   },
@@ -160,7 +160,7 @@
     "delivery_mode": "announce",
     "payload_kind": "agentTurn",
     "model_tier": "standard",
-    "timeout_seconds": 120,
+    "timeout_seconds": 300,
     "enabled_by_default": true,
     "intake_flag": "SKILL_ATLAS_HEALTH"
   },
@@ -176,7 +176,7 @@
     "delivery_mode": "none",
     "payload_kind": "agentTurn",
     "model_tier": "standard",
-    "timeout_seconds": 120,
+    "timeout_seconds": 300,
     "enabled_by_default": true,
     "intake_flag": "SKILL_AGENT_LOGS",
     "time_override_key": "AGENT_LOGS_LOCAL_TIME"

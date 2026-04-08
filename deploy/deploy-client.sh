@@ -549,28 +549,36 @@ else
     echo "  · jq already present in workspace/bin/"
 fi
 
-# Install sqlite3 inside container (required by agent-logs.sh for database queries)
+# Install sqlite3 inside container (required by agent-logs.sh and tasks.sh)
+# Uses statically-linked binaries from https://github.com/westonsteimel/sqlite-static
+# to avoid GLIBC version mismatches with the container's libc.
 echo "  → Installing sqlite3 in container..."
 if [ ! -f "$JQ_BIN_DIR/sqlite3" ]; then
     SQLITE_ARCH=$(uname -m)
     case "$SQLITE_ARCH" in
-        x86_64|amd64) SQLITE_URL="https://www.sqlite.org/2024/sqlite-tools-linux-x64-3470200.zip" ;;
-        aarch64|arm64) SQLITE_URL="" ;; # No official static ARM build — install via apt
-        *) echo "  ⚠ Unsupported arch $SQLITE_ARCH for sqlite3 download"; SQLITE_URL="" ;;
+        x86_64|amd64)
+            SQLITE_URL="https://github.com/westonsteimel/sqlite-static/releases/latest/download/sqlite3-linux-amd64" ;;
+        aarch64|arm64)
+            SQLITE_URL="https://github.com/westonsteimel/sqlite-static/releases/latest/download/sqlite3-linux-arm64" ;;
+        *)
+            echo "  ⚠ Unsupported arch $SQLITE_ARCH for sqlite3 static binary"; SQLITE_URL="" ;;
     esac
     if [ -n "$SQLITE_URL" ]; then
-        TMPDIR=$(mktemp -d)
-        curl -fsSL "$SQLITE_URL" -o "$TMPDIR/sqlite-tools.zip" && \
-            unzip -qo "$TMPDIR/sqlite-tools.zip" -d "$TMPDIR" && \
-            find "$TMPDIR" -name "sqlite3" -type f -exec cp {} "$JQ_BIN_DIR/sqlite3" \; && \
-            chmod +x "$JQ_BIN_DIR/sqlite3" && \
-            echo "  ✓ sqlite3 binary installed to workspace/bin/" || \
-            echo "  ⚠ Failed to download sqlite3 — agent-logs will not work"
-        rm -rf "$TMPDIR"
+        docker compose exec -T openclaw-gateway bash -c "
+            curl -fsSL '$SQLITE_URL' -o '$JQ_BIN_DIR/sqlite3' && \
+            chmod +x '$JQ_BIN_DIR/sqlite3' && \
+            echo ok
+        " && echo "  ✓ sqlite3 static binary installed to workspace/bin/" || {
+            echo "  ⚠ Static download failed — falling back to apt..."
+            docker compose exec -T -u root openclaw-gateway bash -c \
+                "apt-get update -qq && apt-get install -y -qq sqlite3 >/dev/null 2>&1" && \
+                echo "  ✓ sqlite3 installed via apt (fallback)" || \
+                echo "  ⚠ Failed to install sqlite3"
+        }
     else
-        # Fallback: install via apt inside container
-        docker compose exec -T -u root openclaw-gateway bash -c "apt-get update -qq && apt-get install -y -qq sqlite3 >/dev/null 2>&1" && \
-            echo "  ✓ sqlite3 installed via apt (will not persist across container recreates)" || \
+        docker compose exec -T -u root openclaw-gateway bash -c \
+            "apt-get update -qq && apt-get install -y -qq sqlite3 >/dev/null 2>&1" && \
+            echo "  ✓ sqlite3 installed via apt" || \
             echo "  ⚠ Failed to install sqlite3"
     fi
 else

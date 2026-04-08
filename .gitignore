@@ -10,3 +10,6 @@ node_modules/
 dashboard-state.json
 google-credentials.json
 google-tokens.json
+
+# Deploy logs — contain client PII, kept in private internal repo
+deploy/logs/deploys/

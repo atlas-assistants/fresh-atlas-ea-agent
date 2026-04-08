@@ -127,3 +127,4 @@ Set `PRIMARY_CHANNEL` in `intake-values.json` — all skills and cron jobs adapt
 ---
 
 *Built by Atlas Assistants. Powered by OpenClaw.*
+# fresh-atlas-ea-agent

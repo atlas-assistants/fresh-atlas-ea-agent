@@ -20,10 +20,10 @@ set -euo pipefail
 # Parse Arguments
 # ══════════════════════════════════════
 PUBLIC_IP=""
-DEPLOY_USER="deploy"
-REPO_URL="https://github.com/colin-atlas/atlas-ea-agent.git"
-REPO_BRANCH="main"
-DASHBOARD_DOMAIN="atlas-dashboards.com"
+DEPLOY_USER=""
+REPO_URL=""
+REPO_BRANCH=""
+DASHBOARD_DOMAIN=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -52,24 +52,78 @@ if ! grep -q 'Ubuntu' /etc/os-release 2>/dev/null; then
     echo "WARNING: This script is designed for Ubuntu 24.04. Proceeding anyway..."
 fi
 
-# Auto-detect public IP if not provided
-if [ -z "$PUBLIC_IP" ]; then
-    echo "Detecting public IP..."
-    PUBLIC_IP=$(curl -4s --max-time 10 ifconfig.me 2>/dev/null || true)
-    if [ -z "$PUBLIC_IP" ]; then
-        echo "ERROR: Could not detect public IP. Use --public-ip <ip>"
-        exit 1
-    fi
-fi
-
 echo "═══════════════════════════════════════════"
 echo "  Atlas EA Agent — VPS Setup"
 echo "═══════════════════════════════════════════"
 echo ""
+
+# ══════════════════════════════════════
+# Interactive Prompts (if not passed as flags)
+# ══════════════════════════════════════
+
+# Public IP
+if [ -z "$PUBLIC_IP" ]; then
+    DETECTED_IP=$(curl -4s --max-time 10 ifconfig.me 2>/dev/null || true)
+    if [ -n "$DETECTED_IP" ]; then
+        read -rp "  Public IP [$DETECTED_IP]: " INPUT_IP
+        PUBLIC_IP="${INPUT_IP:-$DETECTED_IP}"
+    else
+        read -rp "  Public IP: " PUBLIC_IP
+    fi
+    if [ -z "$PUBLIC_IP" ]; then
+        echo "ERROR: Public IP is required"
+        exit 1
+    fi
+fi
+
+# Dashboard domain
+if [ -z "$DASHBOARD_DOMAIN" ]; then
+    read -rp "  Dashboard domain [atlas-dashboards.com]: " INPUT_DOMAIN
+    DASHBOARD_DOMAIN="${INPUT_DOMAIN:-atlas-dashboards.com}"
+fi
+
+# Deploy user
+if [ -z "$DEPLOY_USER" ]; then
+    read -rp "  Deploy user [deploy]: " INPUT_USER
+    DEPLOY_USER="${INPUT_USER:-deploy}"
+fi
+
+# Repo URL
+if [ -z "$REPO_URL" ]; then
+    read -rp "  Repo URL [https://github.com/colin-atlas/atlas-ea-agent.git]: " INPUT_REPO
+    REPO_URL="${INPUT_REPO:-https://github.com/colin-atlas/atlas-ea-agent.git}"
+fi
+
+# Repo branch
+if [ -z "$REPO_BRANCH" ]; then
+    read -rp "  Repo branch [main]: " INPUT_BRANCH
+    REPO_BRANCH="${INPUT_BRANCH:-main}"
+fi
+
+# Deploy user password
+DEPLOY_PASSWORD=""
+while [ -z "$DEPLOY_PASSWORD" ]; do
+    read -rsp "  Deploy user password: " DEPLOY_PASSWORD
+    echo ""
+    read -rsp "  Confirm password: " DEPLOY_PASSWORD_CONFIRM
+    echo ""
+    if [ "$DEPLOY_PASSWORD" != "$DEPLOY_PASSWORD_CONFIRM" ]; then
+        echo "  Passwords do not match, try again."
+        DEPLOY_PASSWORD=""
+    fi
+done
+
+echo ""
 echo "  Public IP:    $PUBLIC_IP"
+echo "  Domain:       *.$DASHBOARD_DOMAIN"
 echo "  Deploy user:  $DEPLOY_USER"
 echo "  Repo:         $REPO_URL ($REPO_BRANCH)"
-echo "  Domain:       *.$DASHBOARD_DOMAIN"
+echo ""
+read -rp "  Proceed? [Y/n]: " CONFIRM
+if [[ "${CONFIRM,,}" == "n" ]]; then
+    echo "Aborted."
+    exit 0
+fi
 echo ""
 
 # ══════════════════════════════════════
@@ -96,6 +150,10 @@ else
     adduser --disabled-password --gecos "" "$DEPLOY_USER"
     echo "  ✓ Created user '$DEPLOY_USER'"
 fi
+
+# Set password (always, even if user already existed)
+echo "$DEPLOY_USER:$DEPLOY_PASSWORD" | chpasswd
+echo "  ✓ Password set"
 
 # Ensure sudo group membership
 if ! groups "$DEPLOY_USER" | grep -q '\bsudo\b'; then

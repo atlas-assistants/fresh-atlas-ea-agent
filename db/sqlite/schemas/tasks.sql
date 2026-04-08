@@ -15,28 +15,18 @@ CREATE TABLE IF NOT EXISTS tasks (
     title TEXT NOT NULL,
     description TEXT,
     status TEXT NOT NULL DEFAULT 'backlog' CHECK(status IN ('backlog', 'today', 'in_progress', 'blocked', 'needs_review', 'done', 'archive')),
-    priority TEXT NOT NULL DEFAULT 'med' CHECK(priority IN ('high', 'med', 'low')),
+    priority TEXT NOT NULL DEFAULT 'medium' CHECK(priority IN ('critical', 'high', 'medium', 'med', 'low')),
     project_id INTEGER REFERENCES projects(id),
     owner TEXT NOT NULL DEFAULT 'Agent',
     due_date TEXT,
     blocked_by INTEGER REFERENCES tasks(id),
     blocked_reason TEXT,
     notes TEXT,
+    tags TEXT,
     checklist TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     completed_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS tags (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL UNIQUE
-);
-
-CREATE TABLE IF NOT EXISTS task_tags (
-    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
-    PRIMARY KEY (task_id, tag_id)
 );
 
 CREATE TABLE IF NOT EXISTS activity_log (

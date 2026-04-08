@@ -106,6 +106,16 @@ if [ ! -f "$WORKSPACE/scripts/tasks.sh" ] || [ "$FORCE" = true ]; then
     echo "  ✓ tasks.sh (SQLite version)"
 fi
 
+# Create ./tasks wrapper at workspace root
+if [ ! -f "$WORKSPACE/tasks" ] || [ "$FORCE" = true ]; then
+    cat > "$WORKSPACE/tasks" <<'TASKS_WRAPPER'
+#!/usr/bin/env bash
+exec "$(dirname "$0")/scripts/tasks.sh" "$@"
+TASKS_WRAPPER
+    chmod +x "$WORKSPACE/tasks"
+    echo "  ✓ tasks wrapper (workspace root)"
+fi
+
 echo "  ✓ Scripts installed"
 
 # ──────────────────────────────────────

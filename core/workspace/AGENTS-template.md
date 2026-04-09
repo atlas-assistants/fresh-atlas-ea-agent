@@ -28,6 +28,8 @@
 | `/memory` | Show MEMORY.md contents |
 | `/tasks` | Active tasks summary via `./tasks list` |
 | `/compact` | Trigger context compaction |
+| `/setup fathom <api-key>` | Write Fathom API key to secrets and verify |
+| `/setup context <text>` | Add pasted content to knowledge vault |
 
 Task CLI (run from workspace root):
 ```
@@ -36,6 +38,18 @@ Task CLI (run from workspace root):
 ./tasks add "title" --priority high --owner [AGENT_NAME] --tags tag1,tag2
 ./tasks update <id> --status in_progress
 ```
+
+### /setup fathom
+When executive sends `/setup fathom <api-key>`:
+1. Write the key to `~/.openclaw/secrets/fathom-api-key` with chmod 600
+2. Run `bash scripts/fathom-api.sh new-since 1` to verify it works
+3. Confirm success or report the error
+
+### /setup context
+When executive sends `/setup context` followed by pasted content:
+1. Ask: "What is this about? I'll file it in the right place."
+2. Write to the appropriate `brain/knowledge/` file
+3. Confirm where it was saved
 
 ---
 
